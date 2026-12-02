@@ -222,6 +222,10 @@ consegue pegá-lo).
     log de atividade, importar, exportar, listar/esvaziar lixeira. `approveAccessRequest` também aceita
     `x-admin-key` (recuperação).
   - O resto exige um token válido.
+  - **Configurações da festa só pelo admin, no servidor:** em `POST mutations`, toda op com `target: 'event'`
+    (`put`, `patch` ou `delete`) de um aparelho `user` responde `refused` com `event-admin-only`, sem ler nem gravar
+    o evento; as outras ops da mesma chamada seguem normalmente. O papel vem da linha do token, nunca do corpo. Esconder
+    Configurações e os controles de layout/lugares em Mesas no app é só conveniência.
   - `LOGGED` (log de atividade): criar/aprovar/recusar pedido, bootstrap, revogar aparelho, mudar papel, import,
     export, todo DELETE, restaurar/esvaziar lixeira e toda recusa 401/403 nessas rotas.
 - Manter pelo menos um aparelho admin (`last-admin`).
@@ -309,7 +313,9 @@ de teste: skill `festa-rules`.
   `infantTakesSeat` **[Em aberto]**. A equipe senta junta na "Mesa da equipe" (`PartyTable.forStaff`).
 - Tela: seletor do layout (Mesas separadas | Em fila; em fila só "lugares livres" e a estimativa de filas),
   indicador "Automático", mesas agrupadas por nível com ocupação
-  (`9 de 10`), aviso de capacidade, lista "Sem mesa", ações fixar / soltar.
+  (`9 de 10`), aviso de capacidade, lista "Sem mesa", ações fixar / soltar. Layout, lugares por mesa e "Confirmei"
+  mudam o evento: só o admin altera (para `user` aparecem só para leitura; a API recusa com `event-admin-only`).
+  Criar mesa e fixar / soltar continuam para todos.
 
 ### 7.5 Lixeira e desfazer
 
@@ -388,6 +394,8 @@ Mesma origem do app (API gerenciada do Static Web App), sem CORS. Token no heade
     `chooseBudget` e rebaixa a anterior.
   - `delete`: soft delete + lixeira; responde `{ undoId }`. Excluir um convidado limpa os vínculos dos outros. O
     evento não se exclui.
+  - Ops com `target: 'event'` só valem para aparelho `admin`; de `user` respondem `refused` com `event-admin-only`
+    (o app descarta a op e mostra o motivo, sem reenviar), e o resto da chamada é aplicado.
   - Op inválida responde `refused` com o código; a chamada inteira só falha por erro de armazenamento (o app reenvia, e
     os `opId` já aplicados respondem `applied` sem gravar). Uma chamada com `delete` gera linha no log.
 - Import: arquivo com problemas = 400 `import-invalid` com `{ issues, warnings, summary: null }` no corpo; `replace`
@@ -438,8 +446,9 @@ depois de anonimizados.
    Exportar, Importar, CSV.
 9. **Importar:** escolher arquivo, resumo do que entra (novos / atualizados por tipo), avisos "a conferir", modo
    Juntar / Substituir, confirmar.
-10. **Configurações:** dados do evento (nome, data, teto, base da contagem, mesas), "Atualizar
-    dados" (limpa a cópia local, nunca a fila). Sem tema nem idioma (seguem o aparelho).
+10. **Configurações** (só admin; a API recusa a mudança do evento vinda de `user` com `event-admin-only`): dados do
+    evento (nome, data, teto, base da contagem, mesas), "Atualizar dados" (limpa a cópia local, nunca a fila). Sem
+    tema nem idioma (seguem o aparelho).
 
 ---
 
