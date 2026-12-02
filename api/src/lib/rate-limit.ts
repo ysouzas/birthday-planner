@@ -32,6 +32,10 @@ export const RULES = {
    */
   anonymousLogPerIp: { limit: 20, windowMs: HOUR_MS },
   anonymousLogTotal: { limit: 100, windowMs: HOUR_MS },
+  /** Imports that write (each one reads and may rewrite the whole event). */
+  importWrite: { limit: 5, windowMs: HOUR_MS },
+  /** Dry runs, shown before each confirmed import: read only, so a looser limit. */
+  importPreview: { limit: 30, windowMs: HOUR_MS },
 } satisfies Record<string, Rule>;
 export type RuleName = keyof typeof RULES;
 

@@ -40,6 +40,8 @@ export const ADMIN_ONLY: ReadonlySet<string> = new Set([
   'revokeDevice',
   'listActivity',
   'emptyTrash',
+  'importData',
+  'exportData',
 ]);
 
 export const ADMIN_KEY_OK: ReadonlySet<string> = new Set(['approveAccessRequest']);
@@ -53,6 +55,8 @@ export const LOGGED: ReadonlySet<string> = new Set([
   'revokeDevice',
   'restoreTrash',
   'emptyTrash',
+  'importData',
+  'exportData',
 ]);
 
 /** Scheme named in 401 answers: the token goes in `x-device-token` (SWA reserves `Authorization`). */
