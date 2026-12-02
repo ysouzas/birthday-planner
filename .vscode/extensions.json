@@ -1,3 +1,21 @@
 {
-  "recommendations": ["ms-azuretools.vscode-azurefunctions", "angular.ng-template"]
+  "recommendations": [
+    // Formatting - required for the shared .prettierrc.json to take effect
+    "esbenp.prettier-vscode",
+    // Linting - surfaces eslint.config.js inline, including template rules
+    "dbaeumer.vscode-eslint",
+    // Angular template type-checking, completions and go-to-definition
+    "angular.ng-template",
+    // Applies .editorconfig (indentation, final newline, trailing whitespace)
+    "editorconfig.editorconfig",
+    // Runs and debugs the API in api/ locally (the Static Web App deploys it; there is no separate Function App)
+    "ms-azuretools.vscode-azurefunctions"
+  ],
+  "unwantedRecommendations": [
+    // Conflicts with Prettier: both try to own formatting and fight on save
+    "hookyqr.beautify",
+    "ms-vscode.vscode-typescript-tslint-plugin",
+    // Reorders imports with its own defaults, against the separate `import type` lines eslint enforces
+    "mike-co.import-sorter"
+  ]
 }
