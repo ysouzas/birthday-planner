@@ -20,4 +20,8 @@ export const PROGRESS_TEXT = {
   stepBudgets: { pt: 'Orçamentos', en: 'Budgets' },
   stepTasksTables: { pt: 'Tarefas e mesas', en: 'Tasks and tables' },
   stepOffline: { pt: 'Offline e sincronização', en: 'Offline and sync' },
+  stepData: {
+    pt: 'Importar, backup, lixeira e configurações',
+    en: 'Import, backup, trash and settings',
+  },
 } satisfies Messages;
