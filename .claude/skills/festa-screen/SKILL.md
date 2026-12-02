@@ -48,7 +48,8 @@ Signed-in screens are lazy children of the shell; the access screens are outside
 ```
 
 - The URLs the person sees are Portuguese, like the tabs: `convidados`, `orcamentos`, `tarefas`, `mesas`, `mais`,
-  `progresso` (sub-screens follow: `convidados/:id`, `orcamentos/:id`, `mais/importar`...). Folders, classes and code
+  `progresso` (sub-screens follow: `convidados/:id`, `convidados/afinidade`, `orcamentos/:id`, `mais/importar`...; a
+  fixed sub-path goes **before** the `:id` route of the same parent). Folders, classes and code
   stay English (`pages/guests`, `Guests`). `access` predates this and stays. Route params read with `input()`
   (component input binding) or `ActivatedRoute` turned into a signal.
 - Add the tab or sidebar entry in `shell/shell.ts` (`items`, label key in `core/common.i18n.ts`, SVG path) with
@@ -69,7 +70,7 @@ import type { Id, Rsvp } from '@shared/models';
 
 import { GUESTS_TEXT } from './guests.i18n';
 
-type GuestFilter = 'all' | 'adults' | 'children' | 'noLevel';
+type GuestFilter = 'all' | 'adults' | 'children' | 'noFamily';
 
 /** Guest list with totals that filter, search, chips and families grouped. */
 @Component({
@@ -100,7 +101,8 @@ export class Guests {
 
 ## 4. Where the data comes from
 
-- **Read** from the state services (`GuestsState`, `BudgetsState`, `TasksState`, `TablesState`, `EventState`), which
+- **Read** from the state services (`GuestsState`, `BudgetsState`, `TasksState`, `TablesState`, `GroupsState`,
+  `EventState`), which
   expose signals over the IndexedDB copy (deleted docs filtered out). The screen renders from the copy at once; no
   spinner when a copy exists. A cold start without a copy shows a skeleton, never a blank page.
 - **Compute** every count, total, warning and seating in `computed()` with `api/src/shared/*` (`effectiveRsvp`,
@@ -121,7 +123,7 @@ import type { Messages } from '@core/i18n';
 export const GUESTS_TEXT = {
   title: { pt: 'Convidados', en: 'Guests' },
   infantsNote: { pt: '{n} bebês até 3 anos não pagam.', en: '{n} babies up to 3 years old are free.' },
-  search: { pt: 'Buscar por nome, restrição ou nível', en: 'Search by name, restriction or level' },
+  search: { pt: 'Buscar por nome, restrição ou família', en: 'Search by name, restriction or family' },
 } satisfies Messages;
 ```
 
@@ -143,6 +145,12 @@ export const GUESTS_TEXT = {
 - Titles `font-display text-[26px] font-bold tracking-tight lg:text-[28px]`; body `text-[15px]`; secondary
   `text-xs text-muted`.
 - Long class strings repeated in a loop go in a `protected readonly xClass` on the component (as `shell.ts` does).
+- **SVG drawings** (the Afinidade canvas, `pages/affinity/affinity-canvas`): colours through `fill-*` / `stroke-*`
+  token classes (`fill-surface`, `stroke-ink`), geometry as attributes; a meaning carried by a line style (solid vs
+  dashed) also has a legend in words. The `svg` is `role="img"` with an i18n `aria-label`, and an equivalent list
+  view does everything the drawing does from the keyboard. Drags use pointer events (`pointerdown` / `move` / `up` /
+  `cancel`, `setPointerCapture`, `touch-action: none` through `touch-none`), a small threshold before a press counts
+  as a drag, and save once on release.
 
 ## 7. Phone and desktop
 

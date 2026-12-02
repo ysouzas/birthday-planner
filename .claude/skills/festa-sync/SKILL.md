@@ -26,7 +26,8 @@ queue ordering, 401 never drops work, `{ instant }` reads).
 8. Business numbers (counts, totals, seating) are recomputed from the copy with `api/src/shared/*`; never stored.
 
 ## Storage (`core/local-db.ts`, IndexedDB via `idb`)
-Stores: `docs` (key `<kind>:<id>`, value the doc incl. tombstones), `meta` (`cursor`, `syncedAt`, `event`, `owner`),
+Stores: `docs` (key `<kind>:<id>`, kinds `guest` / `budget` / `task` / `table` / `group`, value the doc incl.
+tombstones), `meta` (`cursor`, `syncedAt`, `event`, `owner`),
 `queue` (ops, ordered by an autoincrement key), `conflicts`. One DB name per app (`festa`). Wrap every call in
 try/catch: private mode or a full disk must degrade to "online only", never a blank screen.
 
@@ -36,7 +37,8 @@ Identity is NOT in IndexedDB: `core/identity.ts` keeps `{ token, name, deviceId,
 An installed iOS PWA has storage separate from Safari: the access screen tells people to install first.
 
 ## State services (`core/*-state.ts`, `@Service()`, signals)
-One per area (`GuestsState`, `BudgetsState`, `TasksState`, `TablesState`, `EventState`) over a shared `Store`:
+One per area (`GuestsState`, `BudgetsState`, `TasksState`, `TablesState`, `GroupsState`, `EventState`) over a
+shared `Store`:
 `readonly guests = computed(...)` from the docs signal, filtered by `!deletedAt`. Mutations:
 ```ts
 async setRsvp(id: Id, rsvp: Rsvp): Promise<void> {
@@ -48,9 +50,14 @@ Creating = `mutate` with every field and `baseUpdatedAt: null` (PUT). Delete = o
 the shell shows "Excluído · Desfazer" for 10 s (`core/undo.ts`, calls `trash/{undoId}/restore`).
 Couples and deletes are ONE op on the edited guest (`{ partnerId }`, null unpairs; `delete`): the server writes the
 other sides. Until it answers, `Store`'s overlay shows them with the shared rules (`core/guest-links.ts`,
-`LINK_EFFECTS` per kind); never queue a second op for the partner's doc to link or unlink. Levels and the host
-mark are different: the couple shares them, so `GuestsState.setLevels` / `setHost` (and pairing, with the union)
-queue one plain patch per doc whose value differs.
+`LINK_EFFECTS` per kind); never queue a second op for the partner's doc to link or unlink. The host mark and the
+family box are different: the couple (and, for the box, the whole family unit) shares them, so `GuestsState.setHost`
+/ `setGroup` (and pairing or adding a parent, through `alignGroup`) queue one plain `groupId` / `host` patch per doc
+whose value differs.
+Lines between family boxes work like couples: `GroupsState.link(id, otherId, kind | null)` queues ONE op on the
+edited box with the special field `{ link: { groupId, kind } }`; the server writes both boxes, and until it answers
+the `Store` overlay shows both ends (`core/group-links.ts`, `groupLinkEffects`). `create` / `rename` / `move`
+(the drag on the Afinidade canvas, `{ position }`) are plain patches.
 
 ## Sync (`core/sync.ts`)
 - Contract: `api/src/shared/sync.ts`. One cycle = push the queue, then pull. One cycle at a time.
@@ -63,7 +70,7 @@ queue one plain patch per doc whose value differs.
 - Results: `applied` → remove op, store the server doc; `conflict` → move to `conflicts` with mine/theirs per field;
   `refused` → dropped (the server's version shows again), the translated reason shown in the sync bar until
   dismissed, never resent (only `doc-busy` is kept and sent again; `event-admin-only`, an event change from a user
-  device, is a permanent refusal like the others). Consecutive patches to the same doc and fields coalesce, never into an op already sent.
+  device, is a permanent refusal like the others). Consecutive patches to the same doc and fields coalesce, never into an op already sent, and never an op carrying `link` (each line change is its own op).
 - Access request polling: `requests/status` every 3 s, backoff to 15 s, paused while hidden, resumed on focus.
 
 ## Conflict UI (mockup board `#Offline`)

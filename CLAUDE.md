@@ -13,16 +13,16 @@ iPhone and a desktop, synced through the cloud, and usable offline.
   IndexedDB for the offline copy, `@angular/service-worker`.
 - **API:** Azure Functions v4, Node/TypeScript ESM in `api/`, HTTP triggers only, **managed by the Static Web App**
   (no separate Function App).
-- **Data:** Azure Table Storage (LRS): `Guests`, `Budgets`, `Tasks`, `PartyTables`, `Meta`, `Auth`. PartitionKey =
-  `EVENT_ID` (`party-1`), the doc as one `doc` JSON column, created by the API on first use. No TTL in Table Storage:
-  expired rows are cleaned lazily on read.
+- **Data:** Azure Table Storage (LRS): `Guests`, `Budgets`, `Tasks`, `PartyTables`, `AffinityGroups`, `Meta`, `Auth`.
+  PartitionKey = `EVENT_ID` (`party-1`), the doc as one `doc` JSON column, created by the API on first use. No TTL in
+  Table Storage: expired rows are cleaned lazily on read.
 - **Hosting:** one Azure Static Web App Free in `westeurope`. One workflow deploys on push to `main`.
 - **Node 26** (`.nvmrc`) locally and in CI; the API runtime on Azure is `node:22` (`staticwebapp.config.json`).
 
 ## Layout (dependencies point inward)
 
 ```
-api/src/shared/     # DOMAIN: models.ts, auth.ts, errors.ts (+ guests, budgets, seating, tasks, import, sync).
+api/src/shared/     # DOMAIN: models.ts, auth.ts, errors.ts (+ guests, groups, budgets, seating, tasks, import, sync).
                     #   Pure, no I/O, imports only from shared/. Compiled by BOTH sides (`@shared/*` in the app).
 api/src/app/        # USE CASES: one function per action, takes ports (interfaces), no HTTP, no SDK.
 api/src/lib/        # ADAPTERS: tables.ts (the ONLY module importing @azure/data-tables), auth.ts, http.ts,

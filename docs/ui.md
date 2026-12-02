@@ -37,7 +37,7 @@ Use the utility names, never the hex values, in components.
 | `ok` / `ok-bg`      | confirmed, chosen, paid, synced     | `#17794d` | `#6fd3a0` |
 | `warn` / `warn-bg`  | pending, warnings, offline          | `#8a5700` | `#f3c260` |
 | `bad` / `bad-bg`    | declined, conflict, overdue, delete | `#b03030` | `#f28b82` |
-| `info` / `info-bg`  | affinity levels, neutral highlights | `#2f4396` | `#a7b6f5` |
+| `info` / `info-bg`  | family boxes, neutral highlights    | `#2f4396` | `#a7b6f5` |
 | `neutral-pill(-bg)` | neutral pills ("A fazer", "Pedido") | `#44505c` | `#c9d2db` |
 
 Fonts: `font-sans` = Inter (variable), `font-display` = Space Grotesk 500/700 for titles and big numbers. Both are
@@ -51,15 +51,16 @@ section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-x
 
 - **Pills** (`@utility` in `styles.css`): `pill-ok`, `pill-warn`, `pill-bad`, `pill-info`, `pill-neutral`, on top of
   `pill` (rounded-full, `text-xs`, `font-medium`, no wrap). Status words always go in a pill: "Confirmado",
-  "Pendente", "Não vai", "Escolhido", "Recebido", "Pedido", "Abaixo do mínimo", "Sincronizado", "Offline", "Nível 1".
+  "Pendente", "Não vai", "Escolhido", "Recebido", "Pedido", "Abaixo do mínimo", "Sincronizado", "Offline", "Família A".
   A pill is never the only carrier of meaning: the word is there, not just the colour.
 - **Card** (`card`): `rounded-xl border border-line bg-surface px-3.5 py-3`. Lists inside a card use
   `divide-y divide-line`.
-- **Segmented control** (Confirmado / Pendente / Não vai; Mesas separadas / Em fila; Juntar / Substituir): a
+- **Segmented control** (Confirmado / Pendente / Não vai; Lugar marcado / Lugar livre; Desenho / Lista; Juntar /
+  Substituir): a
   `radiogroup` with one `radio` per option, the selected one filled with its status colour.
 - **Stat tiles** (totals on Convidados, Pago / Falta pagar on Orçamentos): label + big number; on Convidados each tile
   is a filter button (`aria-pressed`).
-- **Chips** (filters: Todos, Adultos, Crianças, Nível 1, Nível 2, Sem nível): toggle buttons, combined by "any".
+- **Chips** (filters: Todos, Adultos, Crianças, Sem família): toggle buttons, combined by "any".
 - **Stepper** (simulator `− 46 +`): two 44 px buttons around a numeric input with `inputmode="numeric"`.
 - **Sync bar** (`components/sync-bar`): top of every signed-in screen, see Offline below.
 - **Toast** "Excluído · Desfazer" for 10 s after a delete.
@@ -131,28 +132,55 @@ shows the reason and **Pedir de novo**.
   tapping one shows only what it counts, tapping it again shows everyone. The RSVP bar (`ok-fill` / `warn-fill` /
   `bad-fill`) and a note from `headcount`: "3 bebês até 3 anos não pagam. 13 crianças pagam o menu infantil. 2 da
   equipe não contam aqui."
-- Search "Buscar por nome, restrição ou nível" (name, dietary, notes, "Nível N", accents ignored), chips
-  (`components/filter-chip`) Todos · Adultos · Crianças · Nível N per level in use · Sem nível, combined with "any". Levels
-  are the effective ones (`effectiveLevels`): a child with parents takes their union, and a host (or a host's child)
-  matches every level chip and never "Sem nível".
+- Search "Buscar por nome, restrição ou família" (name, dietary, notes, the family box name, accents ignored), chips
+  (`components/filter-chip`) Todos · Adultos · Crianças · Sem família, combined with "any". "Sem família" leaves out
+  the hosts' families (they are close to everyone). A link **Afinidade** ("Famílias e ligações para as mesas") opens
+  `/convidados/afinidade`.
 - The list groups a **family** (`families()`: couple + children, and an adult child with her partner and children
   under her parents) in one card: each row links to the guest and has the name, a "Dono da festa" pill for a host,
-  level pills ("Todos (dono da festa)" for a host and a host's children), a line such as "Casal com Convidado B · 2
+  the family box pill ("Família A"; "Sem família" in a muted pill), a line such as "Casal com Convidado B · 2
   filhos" (once, on the first adult shown), "Criança · só vale com um dos pais", "Bebê · até 3 anos", "Criança · os
   pais não vão", "Casal com Convidado C · Pais: Convidado A" for an adult child, the effective status pill
   (`components/status-pill`) and "aguardando envio" while a change waits. The crew is a small section apart
   ("Equipe" pill), hidden while a filter is on.
-- Desktop: a wide table (Nome, Tipo, Confirmação, Afinidade, Família, Telefone), crew rows typed "Equipe"; the name
+- Desktop: a wide table (Nome, Tipo, Confirmação, Família, Casal e filhos, Telefone), crew rows typed "Equipe"; the name
   selects the guest into a side panel (300 px) next to the table, which says "Escolha alguém na tabela" until then.
 - Guest detail (phone: `/convidados/:id`, own screen with a way back; desktop: the side panel): name, effective status,
   segmented RSVP **Confirmar / Pendente / Não vai** with the parents' note for children, children (adults), table
   (pinned or automatic), then every field editable and saved when you leave it: name, age group, partner, parents (up
-  to 2, for anyone but the crew; never the partner or an own child), "Dono(a) da festa" (adults), levels, phone (a
-  `tel:` link only when it looks like a phone), dietary, notes; **Excluir convidado** asks first. A couple
-  shares its levels and the host mark: changing them on one adult changes the partner too ("Vale também para …"), and
-  pairing gives both the union. A host shows "Todos (dono da festa)" instead of the checkboxes; a child with parents
-  shows "Segue os pais: Nível 1 · …" (or "Todos") instead of its own field.
+  to 2, for anyone but the crew; never the partner or an own child), "Dono(a) da festa" (adults), **Família (afinidade)**
+  (a select: "Sem família" and the boxes), phone (a `tel:` link only when it looks like a phone), dietary, notes;
+  **Excluir convidado** asks first. Under the family select: the families it is linked to ("Ligada a: Família B
+  (Amigos)…", "Ligada a todas as famílias" for the hosts' box, "Ainda sem ligação…") and, when the unit has others,
+  "Vale para a família toda: …": the couple, children and an adult child share the box, so choosing it on one sets all
+  of them; pairing or adding a parent moves the others into the edited person's box. With no box yet: "Nenhuma
+  família ainda: crie em Convidados › Afinidade.". The host mark is shared by the couple.
 - Empty: "Nenhum convidado ainda" with **+ Convidado**; before the first copy: "Carregando…" with placeholders.
+
+### Afinidade
+
+Route `/convidados/afinidade` (`pages/affinity`), reached from Convidados (and from Mesas, "Colocar em famílias").
+Back link to Convidados, title "Afinidade", one sentence ("Cada caixa é uma família. Ligue as famílias que se
+conhecem: as mesas juntam quem tem mais ligações."), **+ Família** (creates "Família N" and opens it), segmented
+**Desenho | Lista**, and "N pessoas sem família.".
+
+- **Desenho** (`affinity-canvas`, SVG, `role="img"` with a label that counts boxes and lines and points to the
+  list): each box is a `card`-like rect with the name (cut at 24 characters on the canvas only) and its people; the
+  hosts' box carries "liga a todos". Lines go between box centres: **solid = Amigos**, **dashed = Conhecidos**, in
+  `stroke-ink`, never by colour alone; a legend in words under it. Tap (or click) a box to open it; drag
+  (touch or mouse, pointer events, 6 px before it counts as a drag) moves the box and its lines and saves
+  `position` on release (`GroupsState.move`); a cancelled drag saves nothing. Boxes without a saved place sit on a
+  3-column grid. The selected box has a thick outline; the box a line starts from is filled.
+- **Lista:** one card per box with its units and its lines ("Família B (Amigos)"), the same panel for editing: the
+  keyboard and screen-reader way to do everything the drawing does.
+- **Panel** (`group-panel`; phone: under the drawing, desktop: a side panel): name (saved on leave, 1 to 60
+  characters, `role="alert"` otherwise), the hosts note, **Pessoas** (each family unit with **Tirar**), **Adicionar
+  pessoa (vem com a família)** (a select of the units in no box), **Ligações** (each line with a kind select Amigos /
+  Conhecidos and **Desligar**), **Ligar a…** (then "Toque na outra família no desenho, ou escolha aqui." with a
+  select; once the other box is picked, "Como Família A e Família B se conhecem?" with **Amigos** / **Conhecidos** and
+  **Cancelar**; disabled when it is linked to every other box), and **Excluir família** asked first ("As pessoas ficam
+  sem família e as ligações somem. Fica na lixeira por 7 dias.").
+- Empty: "Nenhuma família ainda." with how to start. Desktop: drawing and panel side by side.
 
 ### Mais › Admin
 
@@ -166,8 +194,8 @@ Route `/mais` (`pages/more`); the desktop sidebar calls it "Admin" on an admin d
   count is announced in a polite live region.
 - **Dados** (`pages/more/data-tools`): **Importar arquivo** (link to `/mais/importar`), **Exportar backup**
   (`GET /api/export` saved as `festa-backup-YYYY-MM-DD.json`: share sheet on a touch device, download elsewhere) and
-  **Convidados em CSV** (built on the device by `core/guests-csv.ts`: `;`, UTF-8 BOM, effective RSVP, levels by
-  number, cells starting with `= + - @`, tab or CR prefixed with `'`). The result goes to a polite live region.
+  **Convidados em CSV** (built on the device by `core/guests-csv.ts`: `;`, UTF-8 BOM, effective RSVP, the family
+  box name, cells starting with `= + - @`, tab or CR prefixed with `'`). The result goes to a polite live region.
 - **Aparelhos:** name · device, role · "visto agora / ontem", `pill-ok` "Este aparelho"; **Tornar admin / usuário**
   and **Revogar**, each asked first. `last-admin` refusals shown translated; revoking this device signs it out.
 - **Atividade:** behind **Ver atividade**, the last 50 lines (action, who, when, `pill-ok` Feito / `pill-bad`
@@ -235,17 +263,21 @@ that patches `done`, the title (tap: inline edit with title, due date, notes, li
 tarefa**, asked first), the assignee and the due pill. An empty list offers **Adicionar sugestões** (spec 7.3, due
 dates from the party date) once the device has synced. The five sections follow SPEC 7.3 (open question there).
 
-### Mesas por afinidade
+### Mesas
 
 Title + `pill-info` **Automático**. A warning card while the capacity is not confirmed with the venue, with
 **Confirmei** (admins only). The layout and the seats per table are event settings: a user device sees them disabled,
-with "Só um administrador muda o layout e os lugares.". Segmented **Como são as mesas do espaço: Mesas separadas | Em fila** and one sentence ("As pessoas são
+with "Só um administrador muda o layout e os lugares.". Segmented **Como as pessoas sentam no espaço: Lugar marcado | Lugar livre** (free seating shows only people and
+chairs) and one sentence ("As pessoas são
 distribuídas sozinhas e se reorganizam quando alguém confirma ou desiste. Toque numa pessoa só para fixá-la."). Summary
-"38 com mesa · 21 sem mesa", "Estimativa: 7 mesas de 10 para 59 pessoas". Then one block per level in use by people or
-tables ("Nível 1", numbers only): each table with occupancy ("9 de 10", over capacity in `bad` with "Uma pessoa acima da
-capacidade."), its people (infants marked "bebê", pinned ones "fixado"). A level without tables shows "Nenhuma mesa",
-**Criar mesa** and how many people wait. Footnote: multi-level guests appear in each level but count once; no-level
-guests are listed apart; staff never sits.
+"38 com mesa · 21 sem mesa", "Estimativa: 7 mesas de 10 para 59 pessoas". Then the blocks: **Donos da festa** (Mesa dos donos), **Famílias** (always shown, with
+**Criar mesa**, no level to pick), **Sem família** (tables where nobody is in a box) and **Equipe** (Mesa da equipe).
+Each table shows its occupancy ("9 de 10", over capacity in `bad` with "Uma pessoa acima da capacidade."), the families
+seated there ("Família A · Família B"), its people (infants marked "bebê", pinned ones "fixado", "sem ligação" for
+someone with no box or line in common with anyone else at the table, plus a `warn` line "Guest G: sem família ou
+ligação com mais ninguém nesta mesa."). A **Sem família** card lists the people in no box ("Quem não está numa família
+completa as mesas que sobram.") with a link **Colocar em famílias** to Afinidade. Footnote: each family sits together,
+near the families linked to it; the crew without a box sits together at the staff table.
 The view is `autoSeat` in a `computed` (`pages/tables/seating-view.ts` only groups and names it). Pins: tap a person's
 chip, choose a table and **Fixar** (`tableId` + `tableLocked: true`; a table the algorithm opened is stored first), or
 **Soltar** (both fields cleared). Pending people are dashed chips; a table is `ok` when it fits, `warn` while someone
@@ -276,7 +308,8 @@ gone shows `trash-not-found` and the list reloads). Admins also get **Esvaziar l
 Route `/mais/festa` (admins only; the API refuses any event change from a user device with `event-admin-only`): **A
 festa** (name, date, venue note), **Orçamento** (ceiling `plannedBudget`, empty = none), **Contagem** (segmented
 headcount basis) and **Mesas** (segmented layout "Lugar marcado | Lugar livre"; for assigned seats also seats per table, seats confirmed, the
-maximum tables and how guests without a level are placed). Checked with the shared
+maximum tables and how people with no line to anyone are placed: "Quem não tem ligação com ninguém"). Checked with the shared
 `EVENT_FIELD_READERS` before anything is queued; only changed fields are patched, a cleared optional field as null.
-Affinity levels are plain numbers ("Nível 1"): their labels are not edited or shown. No theme or language switch.
+The old affinity levels and their labels are not edited or shown (affinity is by families). No theme or language
+switch.
 **Atualizar dados** is not here: it lives in Mais › Este aparelho, for every device.

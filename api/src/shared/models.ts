@@ -73,7 +73,7 @@ export interface Guest extends BaseDoc {
   parentIds?: Id[];
   /** 0, 1 or several affinity levels (1-based). Kept in the file, no longer used: affinity is by families. */
   affinityLevels: number[];
-  /** The affinity family ("Família" box) the guest is in; never on staff. The whole family unit shares it. */
+  /** The affinity family ("Família" box) the guest is in (staff too). The whole family unit shares it. */
   groupId?: Id;
   /** A host of the party ("dono da festa"): close to everyone, and sits at the hosts table with the family. */
   host?: boolean;
