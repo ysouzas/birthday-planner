@@ -15,9 +15,11 @@ import type { HttpTestingController } from '@angular/common/http/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import type { UpdateCheck } from '@core/app-update';
 import type { AccessRequestInfo, ActivityEntry, DeviceInfo } from '@shared/auth';
+import type { TrashItem } from '@shared/sync';
 import type { MockInstance } from 'vitest';
 
 const REQUESTS = '/api/auth/requests';
+const TRASH = '/api/trash';
 const DEVICES = '/api/auth/devices';
 const NOW = Date.parse('2030-06-01T12:00:00Z');
 const minutesAgo = (n: number): string => new Date(NOW - n * 60_000).toISOString();
@@ -85,6 +87,11 @@ async function settle(): Promise<void> {
   }
 }
 
+/** Every Mais shows the trash count: answers its GET. */
+function flushTrash(items: TrashItem[] = []): void {
+  backend.expectOne({ method: 'GET', url: TRASH }).flush(items);
+}
+
 function signIn(role: 'admin' | 'user'): void {
   TestBed.inject(Identity).signIn({ ...GRANTED, role });
 }
@@ -98,6 +105,7 @@ async function renderAdmin(
   fixture = TestBed.createComponent(More);
   fixture.detectChanges();
   await settle();
+  flushTrash();
   backend.expectOne(DEVICES).flush(devices);
   vi.advanceTimersByTime(0);
   backend.expectOne({ method: 'GET', url: REQUESTS }).flush(requests);
@@ -372,6 +380,33 @@ describe('More · data', () => {
   });
 });
 
+describe('More · party', () => {
+  it('every device sees the Lixeira row with how many items it holds', async () => {
+    useDeviceLanguage('pt-BR');
+    signIn('user');
+    fixture = TestBed.createComponent(More);
+    fixture.detectChanges();
+    await settle();
+    const item: TrashItem = {
+      undoId: 'u1',
+      target: 'guest',
+      docId: 'g1',
+      label: 'Convidado A',
+      deletedAt: minutesAgo(5),
+      deletedBy: 'Guest A',
+      expiresAt: minutesAgo(-60 * 24 * 7),
+    };
+    flushTrash([item, { ...item, undoId: 'u2' }]);
+    await settle();
+    const link = el().querySelector<HTMLAnchorElement>('[data-testid="more-trash"]');
+    expect(link?.getAttribute('href')).toBe('/mais/lixeira');
+    expect(link?.textContent).toContain('Lixeira');
+    const count = el().querySelector('[data-testid="trash-count"]');
+    expect(count?.textContent?.trim()).toBe('2');
+    expect(count?.getAttribute('aria-label')).toBe('2 itens na lixeira');
+  });
+});
+
 describe('More · this device', () => {
   it('a user sees only the header and this device', async () => {
     useDeviceLanguage('pt-BR');
@@ -379,6 +414,7 @@ describe('More · this device', () => {
     fixture = TestBed.createComponent(More);
     fixture.detectChanges();
     await settle();
+    flushTrash();
     vi.advanceTimersByTime(REQUESTS_POLL_MS * 2);
     backend.expectNone(() => true);
     expect(el().querySelector('[data-testid="who"]')?.textContent).toContain('Guest A · Usuário');
@@ -401,6 +437,7 @@ describe('More · this device', () => {
     signIn('user');
     fixture = TestBed.createComponent(More);
     fixture.detectChanges();
+    flushTrash();
     button('Check for updates').click();
     await settle();
     expect(check).toHaveBeenCalledOnce();
@@ -412,6 +449,7 @@ describe('More · this device', () => {
     signIn('user');
     fixture = TestBed.createComponent(More);
     fixture.detectChanges();
+    flushTrash();
     button('Sign out of this device').click();
     fixture.detectChanges();
     expect(TestBed.inject(Identity).signedIn()).toBe(true);

@@ -130,6 +130,28 @@
   </section>
 }
 
+<section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-party-title" data-testid="party">
+  <h2 id="more-party-title" [class]="sectionTitleClass">{{ t('partyTitle') }}</h2>
+  <ul class="card divide-y divide-line py-0.5">
+    <li>
+      <a routerLink="/mais/lixeira" data-testid="more-trash" [class]="rowClass">
+        <span class="flex min-w-0 flex-col">
+          <span class="text-sm font-medium">{{ t('trash') }}</span>
+          <span class="text-xs text-muted">{{ t('trashHint') }}</span>
+        </span>
+        <span class="flex flex-none items-center gap-2">
+          @if (trash.loaded() && !trash.loadError()) {
+            <span class="pill-neutral" data-testid="trash-count" [attr.aria-label]="trashCountLabel()">{{
+              trash.count()
+            }}</span>
+          }
+          <svg viewBox="0 0 24 24" aria-hidden="true" [class]="chevronClass"><path d="M9 6l6 6-6 6" /></svg>
+        </span>
+      </a>
+    </li>
+  </ul>
+</section>
+
 <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-app-title">
   <h2 id="more-app-title" [class]="sectionTitleClass">{{ t('appTitle') }}</h2>
   <div class="card py-0.5">

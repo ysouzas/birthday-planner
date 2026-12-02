@@ -19,6 +19,7 @@ import type {
 } from '@shared/auth';
 import type { Issue } from '@shared/errors';
 import type { ExportFile, ImportSummary } from '@shared/import';
+import type { AnyDoc, MutationTarget, TrashItem } from '@shared/sync';
 import type { Observable } from 'rxjs';
 
 /** Prefix of every call to our own API (same origin, Static Web Apps managed functions). */
@@ -47,6 +48,12 @@ export interface ImportOutcome {
   warnings: Issue[];
   changes: ImportChanges;
   event: 'created' | 'updated' | 'unchanged';
+}
+
+/** `POST /api/trash/{undoId}/restore` answer. */
+export interface RestoredDoc {
+  target: MutationTarget;
+  doc: AnyDoc;
 }
 
 /**
@@ -126,6 +133,21 @@ export class ApiClient {
   importData(file: unknown, mode: ImportMode, dryRun: boolean): Promise<ImportOutcome> {
     const params: Record<string, string> = dryRun ? { mode, dryRun: '1' } : { mode };
     return call(this.http.post<ImportOutcome>(`${API_BASE}/import`, file, { params }));
+  }
+
+  /** What can still be restored, newest first (any device). */
+  trash(): Promise<TrashItem[]> {
+    return call(this.http.get<TrashItem[]>(`${API_BASE}/trash`));
+  }
+
+  /** Undo a delete: the doc comes back with a new updatedAt. Gone meanwhile: 404 `trash-not-found`. */
+  restoreTrash(undoId: string): Promise<RestoredDoc> {
+    return call(this.http.post<RestoredDoc>(`${API_BASE}/trash/${encodeURIComponent(undoId)}/restore`, null));
+  }
+
+  /** Admin only: nothing stays restorable. */
+  emptyTrash(): Promise<{ deleted: number }> {
+    return call(this.http.delete<{ deleted: number }>(`${API_BASE}/trash`));
   }
 
   /** The backup: every live doc in the import format (it imports back as it is). */

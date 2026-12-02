@@ -43,6 +43,7 @@ export const routes: Routes = [
         canActivate: [adminGuard],
         loadComponent: () => import('./pages/import/import').then(m => m.Import),
       },
+      { path: 'mais/lixeira', loadComponent: () => import('./pages/trash/trash').then(m => m.Trash) },
       { path: 'progresso', loadComponent: () => import('./pages/progress/progress').then(m => m.Progress) },
     ],
   },
