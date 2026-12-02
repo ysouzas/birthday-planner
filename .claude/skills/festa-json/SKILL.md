@@ -44,8 +44,8 @@ Always the full envelope, even for one budget:
   partial file.
 - Docs carry no `eventId`, `updatedAt`, `updatedBy` or `deletedAt`: the server fills them.
 - Open question: whether a merge import may omit `event` or overwrite event fields with a minimal block. Until
-  `shared/import.ts` says otherwise, send the minimal block above and tell the user that event settings (date, ceiling,
-  affinity labels) are edited in Configurações.
+  `shared/import.ts` says otherwise, send the minimal block above and tell the user that event settings (date, ceiling)
+  are edited in Configurações.
 
 ## Id rules
 
@@ -125,8 +125,9 @@ Always the full envelope, even for one budget:
   son or daughter listed with their parents gets them too (they sit with that family). Never on staff (the import
   drops them with a warning).
 - `affinityLevels`: whole numbers from 1 (closest) upward, as many as apply (`[1, 2]` sits on the border between two
-  levels), `[]` = "Sem nível". Levels map to the event's `affinityLabels` (e.g. 1 Família próxima, 2 Família,
-  3 Amigos próximos, 4 Conhecidos); a list with headings by group gives the level per heading. Missing = `[]`.
+  levels), `[]` = "Sem nível". Levels are numbers only (the app never shows `affinityLabels`); 1 is the
+  closest group (e.g. close family), then family, close friends, acquaintances; a list with headings by group gives the
+  level per heading. Missing = `[]`.
   A couple gets the same levels; children may stay `[]` (they sit with their parents).
 - `host: true` only for the hosts ("donos da festa", usually the child's parents): close to everyone, they sit at the
   fixed hosts table. Leave it out for everyone else.

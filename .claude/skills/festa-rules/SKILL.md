@@ -97,8 +97,10 @@ Sections: Atrasadas (due < today, not done), Esta semana, Depois, Sem prazo, Fei
 an approved device's person. Suggested starters only when the list is empty (spec 7.3).
 
 ## Affinity (spec 17)
-`affinityLevels: number[]` — zero, one or many (Guest D `[1, 2]`); `[]` = "Sem nível". Labels live on the event
-(`affinityLabels`). Filters combine with "any". A per-level count counts a person in each of their levels (sum may
+`affinityLevels: number[]` — zero, one or many (Guest D `[1, 2]`); `[]` = "Sem nível". Levels are **numbers only**:
+every screen says "Nível N" (`affinityLabels` stays in the model and the file, never shown). The form offers
+`levelOptions(guests)` = 1..max(4, highest in use + 1), so a new level is created just by using it; Mesas blocks come
+from the levels in use plus the tables' levels. Filters combine with "any". A per-level count counts a person in each of their levels (sum may
 exceed the total); seating never duplicates them.
 
 A couple has the same levels and a child follows its parents: the guest screen writes a couple's levels to both and

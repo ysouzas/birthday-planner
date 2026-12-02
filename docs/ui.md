@@ -131,8 +131,8 @@ shows the reason and **Pedir de novo**.
   tapping one shows only what it counts, tapping it again shows everyone. The RSVP bar (`ok-fill` / `warn-fill` /
   `bad-fill`) and a note from `headcount`: "3 bebês até 3 anos não pagam. 13 crianças pagam o menu infantil. 2 da
   equipe não contam aqui."
-- Search "Buscar por nome, restrição ou nível" (name, dietary, notes, level number and label, accents ignored), chips
-  (`components/filter-chip`) Todos · Adultos · Crianças · Nível N per level · Sem nível, combined with "any". Levels
+- Search "Buscar por nome, restrição ou nível" (name, dietary, notes, "Nível N", accents ignored), chips
+  (`components/filter-chip`) Todos · Adultos · Crianças · Nível N per level in use · Sem nível, combined with "any". Levels
   are the effective ones (`effectiveLevels`): a child with parents takes their union, and a host (or a host's child)
   matches every level chip and never "Sem nível".
 - The list groups a **family** (`families()`: couple + children, and an adult child with her partner and children
@@ -233,8 +233,8 @@ dates from the party date) once the device has synced. The five sections follow 
 Title + `pill-info` **Automático**. A warning card while the capacity is not confirmed with the venue, with
 **Confirmei**. Segmented **Como são as mesas do espaço: Mesas separadas | Em fila** and one sentence ("As pessoas são
 distribuídas sozinhas e se reorganizam quando alguém confirma ou desiste. Toque numa pessoa só para fixá-la."). Summary
-"38 com mesa · 21 sem mesa", "Estimativa: 7 mesas de 10 para 59 pessoas". Then one block per level ("Nível 1 · Família
-próxima · 2 mesas"): each table with occupancy ("9 de 10", over capacity in `bad` with "Uma pessoa acima da
+"38 com mesa · 21 sem mesa", "Estimativa: 7 mesas de 10 para 59 pessoas". Then one block per level in use by people or
+tables ("Nível 1", numbers only): each table with occupancy ("9 de 10", over capacity in `bad` with "Uma pessoa acima da
 capacidade."), its people (infants marked "bebê", pinned ones "fixado"). A level without tables shows "Nenhuma mesa",
 **Criar mesa** and how many people wait. Footnote: multi-level guests appear in each level but count once; no-level
 guests are listed apart; staff never sits.
