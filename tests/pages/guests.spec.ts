@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { GuestsState } from '@core/guests-state';
 import { LocalDb } from '@core/local-db';
@@ -9,7 +10,7 @@ import { Guests } from '@pages/guests/guests';
 import { textOf } from '../helpers/dom';
 import { seedGuests, useDesktop } from '../helpers/guests';
 import { useDeviceLanguage } from '../helpers/language';
-import { useFakeIndexedDb } from '../helpers/sync';
+import { until, useFakeIndexedDb } from '../helpers/sync';
 
 import type { ComponentFixture } from '@angular/core/testing';
 
@@ -59,6 +60,10 @@ async function search(fixture: ComponentFixture<Guests>, el: HTMLElement, value:
 
 describe('Guests', () => {
   useFakeIndexedDb();
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
 
   describe('with the list loaded', () => {
     beforeEach(async () => {
@@ -179,6 +184,11 @@ describe('Guests', () => {
       expect(shownIds(el)).toHaveLength(8);
     });
 
+    it('each row opens the guest on its own screen', async () => {
+      const { el } = await render();
+      expect(el.querySelector('a[data-guest="c"]')?.getAttribute('href')).toBe('/convidados/c');
+    });
+
     it('marks a guest with a change waiting to be sent', async () => {
       const { fixture, el } = await render();
       await TestBed.inject(GuestsState).patch('g', { name: 'Guest G2' });
@@ -209,6 +219,33 @@ describe('Guests', () => {
     expect(cells('c')).toEqual(['Child C', 'Child', 'Confirmed', 'No level', 'Parents: Guest A and Guest B', '—']);
     expect(cells('s')).toEqual(['Crew S', 'Crew', 'Crew', 'No level', '—', '—']);
     expect(el.querySelector('[data-testid="families"]')).toBeNull();
+  });
+
+  it('selects a row on desktop and shows it in the side panel, where the RSVP changes', async () => {
+    useDesktop();
+    await seedGuests();
+    const { fixture, el } = await render();
+    const panel = () => el.querySelector('[data-testid="guest-panel"]');
+    expect(textOf(panel())).toBe('Escolha alguém na tabela para ver e editar.');
+
+    const select = el.querySelector<HTMLButtonElement>('tr[data-guest="g"] th button');
+    await click(fixture, select as HTMLButtonElement);
+    expect(select?.getAttribute('aria-pressed')).toBe('true');
+    expect(panel()?.getAttribute('aria-label')).toBe('Detalhes de Guest G');
+    expect(textOf(panel()?.querySelector('h2'))).toBe('Guest G');
+
+    await click(fixture, panel()?.querySelector<HTMLInputElement>('input[value="declined"]') as HTMLInputElement);
+    await until(() => TestBed.inject(MutationQueue).ops().length > 0);
+    fixture.detectChanges();
+    expect(text(kpi(el, 'Não vão'))).toBe('Não vão 5');
+    expect(
+      TestBed.inject(MutationQueue)
+        .ops()
+        .map(e => e.op.fields)
+    ).toEqual([{ rsvp: 'declined' }]);
+
+    await click(fixture, panel()?.querySelector<HTMLButtonElement>('button[aria-label="Fechar"]') as HTMLButtonElement);
+    expect(textOf(panel())).toBe('Escolha alguém na tabela para ver e editar.');
   });
 
   it('shows a placeholder while the copy is not loaded yet', async () => {

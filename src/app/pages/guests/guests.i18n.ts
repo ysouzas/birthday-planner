@@ -74,4 +74,42 @@ export const GUESTS_TEXT = {
   colFamily: { pt: 'Família', en: 'Family' },
   colPhone: { pt: 'Telefone', en: 'Phone' },
   none: { pt: '—', en: '—' },
+
+  back: { pt: 'Convidados', en: 'Guests' },
+  backLabel: { pt: 'Voltar para Convidados', en: 'Back to Guests' },
+  notFound: {
+    pt: 'Convidado não encontrado. Pode ter sido excluído.',
+    en: 'Guest not found. It may have been deleted.',
+  },
+  pickGuest: { pt: 'Escolha alguém na tabela para ver e editar.', en: 'Pick someone in the table to see and edit.' },
+  closePanel: { pt: 'Fechar', en: 'Close' },
+  panelLabel: { pt: 'Detalhes de {name}', en: 'Details of {name}' },
+
+  rsvpLegend: { pt: 'Confirmação', en: 'RSVP' },
+  rsvpConfirm: { pt: 'Confirmar', en: 'Confirm' },
+  rsvpPending: { pt: 'Pendente', en: 'Pending' },
+  rsvpDecline: { pt: 'Não vai', en: 'Not coming' },
+  rsvpParentsDeclined: {
+    pt: 'Os pais não vão, então conta como não vai.',
+    en: 'The parents are not coming, so this counts as not coming.',
+  },
+  rsvpWaitsForParent: {
+    pt: 'Só conta como confirmado quando um dos pais confirmar.',
+    en: 'Counts as confirmed once a parent confirms.',
+  },
+
+  fieldName: { pt: 'Nome', en: 'Name' },
+  fieldAgeGroup: { pt: 'Faixa', en: 'Age group' },
+  fieldPartner: { pt: 'Casal', en: 'Partner' },
+  fieldParents: { pt: 'Pais', en: 'Parents' },
+  fieldChildren: { pt: 'Filhos', en: 'Children' },
+  fieldLevels: { pt: 'Afinidade', en: 'Affinity' },
+  fieldDietary: { pt: 'Restrição alimentar', en: 'Dietary restriction' },
+  fieldPhone: { pt: 'Telefone', en: 'Phone' },
+  fieldNotes: { pt: 'Observações', en: 'Notes' },
+  fieldTable: { pt: 'Mesa', en: 'Table' },
+  levelNamed: { pt: 'Nível {n} · {label}', en: 'Level {n} · {label}' },
+  tableAuto: { pt: 'Automática (veja em Mesas)', en: 'Automatic (see Tables)' },
+  tablePinned: { pt: '{name} · fixado', en: '{name} · pinned' },
+  callPhone: { pt: 'Ligar para {phone}', en: 'Call {phone}' },
 } satisfies Messages;

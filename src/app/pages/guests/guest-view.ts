@@ -124,3 +124,24 @@ export const AGE_TEXT: Record<AgeGroup, TextKey> = {
 
 /** Affinity level chip, as on the mockups (info tone, small radius). */
 export const LEVEL_CLASS = 'rounded-md bg-info-bg px-1.5 py-0.5 text-[11px] font-medium text-info';
+
+/** What a phone may look like: digits with spaces, dots, dashes or brackets, and an optional leading +. */
+const PHONE_PATTERN = /^\+?[\d\s().-]+$/;
+const MIN_PHONE_DIGITS = 6;
+const MAX_PHONE_DIGITS = 15;
+
+/**
+ * A `tel:` link for a phone that looks like one, or null. Only digits and the leading + reach the link, so
+ * nothing typed in the field can turn it into another kind of URL.
+ */
+export function telHref(phone: string | undefined): string | null {
+  const value = phone?.trim() ?? '';
+  if (!PHONE_PATTERN.test(value)) {
+    return null;
+  }
+  const digits = value.replace(/\D/g, '');
+  if (digits.length < MIN_PHONE_DIGITS || digits.length > MAX_PHONE_DIGITS) {
+    return null;
+  }
+  return `tel:${value.startsWith('+') ? '+' : ''}${digits}`;
+}

@@ -79,46 +79,68 @@
       }
     </div>
   } @else if (desktop()) {
-    <div class="card overflow-x-auto px-3.5 py-1.5" data-testid="guests-table">
-      <table class="w-full border-collapse text-left text-[13.5px]">
-        <thead>
-          <tr class="text-[11.5px] font-semibold tracking-[0.05em] text-muted uppercase">
-            <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colName') }}</th>
-            <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colType') }}</th>
-            <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colRsvp') }}</th>
-            <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colLevels') }}</th>
-            <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colFamily') }}</th>
-            <th scope="col" class="py-2.5 font-semibold">{{ t('colPhone') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of tableRows(); track row.guest.id) {
-            <tr class="border-t border-divider" [attr.data-guest]="row.guest.id">
-              <th scope="row" class="py-2.5 pr-2.5 font-medium">
-                {{ row.guest.name }}
-                @if (row.pending) {
-                  <span class="block text-xs font-normal text-muted">{{ t('pending') }}</span>
-                }
-              </th>
-              <td class="py-2.5 pr-2.5">{{ ageText(row.guest) }}</td>
-              <td class="py-2.5 pr-2.5">
-                <app-status-pill [label]="statusText(row.status)" [tone]="statusTone(row.status)" />
-              </td>
-              <td class="py-2.5 pr-2.5">
-                <span class="flex flex-wrap gap-1">
-                  @for (level of row.guest.affinityLevels; track level) {
-                    <span [class]="levelClass">{{ levelText(level) }}</span>
-                  } @empty {
-                    <span class="text-xs text-muted">{{ t('filterNoLevel') }}</span>
-                  }
-                </span>
-              </td>
-              <td class="py-2.5 pr-2.5 text-xs text-muted">{{ row.family }}</td>
-              <td class="py-2.5 text-xs text-muted">{{ row.guest.phone || t('none') }}</td>
+    <div class="flex items-start gap-4">
+      <div class="card min-w-0 flex-1 overflow-x-auto px-3.5 py-1.5" data-testid="guests-table">
+        <table class="w-full border-collapse text-left text-[13.5px]">
+          <thead>
+            <tr class="text-[11.5px] font-semibold tracking-[0.05em] text-muted uppercase">
+              <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colName') }}</th>
+              <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colType') }}</th>
+              <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colRsvp') }}</th>
+              <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colLevels') }}</th>
+              <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colFamily') }}</th>
+              <th scope="col" class="py-2.5 font-semibold">{{ t('colPhone') }}</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (row of tableRows(); track row.guest.id) {
+              <tr
+                [class]="
+                  row.guest.id === selectedId() ? 'border-t border-divider bg-canvas' : 'border-t border-divider'
+                "
+                [attr.data-guest]="row.guest.id">
+                <th scope="row" class="py-1 pr-2.5 font-medium">
+                  <button
+                    type="button"
+                    class="flex min-h-11 w-full items-center rounded-md text-left font-medium focus-visible:outline-2 focus-visible:outline-accent"
+                    [attr.aria-pressed]="row.guest.id === selectedId()"
+                    (click)="select(row.guest.id)">
+                    {{ row.guest.name }}
+                  </button>
+                  @if (row.pending) {
+                    <span class="block text-xs font-normal text-muted">{{ t('pending') }}</span>
+                  }
+                </th>
+                <td class="py-2.5 pr-2.5">{{ ageText(row.guest) }}</td>
+                <td class="py-2.5 pr-2.5">
+                  <app-status-pill [label]="statusText(row.status)" [tone]="statusTone(row.status)" />
+                </td>
+                <td class="py-2.5 pr-2.5">
+                  <span class="flex flex-wrap gap-1">
+                    @for (level of row.guest.affinityLevels; track level) {
+                      <span [class]="levelClass">{{ levelText(level) }}</span>
+                    } @empty {
+                      <span class="text-xs text-muted">{{ t('filterNoLevel') }}</span>
+                    }
+                  </span>
+                </td>
+                <td class="py-2.5 pr-2.5 text-xs text-muted">{{ row.family }}</td>
+                <td class="py-2.5 text-xs text-muted">{{ row.guest.phone || t('none') }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <aside
+        class="card sticky top-7 flex w-[300px] flex-none flex-col px-4 py-4"
+        [attr.aria-label]="panelLabel()"
+        data-testid="guest-panel">
+        @if (selectedId(); as id) {
+          <app-guest-panel [guestId]="id" [closable]="true" (closed)="select(null)" />
+        } @else {
+          <p class="text-sm text-muted">{{ t('pickGuest') }}</p>
+        }
+      </aside>
     </div>
   } @else {
     <section class="flex flex-col gap-2.5" [attr.aria-label]="t('families')">

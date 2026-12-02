@@ -10,6 +10,7 @@ import { Store } from '@core/store';
 import { Viewport } from '@core/viewport';
 import { countsByStatus, effectiveRsvp, families, guestsById, headcount, isChildAge, isStaff } from '@shared/guests';
 
+import { GuestPanel } from './guest-panel';
 import { GuestRowItem } from './guest-row';
 import {
   AGE_TEXT,
@@ -60,7 +61,7 @@ interface Chip {
  */
 @Component({
   selector: 'app-guests',
-  imports: [FilterChip, GuestRowItem, KpiTile, StatusPill],
+  imports: [FilterChip, GuestPanel, GuestRowItem, KpiTile, StatusPill],
   templateUrl: './guests.html',
   host: { class: 'flex w-full flex-col gap-3' },
 })
@@ -74,6 +75,8 @@ export class Guests {
 
   protected readonly query = signal('');
   protected readonly filters = signal<ReadonlySet<GuestFilter>>(new Set());
+  /** Desktop: the guest shown in the side panel. */
+  protected readonly selectedId = signal<Id | null>(null);
 
   /** Cold start without a copy: a placeholder instead of a misleading "no guests". */
   protected readonly loading = computed(
@@ -210,6 +213,16 @@ export class Guests {
       next.add(filter);
     }
     this.filters.set(next);
+  }
+
+  protected readonly panelLabel = computed(() => {
+    const id = this.selectedId();
+    const guest = id ? this.state.get(id) : undefined;
+    return guest ? this.t('panelLabel', { name: guest.name }) : this.t('pickGuest');
+  });
+
+  protected select(id: Id | null): void {
+    this.selectedId.set(id);
   }
 
   protected clearFilters(): void {
