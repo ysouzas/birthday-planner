@@ -1,0 +1,150 @@
+<header class="flex min-h-11 items-center justify-between gap-2 pt-2 lg:pt-0">
+  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+</header>
+
+@if (loading()) {
+  <div class="flex flex-col gap-3" aria-busy="true" data-testid="loading">
+    <p class="text-sm text-muted" role="status">{{ t('loading') }}</p>
+    <div class="grid grid-cols-3 gap-2 lg:grid-cols-6" aria-hidden="true">
+      @for (tile of [1, 2, 3, 4, 5, 6]; track tile) {
+        <div
+          class="h-[62px] animate-pulse rounded-[10px] border border-line bg-surface motion-reduce:animate-none"></div>
+      }
+    </div>
+    <div
+      class="h-40 animate-pulse rounded-xl border border-line bg-surface motion-reduce:animate-none"
+      aria-hidden="true"></div>
+  </div>
+} @else if (empty()) {
+  <div class="card flex flex-col items-start gap-1 py-5" data-testid="empty">
+    <p class="text-[15px] font-semibold">{{ t('empty') }}</p>
+    <p class="text-sm text-muted">{{ t('emptyHint') }}</p>
+  </div>
+} @else {
+  <section class="flex flex-col gap-2" [attr.aria-label]="t('totals')">
+    <div class="grid grid-cols-3 gap-2 lg:grid-cols-6 lg:gap-2.5" data-testid="kpis">
+      @for (kpi of kpis(); track kpi.label) {
+        <app-kpi-tile
+          [label]="t(kpi.label)"
+          [value]="kpi.value"
+          [tone]="kpi.tone"
+          [pressed]="isOnly(kpi.filter)"
+          (selected)="selectOnly(kpi.filter)" />
+      }
+    </div>
+    <div
+      class="flex h-2.5 gap-0.5 overflow-hidden rounded-[5px] bg-line"
+      role="img"
+      [attr.aria-label]="rsvpBarLabel()"
+      data-testid="rsvp-bar">
+      <i class="bg-ok-fill" [style.flex-grow]="counts().confirmed"></i>
+      <i class="bg-warn-fill" [style.flex-grow]="counts().pending"></i>
+      <i class="bg-bad-fill" [style.flex-grow]="counts().declined"></i>
+    </div>
+    @if (headcountNote(); as note) {
+      <p class="text-xs text-muted" data-testid="headcount-note">{{ note }}</p>
+    }
+  </section>
+
+  <div class="flex flex-col gap-2.5">
+    <label for="guests-search" class="sr-only">{{ t('search') }}</label>
+    <input
+      id="guests-search"
+      type="search"
+      autocomplete="off"
+      enterkeyhint="search"
+      class="min-h-11 w-full rounded-[10px] border border-line bg-surface px-3 text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent lg:max-w-md"
+      [placeholder]="t('searchPlaceholder')"
+      #searchInput
+      [value]="query()"
+      (input)="search(searchInput.value)" />
+    <div class="flex flex-wrap gap-1.5" role="group" [attr.aria-label]="t('filters')" data-testid="chips">
+      @for (chip of chips(); track chip.label) {
+        <app-filter-chip [label]="chip.label" [pressed]="isOn(chip.filter)" (toggled)="toggle(chip.filter)" />
+      }
+    </div>
+    <p class="sr-only" role="status" aria-live="polite" data-testid="shown">{{ shownLabel() }}</p>
+  </div>
+
+  @if (cards().length === 0 && staffRows().length === 0) {
+    <div class="card flex flex-col items-start gap-2" data-testid="no-match">
+      <p class="text-sm text-muted">{{ t('noMatch') }}</p>
+      @if (filtering()) {
+        <button
+          type="button"
+          class="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent"
+          (click)="clearFilters()">
+          {{ t('clearFilters') }}
+        </button>
+      }
+    </div>
+  } @else if (desktop()) {
+    <div class="card overflow-x-auto px-3.5 py-1.5" data-testid="guests-table">
+      <table class="w-full border-collapse text-left text-[13.5px]">
+        <thead>
+          <tr class="text-[11.5px] font-semibold tracking-[0.05em] text-muted uppercase">
+            <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colName') }}</th>
+            <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colType') }}</th>
+            <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colRsvp') }}</th>
+            <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colLevels') }}</th>
+            <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colFamily') }}</th>
+            <th scope="col" class="py-2.5 font-semibold">{{ t('colPhone') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of tableRows(); track row.guest.id) {
+            <tr class="border-t border-divider" [attr.data-guest]="row.guest.id">
+              <th scope="row" class="py-2.5 pr-2.5 font-medium">
+                {{ row.guest.name }}
+                @if (row.pending) {
+                  <span class="block text-xs font-normal text-muted">{{ t('pending') }}</span>
+                }
+              </th>
+              <td class="py-2.5 pr-2.5">{{ ageText(row.guest) }}</td>
+              <td class="py-2.5 pr-2.5">
+                <app-status-pill [label]="statusText(row.status)" [tone]="statusTone(row.status)" />
+              </td>
+              <td class="py-2.5 pr-2.5">
+                <span class="flex flex-wrap gap-1">
+                  @for (level of row.guest.affinityLevels; track level) {
+                    <span [class]="levelClass">{{ levelText(level) }}</span>
+                  } @empty {
+                    <span class="text-xs text-muted">{{ t('filterNoLevel') }}</span>
+                  }
+                </span>
+              </td>
+              <td class="py-2.5 pr-2.5 text-xs text-muted">{{ row.family }}</td>
+              <td class="py-2.5 text-xs text-muted">{{ row.guest.phone || t('none') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <section class="flex flex-col gap-2.5" [attr.aria-label]="t('families')">
+      <ul class="flex flex-col gap-2.5" data-testid="families">
+        @for (card of cards(); track card.key) {
+          <li class="rounded-xl border border-line bg-surface px-3.5 py-0.5" data-testid="family">
+            <ul class="divide-y divide-divider">
+              @for (row of card.rows; track row.guest.id) {
+                <li><app-guest-row [row]="row" /></li>
+              }
+            </ul>
+          </li>
+        }
+      </ul>
+    </section>
+
+    @if (staffRows().length) {
+      <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="guests-staff-title" data-testid="staff">
+        <h2 id="guests-staff-title" [class]="sectionTitleClass">{{ t('staffTitle') }}</h2>
+        <p class="text-xs text-muted">{{ t('staffHint') }}</p>
+        <ul class="divide-y divide-divider rounded-xl border border-line bg-surface px-3.5 py-0.5">
+          @for (row of staffRows(); track row.guest.id) {
+            <li><app-guest-row [row]="row" /></li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}

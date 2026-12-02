@@ -1,0 +1,15 @@
+<div class="flex min-w-0 flex-col gap-0.5">
+  <p class="flex flex-wrap items-center gap-1.5">
+    <span class="text-[15px] font-medium">{{ row().guest.name }}</span>
+    @for (level of row().guest.affinityLevels; track level) {
+      <span [class]="levelClass">{{ t('level', { n: level }) }}</span>
+    }
+  </p>
+  @if (row().line; as line) {
+    <p class="text-xs text-muted">{{ line }}</p>
+  }
+  @if (row().pending) {
+    <p class="text-xs text-muted" data-testid="pending">{{ t('pending') }}</p>
+  }
+</div>
+<app-status-pill [label]="statusText(row())" [tone]="statusTone(row())" />

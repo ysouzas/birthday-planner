@@ -1,0 +1,233 @@
+import { TestBed } from '@angular/core/testing';
+
+import { GuestsState } from '@core/guests-state';
+import { LocalDb } from '@core/local-db';
+import { MutationQueue } from '@core/mutation-queue';
+import { Store } from '@core/store';
+import { Guests } from '@pages/guests/guests';
+
+import { textOf } from '../helpers/dom';
+import { seedGuests, useDesktop } from '../helpers/guests';
+import { useDeviceLanguage } from '../helpers/language';
+import { useFakeIndexedDb } from '../helpers/sync';
+
+import type { ComponentFixture } from '@angular/core/testing';
+
+async function render(language = 'pt-BR'): Promise<{ fixture: ComponentFixture<Guests>; el: HTMLElement }> {
+  useDeviceLanguage(language);
+  const fixture = TestBed.createComponent(Guests);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  return { fixture, el: fixture.nativeElement as HTMLElement };
+}
+
+const text = textOf;
+
+/** Ids of the guest rows on screen, in order. */
+const shownIds = (el: HTMLElement): string[] =>
+  [...el.querySelectorAll('[data-guest]')].map(row => row.getAttribute('data-guest') ?? '');
+
+function button(el: HTMLElement, scope: string, matches: (label: string) => boolean): HTMLButtonElement {
+  const found = [...el.querySelectorAll<HTMLButtonElement>(`[data-testid="${scope}"] button`)].find(b =>
+    matches(text(b))
+  );
+  if (!found) {
+    throw new Error(`No button in ${scope}`);
+  }
+  return found;
+}
+
+const kpi = (el: HTMLElement, label: string) => button(el, 'kpis', t => t.startsWith(label));
+const chip = (el: HTMLElement, label: string) => button(el, 'chips', t => t === label);
+
+async function click(fixture: ComponentFixture<Guests>, target: HTMLElement): Promise<void> {
+  target.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+}
+
+async function search(fixture: ComponentFixture<Guests>, el: HTMLElement, value: string): Promise<void> {
+  const input = el.querySelector<HTMLInputElement>('#guests-search');
+  if (!input) {
+    throw new Error('No search');
+  }
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+  await fixture.whenStable();
+}
+
+describe('Guests', () => {
+  useFakeIndexedDb();
+
+  describe('with the list loaded', () => {
+    beforeEach(async () => {
+      await seedGuests();
+    });
+
+    it('shows the title in Portuguese', async () => {
+      const { el } = await render('pt-PT');
+      expect(text(el.querySelector('h1'))).toBe('Convidados');
+      expect(el.querySelector<HTMLInputElement>('#guests-search')?.placeholder).toBe(
+        'Buscar por nome, restrição ou nível'
+      );
+    });
+
+    it('shows the title in English', async () => {
+      const { el } = await render('en-US');
+      expect(text(el.querySelector('h1'))).toBe('Guests');
+      expect(text(kpi(el, 'Not coming'))).toBe('Not coming 4');
+    });
+
+    it('counts by the shared rules: crew left out, a child whose parents decline counts as declined', async () => {
+      const { el } = await render();
+      expect(text(kpi(el, 'Convidados'))).toBe('Convidados 7');
+      expect(text(kpi(el, 'Adultos'))).toBe('Adultos 5');
+      expect(text(kpi(el, 'Crianças'))).toBe('Crianças 2');
+      expect(text(kpi(el, 'Confirmados'))).toBe('Confirmados 2');
+      expect(text(kpi(el, 'Pendentes'))).toBe('Pendentes 1');
+      expect(text(kpi(el, 'Não vão'))).toBe('Não vão 4');
+      expect(el.querySelector('[data-testid="rsvp-bar"]')?.getAttribute('aria-label')).toBe(
+        '2 confirmados, 1 pendentes, 4 não vão'
+      );
+    });
+
+    it('explains the headcount without names', async () => {
+      const { el } = await render();
+      expect(text(el.querySelector('[data-testid="headcount-note"]'))).toBe(
+        '1 criança paga o menu infantil. 1 da equipe não conta aqui.'
+      );
+    });
+
+    it('groups families: adults first, children indented, with their lines and effective pills', async () => {
+      const { el } = await render();
+      const cards = [...el.querySelectorAll('[data-testid="family"]')];
+      expect(
+        cards.map(card => [...card.querySelectorAll('[data-guest]')].map(r => r.getAttribute('data-guest')))
+      ).toEqual([['a', 'b', 'c'], ['d', 'e', 'f'], ['g']]);
+      const row = (id: string) => el.querySelector(`[data-guest="${id}"]`);
+      expect(text(row('a'))).toBe('Guest A Nível 1 Casal com Guest B · 1 filho Confirmado');
+      expect(text(row('b'))).toBe('Guest B Nível 1 Não vai');
+      expect(row('a')?.getAttribute('data-indent')).toBe('false');
+      expect(row('c')?.getAttribute('data-indent')).toBe('true');
+      expect(text(row('c'))).toBe('Child C Criança · só vale com um dos pais Confirmado');
+      expect(text(row('f'))).toBe('Baby F Bebê · os pais não vão Não vai');
+      expect(text(row('g'))).toBe('Guest G Nível 1 Nível 2 Pendente');
+    });
+
+    it('shows the crew apart, with the Equipe pill', async () => {
+      const { el } = await render();
+      const staff = el.querySelector('[data-testid="staff"]');
+      expect(text(staff?.querySelector('h2'))).toBe('Equipe');
+      expect(text(staff?.querySelector('[data-guest="s"]'))).toBe('Crew S Fotografia Equipe');
+      expect(el.querySelector('[data-testid="families"] [data-guest="s"]')).toBeNull();
+    });
+
+    it('filters by chips combined with "any", and Todos clears them', async () => {
+      const { fixture, el } = await render();
+      await click(fixture, chip(el, 'Crianças'));
+      expect(chip(el, 'Crianças').getAttribute('aria-pressed')).toBe('true');
+      expect(chip(el, 'Todos').getAttribute('aria-pressed')).toBe('false');
+      expect(shownIds(el)).toEqual(['c', 'f']);
+      expect(el.querySelector('[data-testid="staff"]')).toBeNull();
+
+      await click(fixture, chip(el, 'Nível 2'));
+      expect(shownIds(el)).toEqual(['c', 'd', 'f', 'g']);
+      expect(text(el.querySelector('[data-testid="shown"]'))).toBe('4 convidados na lista');
+
+      await click(fixture, chip(el, 'Todos'));
+      expect(shownIds(el)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 's']);
+    });
+
+    it('filters with "Sem nível"', async () => {
+      const { fixture, el } = await render();
+      await click(fixture, chip(el, 'Sem nível'));
+      expect(shownIds(el)).toEqual(['c', 'e', 'f']);
+    });
+
+    it('a total sets its filter, and pressing it again shows everyone', async () => {
+      const { fixture, el } = await render();
+      await click(fixture, kpi(el, 'Não vão'));
+      expect(kpi(el, 'Não vão').getAttribute('aria-pressed')).toBe('true');
+      expect(shownIds(el)).toEqual(['b', 'd', 'e', 'f']);
+      // Only one of the couple shows, so that one carries the family line.
+      expect(text(el.querySelector('[data-guest="b"]'))).toContain('Casal com Guest A · 1 filho');
+
+      await click(fixture, kpi(el, 'Não vão'));
+      expect(kpi(el, 'Convidados').getAttribute('aria-pressed')).toBe('true');
+      expect(shownIds(el)).toHaveLength(8);
+    });
+
+    it('searches name, dietary restriction and level, ignoring accents', async () => {
+      const { fixture, el } = await render();
+      await search(fixture, el, 'gluten');
+      expect(shownIds(el)).toEqual(['a']);
+      await search(fixture, el, 'nivel 2');
+      expect(shownIds(el)).toEqual(['d', 'g']);
+      await search(fixture, el, 'amigos');
+      expect(shownIds(el)).toEqual(['d', 'g']);
+      await search(fixture, el, 'crew');
+      expect(shownIds(el)).toEqual(['s']);
+    });
+
+    it('says when nobody matches and clears the filters', async () => {
+      const { fixture, el } = await render();
+      await search(fixture, el, 'nobody here');
+      expect(text(el.querySelector('[data-testid="no-match"]'))).toContain('Ninguém com esse filtro.');
+      const clear = el.querySelector<HTMLButtonElement>('[data-testid="no-match"] button');
+      await click(fixture, clear as HTMLButtonElement);
+      expect(shownIds(el)).toHaveLength(8);
+    });
+
+    it('marks a guest with a change waiting to be sent', async () => {
+      const { fixture, el } = await render();
+      await TestBed.inject(GuestsState).patch('g', { name: 'Guest G2' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(text(el.querySelector('[data-guest="g"] [data-testid="pending"]'))).toBe('aguardando envio');
+      expect(el.querySelector('[data-guest="a"] [data-testid="pending"]')).toBeNull();
+    });
+  });
+
+  it('shows the desktop table from 1024 px', async () => {
+    useDesktop();
+    await seedGuests();
+    const { el } = await render('en-US');
+    const table = el.querySelector('[data-testid="guests-table"] table');
+    expect([...(table?.querySelectorAll('thead th') ?? [])].map(text)).toEqual([
+      'Name',
+      'Type',
+      'RSVP',
+      'Affinity',
+      'Family',
+      'Phone',
+    ]);
+    expect(shownIds(el)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 's']);
+    const cells = (id: string) => [...(table?.querySelector(`[data-guest="${id}"]`)?.children ?? [])].map(text);
+    expect(cells('a')).toEqual(['Guest A', 'Adult', 'Confirmed', 'Level 1', 'Couple with Guest B · 1 child', '—']);
+    expect(cells('b')).toEqual(['Guest B', 'Adult', 'Not coming', 'Level 1', 'Couple with Guest A', '+1 202 555 0100']);
+    expect(cells('c')).toEqual(['Child C', 'Child', 'Confirmed', 'No level', 'Parents: Guest A and Guest B', '—']);
+    expect(cells('s')).toEqual(['Crew S', 'Crew', 'Crew', 'No level', '—', '—']);
+    expect(el.querySelector('[data-testid="families"]')).toBeNull();
+  });
+
+  it('shows a placeholder while the copy is not loaded yet', async () => {
+    const { el } = await render();
+    expect(text(el.querySelector('[data-testid="loading"]'))).toContain('Carregando…');
+    expect(el.querySelector('[data-testid="kpis"]')).toBeNull();
+  });
+
+  it('keeps the placeholder while the copy is empty and never synced', async () => {
+    const snapshot = await TestBed.inject(LocalDb).open('device-1');
+    TestBed.inject(Store).restore(snapshot);
+    TestBed.inject(MutationQueue).restore(snapshot);
+    const { el } = await render();
+    expect(el.querySelector('[data-testid="loading"]')).not.toBeNull();
+  });
+
+  it('says there are no guests yet once synced with an empty list', async () => {
+    await seedGuests([]);
+    const { el } = await render();
+    expect(text(el.querySelector('[data-testid="empty"]'))).toContain('Nenhum convidado ainda');
+  });
+});

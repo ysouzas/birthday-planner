@@ -45,7 +45,7 @@ describe('app routes', () => {
 
   it('a placeholder screen says it is being built and what it will show', async () => {
     TestBed.inject(Identity).signIn(GRANTED);
-    const { harness } = await open('/convidados');
+    const { harness } = await open('/tarefas');
     const main = (harness.fixture.nativeElement as HTMLElement).querySelector('main');
     expect(main?.textContent).toContain('Em construção');
     expect(main?.querySelectorAll('li').length).toBeGreaterThanOrEqual(3);

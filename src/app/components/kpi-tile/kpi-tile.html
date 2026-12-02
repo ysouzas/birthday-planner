@@ -1,0 +1,8 @@
+<button
+  type="button"
+  [class]="pressed() ? `${baseClass} border-ink ring-1 ring-ink` : `${baseClass} border-line`"
+  [attr.aria-pressed]="pressed()"
+  (click)="selected.emit()">
+  <span class="text-xs text-muted">{{ label() }}</span>
+  <span [class]="valueClass()">{{ value() }}</span>
+</button>
