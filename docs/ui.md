@@ -277,7 +277,7 @@ distribuídas sozinhas e se reorganizam quando alguém confirma ou desiste. Toqu
 "38 com mesa · 21 sem mesa", "Estimativa: 7 mesas de 10 para 59 pessoas". Then the blocks: **Donos da festa** (Mesa dos donos), **Famílias** (always shown, with
 **Criar mesa**, no level to pick), **Sem família** (tables where nobody is in a box) and **Equipe** (Mesa da equipe).
 Each table shows its occupancy ("9 de 10", over capacity in `bad` with "Uma pessoa acima da capacidade."), the families
-seated there ("Família A · Família B"), its people (infants marked "bebê", pinned ones "fixado", "sem ligação" for
+people **in one box per family** (a bordered box with the family name on top and its people inside, in seat order; the people in no family last, in a "Sem família" box; a table where nobody is in a family, like the crew's, stays a plain list) (infants marked "bebê", pinned ones "fixado", "sem ligação" for
 someone with no box or line in common with anyone else at the table, plus a `warn` line "Guest G: sem família ou
 ligação com mais ninguém nesta mesa."). A **Sem família** card lists the people in no box ("Quem não está numa família
 completa as mesas que sobram.") with a link **Colocar em famílias** to Afinidade. Footnote: each family sits together,
