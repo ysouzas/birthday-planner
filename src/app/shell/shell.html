@@ -1,0 +1,41 @@
+<div class="flex min-h-dvh flex-col lg:flex-row">
+  <!-- Desktop sidebar (>= 1024px) -->
+  <nav
+    [attr.aria-label]="t('navMain')"
+    class="hidden w-56 shrink-0 flex-col gap-1 border-r border-line bg-surface px-3.5 py-7 lg:flex">
+    <span class="font-display px-2.5 pb-4 text-lg font-bold">{{ t('appName') }}</span>
+    @for (item of items; track item.label) {
+      <span
+        [class]="
+          $first
+            ? 'rounded-lg bg-ink px-3 py-2.5 text-sm font-semibold text-canvas'
+            : 'rounded-lg px-3 py-2.5 text-sm text-muted'
+        "
+        >{{ t(item.label) }}</span
+      >
+    }
+  </nav>
+
+  <main
+    id="content"
+    class="flex flex-1 flex-col gap-3 px-4 pt-[max(env(safe-area-inset-top),1.5rem)] pb-28 lg:px-7 lg:pt-7 lg:pb-7">
+    <router-outlet />
+  </main>
+
+  <!-- Phone tab bar (< 1024px), above the iPhone home indicator -->
+  <nav
+    [attr.aria-label]="t('navTabs')"
+    class="fixed inset-x-0 bottom-0 flex border-t border-line bg-surface/95 px-1 pt-1.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] backdrop-blur lg:hidden">
+    @for (item of items; track item.label) {
+      <span [class]="$first ? `${tabClass} font-semibold text-accent` : `${tabClass} text-muted`">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          class="size-[22px] fill-none stroke-current stroke-[1.7] [stroke-linecap:round] [stroke-linejoin:round]">
+          <path [attr.d]="item.icon" />
+        </svg>
+        {{ t(item.label) }}
+      </span>
+    }
+  </nav>
+</div>

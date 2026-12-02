@@ -1,0 +1,38 @@
+import { Component, inject } from '@angular/core';
+
+import { COMMON_TEXT } from '@core/common.i18n';
+import { I18n } from '@core/i18n';
+
+import { PROGRESS_TEXT } from './progress.i18n';
+
+interface Step {
+  label: keyof typeof PROGRESS_TEXT;
+  done: boolean;
+}
+
+/** Temporary home page: shows which parts of the app are already built. */
+@Component({
+  selector: 'app-progress',
+  templateUrl: './progress.html',
+})
+export class Progress {
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.for(PROGRESS_TEXT);
+  protected readonly common = this.i18n.for(COMMON_TEXT);
+
+  protected readonly boxClass = 'flex size-[22px] flex-none items-center justify-center rounded-md border-[1.5px]';
+
+  protected readonly steps: readonly Step[] = [
+    { label: 'stepInfra', done: true },
+    { label: 'stepDeploy', done: true },
+    { label: 'stepI18n', done: true },
+    { label: 'stepAuth', done: false },
+    { label: 'stepRules', done: false },
+    { label: 'stepGuests', done: false },
+    { label: 'stepBudgets', done: false },
+    { label: 'stepTasksTables', done: false },
+    { label: 'stepOffline', done: false },
+  ];
+
+  protected readonly doneCount = this.steps.filter(step => step.done).length;
+}
