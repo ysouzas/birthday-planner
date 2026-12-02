@@ -26,6 +26,6 @@ describe('Progress', () => {
 
   it('counts the finished steps', () => {
     const el = render('en-US');
-    expect(el.querySelector('#progress-title')?.textContent).toMatch(/9 of 10 steps/);
+    expect(el.querySelector('#progress-title')?.textContent).toMatch(/10 of 11 steps/);
   });
 });

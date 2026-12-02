@@ -24,4 +24,8 @@ export const PROGRESS_TEXT = {
     pt: 'Importar, backup, lixeira e configurações',
     en: 'Import, backup, trash and settings',
   },
+  stepAffinity: {
+    pt: 'Afinidade: famílias ligadas por amigos e conhecidos',
+    en: 'Affinity: families linked as friends and acquaintances',
+  },
 } satisfies Messages;
