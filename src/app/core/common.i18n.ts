@@ -14,4 +14,5 @@ export const COMMON_TEXT = {
   navAdmin: { pt: 'Admin', en: 'Admin' },
   underConstruction: { pt: 'Em construção', en: 'In progress' },
   comingHere: { pt: 'O que esta tela vai mostrar', en: 'What this screen will show' },
+  cancel: { pt: 'Cancelar', en: 'Cancel' },
 } satisfies Messages;
