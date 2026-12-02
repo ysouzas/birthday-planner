@@ -4,7 +4,8 @@ import { RouterLink } from '@angular/router';
 import { StatusPill } from '@components/status-pill/status-pill';
 import { I18n } from '@core/i18n';
 
-import { LEVEL_CLASS, STATUS_TEXT, STATUS_TONE } from './guest-view';
+import { GuestLevels } from './guest-levels';
+import { STATUS_TEXT, STATUS_TONE } from './guest-view';
 import { GUESTS_TEXT } from './guests.i18n';
 
 import type { GuestRow } from './guest-view';
@@ -15,7 +16,7 @@ import type { GuestRow } from './guest-view';
  */
 @Component({
   selector: 'app-guest-row',
-  imports: [RouterLink, StatusPill],
+  imports: [GuestLevels, RouterLink, StatusPill],
   templateUrl: './guest-row.html',
   host: { class: 'block' },
 })
@@ -23,7 +24,6 @@ export class GuestRowItem {
   readonly row = input.required<GuestRow>();
 
   protected readonly t = inject(I18n).for(GUESTS_TEXT);
-  protected readonly levelClass = LEVEL_CLASS;
   /** The whole row opens the guest; children sit indented under their family's adults. */
   protected readonly linkClass = computed(
     () =>

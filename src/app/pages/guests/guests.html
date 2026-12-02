@@ -140,11 +140,7 @@
                 </td>
                 <td class="py-2.5 pr-2.5">
                   <span class="flex flex-wrap gap-1">
-                    @for (level of row.guest.affinityLevels; track level) {
-                      <span [class]="levelClass">{{ levelText(level) }}</span>
-                    } @empty {
-                      <span class="text-xs text-muted">{{ t('filterNoLevel') }}</span>
-                    }
+                    <app-guest-levels [affinity]="row.affinity" [showEmpty]="true" />
                   </span>
                 </td>
                 <td class="py-2.5 pr-2.5 text-xs text-muted">{{ row.family }}</td>

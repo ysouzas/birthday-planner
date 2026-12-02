@@ -9,9 +9,7 @@
       @if (row().guest.host) {
         <app-status-pill tone="info" [label]="t('hostPill')" data-testid="host-pill" />
       }
-      @for (level of row().guest.affinityLevels; track level) {
-        <span [class]="levelClass">{{ t('level', { n: level }) }}</span>
-      }
+      <app-guest-levels [affinity]="row().affinity" />
     </span>
     @if (row().line; as line) {
       <span class="text-xs text-muted">{{ line }}</span>

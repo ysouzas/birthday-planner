@@ -1,0 +1,11 @@
+@if (affinity().everyone) {
+  <span [class]="levelClass" data-testid="levels-all">{{ t('levelsAll') }}</span>
+} @else {
+  @for (level of affinity().levels; track level) {
+    <span [class]="levelClass">{{ t('level', { n: level }) }}</span>
+  } @empty {
+    @if (showEmpty()) {
+      <span class="text-xs text-muted">{{ t('filterNoLevel') }}</span>
+    }
+  }
+}
