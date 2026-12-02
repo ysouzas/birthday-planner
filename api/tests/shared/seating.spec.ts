@@ -196,6 +196,26 @@ describe('autoSeat: by family boxes and lines (spec 20)', () => {
     expect(result.tables.every(seated => seated.seatsTaken >= 6)).toBe(true);
   });
 
+  it('a box with a line drawn to the hosts’ box completes the hosts table before the others', () => {
+    // B has more lines overall, but only L is linked to the hosts: L takes the last seats at their table.
+    const list = [
+      ...couple('h1', 'h2', { host: true, groupId: 'H' }),
+      ...inBox('b', 2),
+      ...inBox('c', 2),
+      ...inBox('l', 2),
+    ];
+    const groups = boxes(
+      ['H', 'B', 'C', 'L'],
+      [
+        ['B', 'C', 'friends'],
+        ['L', 'H', 'family'],
+      ]
+    );
+    const result = autoSeat(list, groups, [], { ...SETTINGS, defaultTableCapacity: 4 });
+    expect(result.tableOf.get('l1')).toBe(result.tableOf.get('h1'));
+    expect(result.tableOf.get('l2')).toBe(result.tableOf.get('h1'));
+  });
+
   it('the families of a box never split while the box fits one table', () => {
     // Family by family, a1 would join its friends' table B and leave a2 and a3 for the next one.
     const list = [...inBox('a', 3), ...inBox('b', 4), ...inBox('c', 3)];

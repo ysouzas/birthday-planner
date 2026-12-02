@@ -13,7 +13,7 @@
  * This file imports only shared code: it is compiled by both the API and the app (`@shared/seating`).
  */
 import type { AffinityGraph, Closeness } from './groups.js';
-import { affinityGraph, boxOfGuests, familyUnits, groupsById, hostBoxIds } from './groups.js';
+import { affinityGraph, boxOfGuests, CLOSENESS_RANK, familyUnits, groupsById, hostBoxIds } from './groups.js';
 import type { FieldReaders, PatchResult } from './guests.js';
 import {
   attendingGuests,
@@ -88,7 +88,7 @@ export interface SeatingResult {
   tables: SeatedTable[];
   /** Guest id → table id, for every seated guest (pinned included). */
   tableOf: ReadonlyMap<Id, Id>;
-  /** Attending guests without a seat ("Sem mesa"), by list order; the reason is in `warnings`. */
+  /** Attending guests without a seat ("Without a table"), by list order; the reason is in `warnings`. */
   unseated: Id[];
   warnings: SeatingWarning[];
   /** Empty without a previous assignment. */
@@ -100,7 +100,7 @@ interface SeatingUnit {
   /** Adults then children, by list order (a crew member alone). */
   members: Guest[];
   seats: number;
-  /** The unit's family box; null = none ("sem família"). */
+  /** The unit's family box; null = none ("No family"). */
   box: Id | null;
   /** Tables where a pinned member of the same family sits: tried first, to keep the family together. */
   pinnedTableIds: Id[];
@@ -283,6 +283,8 @@ interface Affinity {
   /** Guest id → index of their family unit (pinned members included). */
   familyOf: ReadonlyMap<Id, number>;
   graph: AffinityGraph;
+  /** The lines as drawn: the hosts' box is close only to the boxes it has a line to. */
+  drawn: AffinityGraph;
   /** The boxes a host is in: their people sit at the hosts table first. */
   hostBoxes: ReadonlySet<Id>;
 }
@@ -352,7 +354,13 @@ function affinityOf(guests: readonly Guest[], coming: readonly Guest[], groups: 
   const familyOf = new Map<Id, number>();
   familyUnits(coming).forEach((members, index) => members.forEach(member => familyOf.set(member.id, index)));
   const hostBoxes = hostBoxIds(guests, boxOfGuests(guests, byId));
-  return { boxOf: boxOfGuests(coming, byId), familyOf, graph: affinityGraph(byId, hostBoxes), hostBoxes };
+  return {
+    boxOf: boxOfGuests(coming, byId),
+    familyOf,
+    graph: affinityGraph(byId, hostBoxes),
+    drawn: affinityGraph(byId),
+    hostBoxes,
+  };
 }
 
 function seatPinnedGuests(plan: SeatingPlan, attending: readonly Guest[]): Set<Id> {
@@ -514,8 +522,9 @@ function seatHostUnit(plan: SeatingPlan, unit: SeatingUnit, previous: SeatAssign
 
 /**
  * The hosts never sit alone (spec 20). The seats left at their table go, in turn, to whoever is in their box, to
- * whole boxes (every unit of a box at once, never split; the most linked box first, then the bigger), and to families
- * without a line to anyone (the bigger first). Returns the units seated here.
+ * whole boxes (every unit of a box at once, never split; first the boxes with a line drawn to the hosts' box, family
+ * before friends before acquaintances, then the most linked box, then the bigger), and to families without a line to
+ * anyone (the bigger first). Returns the units seated here.
  */
 function fillHostsTables(plan: SeatingPlan, units: readonly SeatingUnit[], affinity: Affinity): Set<SeatingUnit> {
   const tables = plan.tables.filter(table => isHostsTable(table) && table.seatsTaken > 0);
@@ -545,7 +554,10 @@ function fillHostsTables(plan: SeatingPlan, units: readonly SeatingUnit[], affin
   return seated;
 }
 
-/** The boxes of the units (not the hosts' box), each with all its units: the most linked first, then the bigger. */
+/**
+ * The boxes of the units (not the hosts' box), each with all its units: the closest line drawn to the hosts' box
+ * first, then the most linked, then the bigger.
+ */
 function wholeBoxes(units: readonly SeatingUnit[], affinity: Affinity): SeatingUnit[][] {
   const byBox = new Map<Id, SeatingUnit[]>();
   for (const unit of units) {
@@ -556,6 +568,8 @@ function wholeBoxes(units: readonly SeatingUnit[], affinity: Affinity): SeatingU
   const boxes = [...byBox.keys()];
   const lines = (box: Id): number =>
     boxes.filter(other => other !== box && affinity.graph.closeness(box, other) !== 'none').length;
+  const toHosts = (box: Id): number =>
+    Math.max(0, ...[...affinity.hostBoxes].map(hosts => CLOSENESS_RANK[affinity.drawn.closeness(box, hosts)]));
   const seats = (box: Id): number => (byBox.get(box) ?? []).reduce((sum, unit) => sum + unit.seats, 0);
   const byFirst = (a: Id, b: Id): number => {
     const [unitA] = byBox.get(a) ?? [];
@@ -563,7 +577,7 @@ function wholeBoxes(units: readonly SeatingUnit[], affinity: Affinity): SeatingU
     return unitA && unitB ? byFirstMember(unitA, unitB) : 0;
   };
   return boxes
-    .sort((a, b) => lines(b) - lines(a) || seats(b) - seats(a) || byFirst(a, b))
+    .sort((a, b) => toHosts(b) - toHosts(a) || lines(b) - lines(a) || seats(b) - seats(a) || byFirst(a, b))
     .map(box => byBox.get(box) ?? []);
 }
 
@@ -858,7 +872,7 @@ function seatWildcardUnit(plan: SeatingPlan, unit: SeatingUnit, mode: WildcardMo
 // The last pass: the whole party at once
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Someone at a table with other families but no box or line in common with any of them ("sem ligação"). */
+/** Someone at a table with other families but no box or line in common with any of them ("no link"). */
 const UNLINKED_PERSON_COST = 1000;
 /**
  * Each guest table someone sits at, far above everything else: the party uses as few tables as it can, so two half
@@ -898,7 +912,7 @@ interface Rearrangement {
 /**
  * The placement above goes family by family, so an early choice can leave someone with nobody close later. This pass
  * looks at the whole party: while one change makes the seating better, the best one is made. Better means fewer
- * tables, then a box bigger than a table over fewer tables, then fewer people "sem ligação" and no table for two or one
+ * tables, then a box bigger than a table over fewer tables, then fewer people with "no link" and no table for two or one
  * (weighed against each other above), then more lines inside each table, then fewer people moved. A change moves
  * `movable` families between guest tables someone already sits at, within their seats: no new table opens.
  */
@@ -1108,7 +1122,7 @@ function tableCost(plan: SeatingPlan, guestIds: readonly Id[], affinity: Affinit
 
 /**
  * Each table's boxes and, at guest tables, the people whose family has no box or line in common with any other family
- * there ("sem ligação"). A family alone at its table is never flagged; a pinned guest counts with their family.
+ * there ("no link"). A family alone at its table is never flagged; a pinned guest counts with their family.
  */
 function markLinks(plan: SeatingPlan, affinity: Affinity): void {
   for (const table of plan.tables) {
