@@ -56,9 +56,11 @@ app.http('updateGuest', {
   and en in `src/app/core/api-error.i18n.ts` (typed so a missing code does not compile). Never a literal message.
 
 Access map (spec 6/9): `PUBLIC` = `createAccessRequest`, `accessRequestStatus`, `bootstrapState` (GET, `{ open }`), `bootstrapAdmin`.
-`ADMIN_ONLY` = list/approve/reject requests, list/patch/revoke devices, activity, import, export, list/empty trash.
-`approveAccessRequest` also accepts `x-admin-key` (recovery). `LOGGED` = request create/approve/reject,
-bootstrap, revoke, role change, import, export, every DELETE, restore, empty trash, and every 401/403 on those.
+`DEVICE` = `getMe`, `getSync`, `applyMutations`, `listTrash`, `restoreTrash`.
+`ADMIN_ONLY` = list/approve/reject requests, list/patch/revoke devices, activity, `importData`, `exportData`,
+`emptyTrash`. `approveAccessRequest` also accepts `x-admin-key` (recovery). `LOGGED` = request create/approve/reject,
+bootstrap, revoke, role change, import, export, restore, empty trash, and every 401/403 on those; `applyMutations`
+asks for its line (`logThisCall`) when the body deletes something.
 
 ## Access flow (spec 6)
 - Request: client sends `{ name, deviceLabel, requestSecretHash }` (SHA-256 of 32 random bytes kept in IndexedDB).
@@ -70,13 +72,13 @@ bootstrap, revoke, role change, import, export, every DELETE, restore, empty tra
 - Bootstrap: `{ name, deviceLabel, adminKey }`, constant-time compare, only while no active admin device exists.
 - Token never expires; revoke = delete the device row (effective within the 1 min cache). `lastSeenAt` at most hourly.
 - Rate limits (`lib/rate-limit.ts`, in memory, 429 `rate-limited` + `Retry-After`): 5 requests / 15 min per IP and
-  20 / hour overall; status 1 call/s per request; bootstrap 5 / hour per IP; import 5 / hour.
+  20 / hour overall; status 1 call/s per request; bootstrap 5 / hour per IP; import 5 / hour (dry runs 30 / hour).
 
 ## Table Storage layout (`lib/tables.ts`)
 | Table | PartitionKey | RowKey | Holds |
 |---|---|---|---|
-| `Guests`, `Budgets`, `Tasks`, `PartyTables` | `EVENT_ID` (`party-1`) | doc id | `doc` (JSON string), `updatedAt`, `deletedAt?` |
-| `Meta` | `EVENT_ID` | `event` / `trash:<uuid>` | event doc; trash copies with `expiresAt` |
+| `Guests`, `Budgets`, `Tasks`, `PartyTables` | `EVENT_ID` (`party-1`) | doc id | `doc` (JSON string), `updatedAt`, `deletedAt?`, `fieldUpdatedAt?`, `appliedOps?` |
+| `Meta` | `EVENT_ID` | `event` / `trash:<undoId>` | event doc (same columns); trash entries: label, target, docId, deletedBy/At, `expiresAt`, doc copy, `unlinkedIds?` |
 | `Auth` | `device` / `request` / `log` | token hash / secret hash / uuid | auth rows, `expiresAt` on requests and logs |
 
 - Docs are stored as one `doc` JSON property (Budget arrays would not fit flat columns; 64 KB per property — refuse
@@ -84,25 +86,38 @@ bootstrap, revoke, role change, import, export, every DELETE, restore, empty tra
 - Every query stays inside one partition (`PartitionKey eq 'party-1'`); point reads by RowKey whenever possible.
 - **No TTL in Table Storage: cleanup is lazy.** Reads of trash, requests and logs delete rows past `expiresAt`
   (trash 7 days, requests 15 min, logs 180 days) in the same call. HTTP triggers only (SWA Free), so no timer jobs.
-- `GET sync?since=<cursor>`: per table `PartitionKey eq … and updatedAt gt cursor`, tombstones (`deletedAt`) included;
-  cursor = max `updatedAt` returned (server clock, ISO). Soft-deleted docs are hard-deleted only by trash cleanup.
+- **Production rows exist in the minimal layout** (`doc`, `updatedAt`, `deletedAt?`; `updatedBy: 'Import'`), imported
+  straight into the tables: read them as they are, never migrate. A row without `fieldUpdatedAt` counts every field
+  as changed at its `updatedAt` by its `updatedBy`.
+- `GET sync?since=<cursor>` (`app/docs/sync.ts`): per table `PartitionKey eq … and updatedAt gt cursor`, tombstones
+  included; cursor = max `updatedAt` seen (server clock, `toISOString`, so string order = time order). No, invalid,
+  future (> 5 min) or older-than-trash cursor → full sync (tombstones younger than 7 days). 2000 docs per kind, never
+  cut inside one instant; the cursor stops before what was left out. Soft-deleted docs are hard-deleted only by
+  trash cleanup.
 
-## Writes: ETag + per-field merge (spec 8)
-Clients send `{ patch: Partial<Doc>, baseUpdatedAt }`, never a whole doc built from an old read.
+## Writes: ETag + per-field merge (spec 8), `app/docs/`
+Every doc write is an op of `POST mutations` (`shared/sync.ts`: `{ opId, target, docId, action, fields?,
+baseUpdatedAt? }`, ≤ 200 per call, one result per op, a bad op never fails the call).
 ```
 loop up to 3:
-  row = getEntity(pk, id)                       // etag
-  changedSince = fields the server changed after baseUpdatedAt (keep `fieldUpdatedAt` map on the doc)
-  clash = keys(patch) ∩ changedSince with a different value
-  clash → 409 conflict { params: { fields, server: { field: value } } }
-  next = { ...doc, ...patch, updatedAt: now, updatedBy: caller.name, fieldUpdatedAt: {...} }
-  updateEntity(next, 'Replace', { etag })       // 412 → retry the loop
+  row = get(id)                                  // etag; opId in row.appliedOps → applied, no write
+  conflicts = fields of the patch whose stamp (fieldUpdatedAt, else doc.updatedAt) is after baseUpdatedAt,
+              set by another device, to a different value
+  conflicts → { status: 'conflict', doc: row.doc, conflicts: FieldConflict[] }   // nothing of the op written
+  next = merge(doc, sanitize(patch)); links (setPartner / chooseBudget / guestLinkIssues) → more docs
+  write all docs of the change in one transaction by etag   // 412 → retry the loop; then refused doc-busy
 ```
-- `PUT {id}` = create by client id (upsert; resending never duplicates). `DELETE {id}` = soft delete + trash copy,
-  answers `{ undoId }`. Multi-doc writes (partner, choose budget, import) touch every doc with its own ETag; a couple
-  is always written on both sides or not at all (retry, then 409).
-- `POST mutations/bulk`: up to 200 ops `{ opId, kind, docId, patch, baseUpdatedAt }`, applied in order; per-op result
-  `applied | conflict | refused`; replaying an `opId` already applied is a no-op (remember recent opIds on the doc).
+- `put` = create by client id with the shared readers (required fields + defaults); on an existing doc it is a
+  `patch` of the sent fields on `baseUpdatedAt` or the epoch. `delete` = tombstone + `trash:<undoId>` entry +
+  `unlinkGuest` on the others, answers `{ undoId }`. A couple is always written on both sides or not at all
+  (same table and partition, so one entity group transaction). A device's own earlier change is never a conflict.
+- Stamps (`{ at, by, deviceId }`) are written for every known field of the kind on each write; the last 50 opIds per
+  doc in `appliedOps`. Docs over 32 000 JSON characters are refused `doc-too-large` (64 KiB UTF-16 property limit).
+- Trash: `GET trash` deletes expired entries and their tombstones (only if the doc was not restored or deleted again
+  since); restore gives back still-valid links; `DELETE trash` keeps tombstones younger than 7 days.
+- Import (`app/docs/import.ts`): `validateImport` whole, 400 `import-invalid` with `{ issues, warnings, summary }`
+  (`Refusal.details` → extra body keys). Merge upserts by id (unchanged docs untouched) and repairs links of docs not
+  in the file; replace moves them to the trash; `dryRun` counts only.
 
 ## Recipes
 - **New route**: handler in `functions/`, `access` + `logged` decided, shared validation, `tables.ts` function, error
