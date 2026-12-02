@@ -1,0 +1,154 @@
+<p class="text-xs text-muted">{{ t('savesOnLeave') }}</p>
+
+<div class="flex flex-col gap-1">
+  <label [for]="id('name')" [class]="labelClass">{{ t('fieldName') }}</label>
+  <input
+    #nameInput
+    type="text"
+    autocomplete="off"
+    [id]="id('name')"
+    [class]="fieldClass"
+    [value]="guest().name"
+    [attr.aria-invalid]="error('name') ? true : null"
+    [attr.aria-describedby]="error('name') ? id('name-error') : null"
+    (change)="saveText('name', nameInput.value)" />
+  @if (error('name'); as message) {
+    <p [id]="id('name-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+  }
+</div>
+
+<div class="flex flex-col gap-1">
+  <label [for]="id('age')" [class]="labelClass">{{ t('fieldAgeGroup') }}</label>
+  <select #ageSelect [id]="id('age')" [class]="fieldClass" (change)="saveAgeGroup(ageSelect.value)">
+    @for (ageGroup of ageGroups; track ageGroup) {
+      <option [value]="ageGroup" [selected]="ageGroup === guest().ageGroup">{{ ageText(ageGroup) }}</option>
+    }
+  </select>
+  @if (error('ageGroup'); as message) {
+    <p class="text-xs text-bad" role="alert">{{ message }}</p>
+  }
+</div>
+
+@if (isAdult()) {
+  <div class="flex flex-col gap-1">
+    <label [for]="id('partner')" [class]="labelClass">{{ t('fieldPartner') }}</label>
+    <select
+      #partnerSelect
+      [id]="id('partner')"
+      [class]="fieldClass"
+      [attr.aria-invalid]="error('partner') ? true : null"
+      [attr.aria-describedby]="error('partner') ? id('partner-error') : null"
+      (change)="savePartner(partnerSelect.value)">
+      <option value="" [selected]="!guest().partnerId">{{ t('noPartner') }}</option>
+      @for (adult of partnerOptions(); track adult.id) {
+        <option [value]="adult.id" [selected]="adult.id === guest().partnerId">{{ adult.name }}</option>
+      }
+    </select>
+    @if (error('partner'); as message) {
+      <p [id]="id('partner-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+    }
+  </div>
+}
+
+@if (isChild()) {
+  <fieldset class="flex flex-col gap-1.5" [attr.aria-describedby]="error('parents') ? id('parents-error') : null">
+    <legend [class]="labelClass">{{ t('fieldParents') }}</legend>
+    @for (slot of parentSlots; track slot) {
+      <label [for]="id(`parent-${slot}`)" class="sr-only">{{ t('parentSlot', { n: slot + 1 }) }}</label>
+      <select
+        #parentSelect
+        [id]="id(`parent-${slot}`)"
+        [class]="fieldClass"
+        (change)="saveParent(slot, parentSelect.value)">
+        <option value="" [selected]="!parentAt(slot)">{{ t('noParent') }}</option>
+        @for (adult of parentOptions(); track adult.id) {
+          <option [value]="adult.id" [selected]="adult.id === parentAt(slot)">{{ adult.name }}</option>
+        }
+      </select>
+    }
+    @if (error('parents'); as message) {
+      <p [id]="id('parents-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+    }
+  </fieldset>
+}
+
+<fieldset class="flex flex-col gap-1">
+  <legend [class]="labelClass">{{ t('fieldLevels') }}</legend>
+  <div class="flex flex-col" data-testid="levels">
+    @for (option of levels(); track option.level) {
+      <label class="flex min-h-11 items-center gap-2.5 text-sm">
+        <input
+          #levelBox
+          type="checkbox"
+          class="size-5 accent-ink"
+          [checked]="guest().affinityLevels.includes(option.level)"
+          (change)="toggleLevel(option.level, levelBox.checked)" />
+        {{ option.label }}
+      </label>
+    } @empty {
+      <p class="text-sm text-muted">{{ t('noLevels') }}</p>
+    }
+  </div>
+  @if (error('levels'); as message) {
+    <p class="text-xs text-bad" role="alert">{{ message }}</p>
+  }
+</fieldset>
+
+<div class="flex flex-col gap-1">
+  <label [for]="id('phone')" [class]="labelClass">{{ t('fieldPhone') }}</label>
+  <input
+    #phoneInput
+    type="tel"
+    inputmode="tel"
+    autocomplete="off"
+    [id]="id('phone')"
+    [class]="fieldClass"
+    [value]="guest().phone ?? ''"
+    [attr.aria-invalid]="error('phone') ? true : null"
+    [attr.aria-describedby]="error('phone') ? id('phone-error') : null"
+    (change)="saveText('phone', phoneInput.value)" />
+  @if (error('phone'); as message) {
+    <p [id]="id('phone-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+  }
+  @if (phoneHref(); as href) {
+    <a
+      [href]="href"
+      class="inline-flex min-h-11 items-center self-start text-sm underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+      data-testid="phone-link"
+      >{{ t('callPhone', { phone: guest().phone ?? '' }) }}</a
+    >
+  }
+</div>
+
+<div class="flex flex-col gap-1">
+  <label [for]="id('dietary')" [class]="labelClass">{{ t('fieldDietary') }}</label>
+  <input
+    #dietaryInput
+    type="text"
+    autocomplete="off"
+    [id]="id('dietary')"
+    [class]="fieldClass"
+    [value]="guest().dietary ?? ''"
+    [attr.aria-invalid]="error('dietary') ? true : null"
+    [attr.aria-describedby]="error('dietary') ? id('dietary-error') : null"
+    (change)="saveText('dietary', dietaryInput.value)" />
+  @if (error('dietary'); as message) {
+    <p [id]="id('dietary-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+  }
+</div>
+
+<div class="flex flex-col gap-1">
+  <label [for]="id('notes')" [class]="labelClass">{{ t('fieldNotes') }}</label>
+  <textarea
+    #notesInput
+    rows="3"
+    [id]="id('notes')"
+    [class]="`${fieldClass} py-2.5`"
+    [value]="guest().notes ?? ''"
+    [attr.aria-invalid]="error('notes') ? true : null"
+    [attr.aria-describedby]="error('notes') ? id('notes-error') : null"
+    (change)="saveText('notes', notesInput.value)"></textarea>
+  @if (error('notes'); as message) {
+    <p [id]="id('notes-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+  }
+</div>

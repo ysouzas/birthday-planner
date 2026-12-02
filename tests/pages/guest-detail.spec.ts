@@ -62,11 +62,9 @@ describe('GuestPanel', () => {
     expect(textOf(el.querySelector('h2'))).toBe('Guest A');
     expect(textOf(el.querySelector('[data-testid="panel-status"]'))).toBe('Confirmado');
     const facts = textOf(el.querySelector('[data-testid="facts"]'));
-    expect(facts).toContain('Casal Guest B');
     expect(facts).toContain('Filhos Child C');
-    expect(facts).toContain('Afinidade Nível 1 · Família');
-    expect(facts).toContain('Restrição alimentar Sem glúten');
     expect(facts).toContain('Mesa Automática (veja em Mesas)');
+    expect(el.querySelector('app-guest-form')).not.toBeNull();
   });
 
   it('the RSVP quick action enqueues a one-field patch and shows at once', async () => {
@@ -93,14 +91,13 @@ describe('GuestPanel', () => {
     expect(textOf(el.querySelector('[data-testid="panel-status"]'))).toBe('Não vai');
     expect(radio(el, 'confirmed').checked).toBe(true);
     expect(textOf(el.querySelector('[data-testid="rsvp-note"]'))).toBe('Os pais não vão, então conta como não vai.');
-    expect(textOf(el.querySelector('[data-testid="facts"]'))).toContain('Pais Guest D e Guest E');
   });
 
   it('links a valid phone with tel: only', async () => {
     const { el } = await renderPanel('b');
     const link = el.querySelector<HTMLAnchorElement>('[data-testid="phone-link"]');
     expect(link?.getAttribute('href')).toBe('tel:+12025550100');
-    expect(textOf(link)).toBe('+1 202 555 0100');
+    expect(textOf(link)).toBe('Ligar para +1 202 555 0100');
   });
 
   it('shows a phone that does not look like one as plain text', async () => {
@@ -110,7 +107,7 @@ describe('GuestPanel', () => {
     await seedGuests(odd);
     const { el } = await renderPanel('b');
     expect(el.querySelector('[data-testid="phone-link"]')).toBeNull();
-    expect(textOf(el.querySelector('[data-testid="facts"]'))).toContain('javascript:alert(1)');
+    expect(el.querySelector<HTMLInputElement>('input[type="tel"]')?.value).toBe('javascript:alert(1)');
   });
 
   it('says when the guest is gone', async () => {

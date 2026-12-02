@@ -112,4 +112,23 @@ export const GUESTS_TEXT = {
   tableAuto: { pt: 'Automática (veja em Mesas)', en: 'Automatic (see Tables)' },
   tablePinned: { pt: '{name} · fixado', en: '{name} · pinned' },
   callPhone: { pt: 'Ligar para {phone}', en: 'Call {phone}' },
+  savesOnLeave: {
+    pt: 'Cada campo é salvo quando você sai dele, mesmo offline.',
+    en: 'Each field saves when you leave it, offline too.',
+  },
+  noPartner: { pt: 'Sem par', en: 'No partner' },
+  noParent: { pt: 'Ninguém', en: 'Nobody' },
+  parentSlot: { pt: 'Pai ou mãe {n}', en: 'Parent {n}' },
+  noLevels: {
+    pt: 'Nenhum nível ainda. Os níveis são definidos nas configurações da festa.',
+    en: 'No levels yet. Levels are set in the party settings.',
+  },
+  childrenHint: {
+    pt: 'Para ligar um filho, abra a criança e escolha os pais.',
+    en: 'To link a child, open the child and pick the parents.',
+  },
+  ageOption_adult: { pt: 'Adulto (13 anos ou mais)', en: 'Adult (13 or older)' },
+  ageOption_child: { pt: 'Criança (4 a 12 anos, menu infantil)', en: 'Child (4 to 12, kids menu)' },
+  ageOption_infant: { pt: 'Bebê (até 3 anos, não paga)', en: 'Baby (up to 3, free)' },
+  ageOption_staff: { pt: 'Equipe (fornecedor, não é convidado)', en: 'Crew (vendor, not a guest)' },
 } satisfies Messages;

@@ -58,55 +58,9 @@
   <dl class="flex flex-col gap-3 text-sm" data-testid="facts">
     @if (guest.ageGroup === 'adult') {
       <div>
-        <dt [class]="labelClass">{{ t('fieldPartner') }}</dt>
-        <dd class="mt-0.5 font-medium">{{ partner()?.name ?? t('none') }}</dd>
-      </div>
-      @if (children(); as children) {
-        <div>
-          <dt [class]="labelClass">{{ t('fieldChildren') }}</dt>
-          <dd class="mt-0.5 font-medium">{{ children }}</dd>
-        </div>
-      }
-    } @else if (guest.ageGroup !== 'staff') {
-      <div>
-        <dt [class]="labelClass">{{ t('fieldParents') }}</dt>
-        <dd class="mt-0.5 font-medium">{{ parents() || t('none') }}</dd>
-      </div>
-    }
-    <div>
-      <dt [class]="labelClass">{{ t('fieldLevels') }}</dt>
-      <dd class="mt-1 flex flex-wrap gap-1">
-        @for (level of guest.affinityLevels; track level) {
-          <span [class]="levelClass">{{ levelText(level) }}</span>
-        } @empty {
-          <span class="text-muted">{{ t('filterNoLevel') }}</span>
-        }
-      </dd>
-    </div>
-    <div>
-      <dt [class]="labelClass">{{ t('fieldDietary') }}</dt>
-      <dd class="mt-0.5 font-medium">{{ guest.dietary || t('none') }}</dd>
-    </div>
-    <div>
-      <dt [class]="labelClass">{{ t('fieldPhone') }}</dt>
-      <dd class="mt-0.5 font-medium">
-        @if (phoneHref(); as href) {
-          <a
-            [href]="href"
-            class="inline-flex min-h-11 items-center underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
-            [attr.aria-label]="t('callPhone', { phone: guest.phone ?? '' })"
-            data-testid="phone-link"
-            >{{ guest.phone }}</a
-          >
-        } @else {
-          {{ guest.phone || t('none') }}
-        }
-      </dd>
-    </div>
-    @if (guest.notes) {
-      <div>
-        <dt [class]="labelClass">{{ t('fieldNotes') }}</dt>
-        <dd class="mt-0.5 whitespace-pre-line">{{ guest.notes }}</dd>
+        <dt [class]="labelClass">{{ t('fieldChildren') }}</dt>
+        <dd class="mt-0.5 font-medium">{{ children() || t('none') }}</dd>
+        <dd class="mt-0.5 text-xs text-muted">{{ t('childrenHint') }}</dd>
       </div>
     }
     @if (guest.ageGroup !== 'staff') {
@@ -116,6 +70,8 @@
       </div>
     }
   </dl>
+
+  <app-guest-form class="border-t border-line pt-4" [guest]="guest" />
 } @else {
   <p class="text-sm text-muted" data-testid="not-found">{{ t('notFound') }}</p>
 }
