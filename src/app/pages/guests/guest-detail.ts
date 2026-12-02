@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
 import { I18n } from '@core/i18n';
@@ -18,9 +18,14 @@ import { GUESTS_TEXT } from './guests.i18n';
 })
 export class GuestDetail {
   private readonly store = inject(Store);
+  private readonly router = inject(Router);
   protected readonly t = inject(I18n).for(GUESTS_TEXT);
   protected readonly guestId = toSignal(inject(ActivatedRoute).paramMap.pipe(map(params => params.get('id') ?? '')), {
     initialValue: '',
   });
   protected readonly loading = computed(() => !this.store.loaded());
+
+  protected backToList(): void {
+    void this.router.navigateByUrl('/convidados');
+  }
 }

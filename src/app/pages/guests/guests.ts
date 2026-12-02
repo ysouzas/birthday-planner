@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 
 import { FilterChip } from '@components/filter-chip/filter-chip';
 import { KpiTile } from '@components/kpi-tile/kpi-tile';
@@ -10,6 +11,7 @@ import { Store } from '@core/store';
 import { Viewport } from '@core/viewport';
 import { countsByStatus, effectiveRsvp, families, guestsById, headcount, isChildAge, isStaff } from '@shared/guests';
 
+import { GuestNew } from './guest-new';
 import { GuestPanel } from './guest-panel';
 import { GuestRowItem } from './guest-row';
 import {
@@ -27,6 +29,7 @@ import {
 } from './guest-view';
 import { GUESTS_TEXT } from './guests.i18n';
 
+import type { ElementRef } from '@angular/core';
 import type { GuestFilter, GuestRow, RowStatus } from './guest-view';
 import type { KpiTone } from '@components/kpi-tile/kpi-tile';
 import type { PillTone } from '@components/status-pill/status-pill';
@@ -61,12 +64,13 @@ interface Chip {
  */
 @Component({
   selector: 'app-guests',
-  imports: [FilterChip, GuestPanel, GuestRowItem, KpiTile, StatusPill],
+  imports: [FilterChip, GuestNew, GuestPanel, GuestRowItem, KpiTile, StatusPill],
   templateUrl: './guests.html',
   host: { class: 'flex w-full flex-col gap-3' },
 })
 export class Guests {
   private readonly i18n = inject(I18n);
+  private readonly router = inject(Router);
   private readonly store = inject(Store);
   private readonly state = inject(GuestsState);
   private readonly event = inject(EventState).event;
@@ -77,6 +81,8 @@ export class Guests {
   protected readonly filters = signal<ReadonlySet<GuestFilter>>(new Set());
   /** Desktop: the guest shown in the side panel. */
   protected readonly selectedId = signal<Id | null>(null);
+  protected readonly adding = signal(false);
+  private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
 
   /** Cold start without a copy: a placeholder instead of a misleading "no guests". */
   protected readonly loading = computed(
@@ -169,6 +175,9 @@ export class Guests {
   protected readonly filtering = computed(() => this.filters().size > 0 || this.query().trim() !== '');
 
   protected readonly levelClass = LEVEL_CLASS;
+  /** The screen's main action, in the accent. */
+  protected readonly addClass =
+    'flex min-h-11 items-center justify-center rounded-lg bg-accent px-3.5 text-sm font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
   protected readonly sectionTitleClass = 'font-display text-[13px] font-bold tracking-[0.06em] text-muted uppercase';
 
   protected statusTone(status: RowStatus): PillTone {
@@ -223,6 +232,21 @@ export class Guests {
 
   protected select(id: Id | null): void {
     this.selectedId.set(id);
+  }
+
+  /** The new guest opens at once: in the side panel on desktop, on its own screen on a phone. */
+  protected created(id: Id): void {
+    this.adding.set(false);
+    if (this.desktop()) {
+      this.selectedId.set(id);
+      return;
+    }
+    void this.router.navigate(['/convidados', id]);
+  }
+
+  protected cancelAdd(): void {
+    this.adding.set(false);
+    this.addButton()?.nativeElement.focus();
   }
 
   protected clearFilters(): void {

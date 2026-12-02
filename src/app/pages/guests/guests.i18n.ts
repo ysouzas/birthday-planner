@@ -131,4 +131,17 @@ export const GUESTS_TEXT = {
   ageOption_child: { pt: 'Criança (4 a 12 anos, menu infantil)', en: 'Child (4 to 12, kids menu)' },
   ageOption_infant: { pt: 'Bebê (até 3 anos, não paga)', en: 'Baby (up to 3, free)' },
   ageOption_staff: { pt: 'Equipe (fornecedor, não é convidado)', en: 'Crew (vendor, not a guest)' },
+  addGuest: { pt: '+ Convidado', en: '+ Guest' },
+  newTitle: { pt: 'Novo convidado', en: 'New guest' },
+  newHint: {
+    pt: 'Entra como pendente, no fim da lista. O resto você completa na tela da pessoa.',
+    en: 'Added as pending, at the end of the list. Fill in the rest on their screen.',
+  },
+  newSubmit: { pt: 'Adicionar', en: 'Add' },
+  deleteGuest: { pt: 'Excluir convidado', en: 'Delete guest' },
+  deleteConfirm: {
+    pt: 'Excluir {name}? Fica na lixeira por 7 dias, e o casal e os filhos deixam de estar ligados a essa pessoa.',
+    en: 'Delete {name}? It stays in the trash for 7 days, and the partner and children are unlinked from them.',
+  },
+  deleteAction: { pt: 'Excluir', en: 'Delete' },
 } satisfies Messages;

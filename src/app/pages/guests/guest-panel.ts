@@ -1,5 +1,6 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 
+import { ConfirmRow } from '@components/confirm-row/confirm-row';
 import { StatusPill } from '@components/status-pill/status-pill';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
@@ -49,7 +50,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-guest-panel',
-  imports: [GuestForm, StatusPill],
+  imports: [ConfirmRow, GuestForm, StatusPill],
   templateUrl: './guest-panel.html',
   host: { class: 'flex flex-col gap-4' },
 })
@@ -59,12 +60,16 @@ export class GuestPanel {
   readonly headingLevel = input<1 | 2>(2);
   readonly closable = input(false);
   readonly closed = output();
+  /** After the delete is queued: the page leaves the guest. */
+  readonly deleted = output();
 
   private readonly i18n = inject(I18n);
   private readonly state = inject(GuestsState);
   private readonly tables = inject(TablesState);
   protected readonly t = this.i18n.for(GUESTS_TEXT);
 
+  /** Closed again whenever another guest is shown. */
+  protected readonly confirmingDelete = linkedSignal({ source: this.guestId, computation: () => false });
   protected readonly uid = `guest-panel-${++nextId}`;
   protected readonly rsvpOptions = RSVP_OPTIONS;
   protected readonly labelClass = 'text-xs text-muted';
@@ -126,6 +131,19 @@ export class GuestPanel {
 
   protected setRsvp(rsvp: Rsvp): void {
     void this.state.setRsvp(this.guestId(), rsvp);
+  }
+
+  /** One delete op: the server clears the couple and parent links to this guest (shown at once by the store). */
+  protected async remove(): Promise<void> {
+    this.confirmingDelete.set(false);
+    await this.state.remove(this.guestId());
+    this.deleted.emit();
+  }
+
+  /** Back to the button that asked, so keyboard and screen reader users keep their place. */
+  protected cancelDelete(trigger: HTMLButtonElement): void {
+    this.confirmingDelete.set(false);
+    trigger.focus();
   }
 
   private joinNames(names: string[]): string {

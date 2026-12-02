@@ -72,6 +72,24 @@
   </dl>
 
   <app-guest-form class="border-t border-line pt-4" [guest]="guest" />
+
+  <div class="flex flex-col gap-2 border-t border-line pt-4">
+    <button
+      #deleteButton
+      type="button"
+      class="flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold text-bad focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      [attr.aria-expanded]="confirmingDelete()"
+      (click)="confirmingDelete.set(true)">
+      {{ t('deleteGuest') }}
+    </button>
+    @if (confirmingDelete()) {
+      <app-confirm-row
+        [message]="t('deleteConfirm', { name: guest.name })"
+        [confirmLabel]="t('deleteAction')"
+        (confirmed)="remove()"
+        (cancelled)="cancelDelete(deleteButton)" />
+    }
+  </div>
 } @else {
   <p class="text-sm text-muted" data-testid="not-found">{{ t('notFound') }}</p>
 }

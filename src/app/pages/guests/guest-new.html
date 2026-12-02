@@ -1,0 +1,38 @@
+<h2 [id]="titleId" class="text-[15px] font-semibold">{{ t('newTitle') }}</h2>
+<form class="flex flex-col gap-3" (submit)="create($event, nameInput.value, ageSelect.value)">
+  <div class="flex flex-col gap-1">
+    <label [for]="`${uid}-name`" [class]="labelClass">{{ t('fieldName') }}</label>
+    <input
+      #nameInput
+      type="text"
+      autocomplete="off"
+      enterkeyhint="done"
+      [id]="`${uid}-name`"
+      [class]="fieldClass"
+      [attr.aria-invalid]="invalid()"
+      [attr.aria-describedby]="error() ? `${uid}-error` : null" />
+    @if (error(); as message) {
+      <p [id]="`${uid}-error`" class="text-xs text-bad" role="alert">{{ message }}</p>
+    }
+  </div>
+  <div class="flex flex-col gap-1">
+    <label [for]="`${uid}-age`" [class]="labelClass">{{ t('fieldAgeGroup') }}</label>
+    <select #ageSelect [id]="`${uid}-age`" [class]="fieldClass">
+      @for (ageGroup of ageGroups; track ageGroup) {
+        <option [value]="ageGroup">{{ ageText(ageGroup) }}</option>
+      }
+    </select>
+  </div>
+  <p class="text-xs text-muted">{{ t('newHint') }}</p>
+  <div class="flex gap-2">
+    <button type="submit" [class]="`${buttonClass} bg-accent text-on-accent`" [disabled]="saving()">
+      {{ t('newSubmit') }}
+    </button>
+    <button
+      type="button"
+      [class]="`${buttonClass} border border-line-strong bg-surface text-ink`"
+      (click)="cancelled.emit()">
+      {{ common('cancel') }}
+    </button>
+  </div>
+</form>
