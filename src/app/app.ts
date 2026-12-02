@@ -19,7 +19,10 @@ interface Step {
 })
 export class App {
   protected readonly tabs: readonly NavTab[] = [
-    { label: 'Convidados', icon: 'M9 11.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M3 20v-1a5 5 0 0 1 10 0v1M16 5a3.2 3.2 0 0 1 0 6M21 20v-1a5 5 0 0 0-4-4.9' },
+    {
+      label: 'Convidados',
+      icon: 'M9 11.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M3 20v-1a5 5 0 0 1 10 0v1M16 5a3.2 3.2 0 0 1 0 6M21 20v-1a5 5 0 0 0-4-4.9',
+    },
     { label: 'Orçamentos', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
     { label: 'Tarefas', icon: 'M4 6l2 2 3-3M4 14l2 2 3-3M13 7h7M13 15h7' },
     { label: 'Mesas', icon: 'M3 10h18M6 10v9M18 10v9M5 6h14' },

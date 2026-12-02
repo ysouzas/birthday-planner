@@ -6,7 +6,10 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test --watch=false",
+    "test:watch": "ng test",
+    "format": "prettier --write --cache .",
+    "format:check": "prettier --check --cache ."
   },
   "private": true,
   "packageManager": "npm@11.11.0",
