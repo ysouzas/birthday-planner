@@ -1,0 +1,65 @@
+import type { Messages } from '@core/i18n';
+
+/** The budget edit / new form. Field labels also name the field in validation messages. */
+export const BUDGET_FORM_TEXT = {
+  newTitle: { pt: 'Novo orçamento', en: 'New budget' },
+  save: { pt: 'Salvar', en: 'Save' },
+  saving: { pt: 'Salvando…', en: 'Saving…' },
+  issuesTitle: { pt: 'Corrija antes de salvar:', en: 'Fix this before saving:' },
+  savedNote: {
+    pt: 'Fica salvo neste aparelho e sobe quando houver internet.',
+    en: 'Saved on this device; it goes up when there is internet.',
+  },
+
+  sectionMain: { pt: 'Fornecedor', en: 'Vendor' },
+  sectionPrice: { pt: 'Preço', en: 'Price' },
+  sectionTiers: { pt: 'Faixas por adultos', en: 'Tiers by adults' },
+  sectionExtras: { pt: 'Extras', en: 'Extras' },
+  sectionPayments: { pt: 'Pagamentos', en: 'Payments' },
+
+  pricingMode_perPerson: { pt: 'Por pessoa', en: 'Per person' },
+  pricingMode_fixed: { pt: 'Valor fechado', en: 'Fixed price' },
+
+  tiersHint: {
+    pt: 'Cada faixa vale a partir do número de adultos indicado.',
+    en: 'Each tier applies from the number of adults given.',
+  },
+  addTier: { pt: '+ Faixa', en: '+ Tier' },
+  removeTier: { pt: 'Remover faixa {n}', en: 'Remove tier {n}' },
+  staffHint: { pt: 'Vazio = a confirmar.', en: 'Empty = to be confirmed.' },
+  minAdultsHint: { pt: 'Vazio = sem mínimo.', en: 'Empty = no minimum.' },
+  addItem: { pt: '+ Extra', en: '+ Extra' },
+  removeItem: { pt: 'Remover extra {n}', en: 'Remove extra {n}' },
+  addPayment: { pt: '+ Pagamento', en: '+ Payment' },
+  removePayment: { pt: 'Remover pagamento {n}', en: 'Remove payment {n}' },
+  paymentAmountHint: { pt: 'Vazio = o que faltar.', en: 'Empty = whatever is left.' },
+
+  // Field labels (also used inside validation messages)
+  field_vendor: { pt: 'Fornecedor', en: 'Vendor' },
+  field_title: { pt: 'Título', en: 'Title' },
+  field_category: { pt: 'Categoria', en: 'Category' },
+  field_status: { pt: 'Status', en: 'Status' },
+  field_pricingMode: { pt: 'Modo de preço', en: 'Pricing' },
+  field_priceTiers: { pt: 'Faixa', en: 'Tier' },
+  field_fromAdults: { pt: 'A partir de (adultos)', en: 'From (adults)' },
+  field_adultPrice: { pt: 'Preço por adulto', en: 'Price per adult' },
+  field_childPrice: { pt: 'Menu infantil (por criança)', en: 'Kids menu (per child)' },
+  field_infantFree: { pt: 'Bebês até 3 anos grátis', en: 'Babies up to 3 free' },
+  field_staffPrice: { pt: 'Equipe (por pessoa)', en: 'Staff (per person)' },
+  field_minAdults: { pt: 'Mínimo de adultos', en: 'Minimum adults' },
+  field_fixedAmount: { pt: 'Valor fechado', en: 'Fixed price' },
+  field_vatPercent: { pt: 'IVA %', en: 'VAT %' },
+  field_pricesIncludeVat: { pt: 'Preços já incluem IVA', en: 'Prices include VAT' },
+  field_fixedItems: { pt: 'Extra', en: 'Extra' },
+  field_description: { pt: 'Descrição', en: 'Description' },
+  field_amount: { pt: 'Valor', en: 'Amount' },
+  field_included: { pt: 'Incluído no total', en: 'In the total' },
+  field_optional: { pt: 'Opcional', en: 'Optional' },
+  field_payments: { pt: 'Pagamento', en: 'Payment' },
+  field_dueDate: { pt: 'Vencimento', en: 'Due date' },
+  field_paidAt: { pt: 'Pago em', en: 'Paid on' },
+  field_isDeposit: { pt: 'Sinal', en: 'Deposit' },
+  field_id: { pt: 'Id', en: 'Id' },
+  field_notes: { pt: 'Notas', en: 'Notes' },
+  fieldInList: { pt: '{list} {n} · {field}', en: '{list} {n} · {field}' },
+} satisfies Messages;

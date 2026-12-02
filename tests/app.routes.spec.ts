@@ -32,6 +32,7 @@ describe('app routes', () => {
   it.each([
     ['/convidados', 'Convidados'],
     ['/orcamentos', 'Orçamentos'],
+    ['/orcamentos/comparar/venue', 'Comparar opções'],
     ['/tarefas', 'Tarefas'],
     ['/mesas', 'Mesas'],
     ['/mais', 'Mais'],
@@ -41,14 +42,6 @@ describe('app routes', () => {
     const { h1 } = await open(url);
     expect(TestBed.inject(Router).url).toBe(url);
     expect(h1).toBe(title);
-  });
-
-  it('a placeholder screen says it is being built and what it will show', async () => {
-    TestBed.inject(Identity).signIn(GRANTED);
-    const { harness } = await open('/orcamentos');
-    const main = (harness.fixture.nativeElement as HTMLElement).querySelector('main');
-    expect(main?.textContent).toContain('Em construção');
-    expect(main?.querySelectorAll('li').length).toBeGreaterThanOrEqual(3);
   });
 
   it('Mais links to the app progress', async () => {

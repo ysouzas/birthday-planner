@@ -1,0 +1,304 @@
+<form
+  class="flex flex-col gap-3"
+  novalidate
+  [attr.aria-describedby]="issues().length ? `${idPrefix}-issues` : null"
+  (submit)="save($event)">
+  <section class="card flex flex-col gap-3" [attr.aria-labelledby]="`${idPrefix}-main`">
+    <h3 [id]="`${idPrefix}-main`" [class]="sectionTitleClass">{{ t('sectionMain') }}</h3>
+    <div class="flex flex-col gap-1.5">
+      <label [for]="fieldId('vendor')" [class]="labelClass">{{ t('field_vendor') }}</label>
+      <input
+        [id]="fieldId('vendor')"
+        type="text"
+        autocomplete="off"
+        [class]="inputClass"
+        [formField]="budgetForm.vendor" />
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label [for]="fieldId('title')" [class]="labelClass">{{ t('field_title') }}</label>
+      <input
+        [id]="fieldId('title')"
+        type="text"
+        autocomplete="off"
+        [class]="inputClass"
+        [formField]="budgetForm.title" />
+    </div>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <label [for]="fieldId('category')" [class]="labelClass">{{ t('field_category') }}</label>
+        <select [id]="fieldId('category')" [class]="inputClass" [formField]="budgetForm.category">
+          @for (category of categories; track category) {
+            <option [value]="category">{{ labels(`category_${category}`) }}</option>
+          }
+        </select>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label [for]="fieldId('status')" [class]="labelClass">{{ t('field_status') }}</label>
+        <select [id]="fieldId('status')" [class]="inputClass" [formField]="budgetForm.status">
+          @for (status of statuses(); track status) {
+            <option [value]="status">{{ labels(`status_${status}`) }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="card flex flex-col gap-3" [attr.aria-labelledby]="`${idPrefix}-price`">
+    <h3 [id]="`${idPrefix}-price`" [class]="sectionTitleClass">{{ t('sectionPrice') }}</h3>
+    <div class="flex flex-col gap-1.5">
+      <label [for]="fieldId('pricingMode')" [class]="labelClass">{{ t('field_pricingMode') }}</label>
+      <select [id]="fieldId('pricingMode')" [class]="inputClass" [formField]="budgetForm.pricingMode">
+        @for (mode of pricingModes; track mode) {
+          <option [value]="mode">{{ t(`pricingMode_${mode}`) }}</option>
+        }
+      </select>
+    </div>
+
+    @if (draft().pricingMode === 'perPerson') {
+      <fieldset class="flex flex-col gap-2" [attr.aria-describedby]="`${idPrefix}-tiers-hint`">
+        <legend [class]="labelClass">{{ t('sectionTiers') }}</legend>
+        <p [id]="`${idPrefix}-tiers-hint`" class="text-xs text-muted">{{ t('tiersHint') }}</p>
+        @for (tier of budgetForm.priceTiers; track $index) {
+          <div class="flex items-end gap-2" data-testid="tier-row">
+            <div class="flex min-w-0 flex-1 flex-col gap-1">
+              <label [for]="fieldId('fromAdults', $index)" class="text-xs text-muted">{{
+                t('field_fromAdults')
+              }}</label>
+              <input
+                [id]="fieldId('fromAdults', $index)"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [class]="inputClass"
+                [formField]="tier.fromAdults" />
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-1">
+              <label [for]="fieldId('adultPrice', $index)" class="text-xs text-muted">{{
+                t('field_adultPrice')
+              }}</label>
+              <input
+                [id]="fieldId('adultPrice', $index)"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                [class]="inputClass"
+                [formField]="tier.adultPrice" />
+            </div>
+            <button
+              type="button"
+              [class]="removeClass"
+              [attr.aria-label]="t('removeTier', { n: $index + 1 })"
+              (click)="removeAt('priceTiers', $index)">
+              <span aria-hidden="true">✕</span>
+            </button>
+          </div>
+        }
+        <button type="button" [class]="`${smallButtonClass} self-start`" (click)="addTier()">{{ t('addTier') }}</button>
+      </fieldset>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label [for]="fieldId('childPrice')" [class]="labelClass">{{ t('field_childPrice') }}</label>
+          <input
+            [id]="fieldId('childPrice')"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            [class]="inputClass"
+            [formField]="budgetForm.childPrice" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label [for]="fieldId('staffPrice')" [class]="labelClass">{{ t('field_staffPrice') }}</label>
+          <input
+            [id]="fieldId('staffPrice')"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            [class]="inputClass"
+            [attr.aria-describedby]="`${idPrefix}-staff-hint`"
+            [formField]="budgetForm.staffPrice" />
+          <p [id]="`${idPrefix}-staff-hint`" class="text-xs text-muted">{{ t('staffHint') }}</p>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label [for]="fieldId('minAdults')" [class]="labelClass">{{ t('field_minAdults') }}</label>
+          <input
+            [id]="fieldId('minAdults')"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [class]="inputClass"
+            [attr.aria-describedby]="`${idPrefix}-min-hint`"
+            [formField]="budgetForm.minAdults" />
+          <p [id]="`${idPrefix}-min-hint`" class="text-xs text-muted">{{ t('minAdultsHint') }}</p>
+        </div>
+      </div>
+      <label [class]="checkClass">
+        <input type="checkbox" [class]="boxClass" [formField]="budgetForm.infantFree" />
+        {{ t('field_infantFree') }}
+      </label>
+    } @else {
+      <div class="flex flex-col gap-1.5">
+        <label [for]="fieldId('fixedAmount')" [class]="labelClass">{{ t('field_fixedAmount') }}</label>
+        <input
+          [id]="fieldId('fixedAmount')"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          [class]="inputClass"
+          [formField]="budgetForm.fixedAmount" />
+      </div>
+    }
+
+    <div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <label [for]="fieldId('vatPercent')" [class]="labelClass">{{ t('field_vatPercent') }}</label>
+        <input
+          [id]="fieldId('vatPercent')"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          [class]="inputClass"
+          [formField]="budgetForm.vatPercent" />
+      </div>
+      <label [class]="checkClass">
+        <input type="checkbox" [class]="boxClass" [formField]="budgetForm.pricesIncludeVat" />
+        {{ t('field_pricesIncludeVat') }}
+      </label>
+    </div>
+  </section>
+
+  <section class="card flex flex-col gap-3" [attr.aria-labelledby]="`${idPrefix}-extras`">
+    <h3 [id]="`${idPrefix}-extras`" [class]="sectionTitleClass">{{ t('sectionExtras') }}</h3>
+    @for (item of budgetForm.fixedItems; track $index) {
+      <div class="flex flex-col gap-2 border-b border-divider pb-3" data-testid="item-row">
+        <div class="flex items-end gap-2">
+          <div class="flex min-w-0 flex-[2] flex-col gap-1">
+            <label [for]="fieldId('itemDescription', $index)" class="text-xs text-muted">{{
+              t('field_description')
+            }}</label>
+            <input
+              [id]="fieldId('itemDescription', $index)"
+              type="text"
+              autocomplete="off"
+              [class]="inputClass"
+              [formField]="item.description" />
+          </div>
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <label [for]="fieldId('itemAmount', $index)" class="text-xs text-muted">{{ t('field_amount') }}</label>
+            <input
+              [id]="fieldId('itemAmount', $index)"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [class]="inputClass"
+              [formField]="item.amount" />
+          </div>
+          <button
+            type="button"
+            [class]="removeClass"
+            [attr.aria-label]="t('removeItem', { n: $index + 1 })"
+            (click)="removeAt('fixedItems', $index)">
+            <span aria-hidden="true">✕</span>
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-x-5">
+          <label [class]="checkClass">
+            <input type="checkbox" [class]="boxClass" [formField]="item.included" />
+            {{ t('field_included') }}
+          </label>
+          <label [class]="checkClass">
+            <input type="checkbox" [class]="boxClass" [formField]="item.optional" />
+            {{ t('field_optional') }}
+          </label>
+        </div>
+      </div>
+    }
+    <button type="button" [class]="`${smallButtonClass} self-start`" (click)="addItem()">{{ t('addItem') }}</button>
+  </section>
+
+  <section class="card flex flex-col gap-3" [attr.aria-labelledby]="`${idPrefix}-payments`">
+    <h3 [id]="`${idPrefix}-payments`" [class]="sectionTitleClass">{{ t('sectionPayments') }}</h3>
+    @for (payment of budgetForm.payments; track $index) {
+      <div class="flex flex-col gap-2 border-b border-divider pb-3" data-testid="payment-row">
+        <div class="flex items-end gap-2">
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <label [for]="fieldId('paymentDescription', $index)" class="text-xs text-muted">{{
+              t('field_description')
+            }}</label>
+            <input
+              [id]="fieldId('paymentDescription', $index)"
+              type="text"
+              autocomplete="off"
+              [class]="inputClass"
+              [formField]="payment.description" />
+          </div>
+          <button
+            type="button"
+            [class]="removeClass"
+            [attr.aria-label]="t('removePayment', { n: $index + 1 })"
+            (click)="removeAt('payments', $index)">
+            <span aria-hidden="true">✕</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex min-w-0 flex-col gap-1">
+            <label [for]="fieldId('paymentAmount', $index)" class="text-xs text-muted">{{ t('field_amount') }}</label>
+            <input
+              [id]="fieldId('paymentAmount', $index)"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [class]="inputClass"
+              [attr.aria-describedby]="`${idPrefix}-payment-hint`"
+              [formField]="payment.amount" />
+          </div>
+          <div class="flex min-w-0 flex-col gap-1">
+            <label [for]="fieldId('paymentDue', $index)" class="text-xs text-muted">{{ t('field_dueDate') }}</label>
+            <input
+              [id]="fieldId('paymentDue', $index)"
+              type="date"
+              [class]="inputClass"
+              [formField]="payment.dueDate" />
+          </div>
+        </div>
+        <label [class]="checkClass">
+          <input type="checkbox" [class]="boxClass" [formField]="payment.isDeposit" />
+          {{ t('field_isDeposit') }}
+        </label>
+      </div>
+    }
+    <p [id]="`${idPrefix}-payment-hint`" class="text-xs text-muted">{{ t('paymentAmountHint') }}</p>
+    <button type="button" [class]="`${smallButtonClass} self-start`" (click)="addPayment()">
+      {{ t('addPayment') }}
+    </button>
+  </section>
+
+  <section class="card flex flex-col gap-1.5">
+    <label [for]="fieldId('notes')" [class]="labelClass">{{ t('field_notes') }}</label>
+    <textarea [id]="fieldId('notes')" rows="4" [class]="`${inputClass} py-2`" [formField]="budgetForm.notes"></textarea>
+  </section>
+
+  @if (issues().length > 0) {
+    <div [id]="`${idPrefix}-issues`" class="card border-bad bg-bad-bg text-bad" role="alert" data-testid="form-issues">
+      <p class="text-sm font-semibold">{{ t('issuesTitle') }}</p>
+      <ul class="mt-1 list-disc pl-5 text-sm">
+        @for (issue of issues(); track $index) {
+          <li>{{ issue }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  <p class="text-xs text-muted">{{ t('savedNote') }}</p>
+  <div class="flex gap-2">
+    <button
+      type="submit"
+      class="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+      [disabled]="busy()">
+      {{ busy() ? t('saving') : t('save') }}
+    </button>
+    <button type="button" [class]="`${smallButtonClass} flex-1`" (click)="cancelled.emit()">
+      {{ common('cancel') }}
+    </button>
+  </div>
+</form>
