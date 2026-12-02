@@ -3,7 +3,6 @@ import { inject, Service } from '@angular/core';
 import { AGE_GROUPS, RSVPS } from '@shared/models';
 
 import { ApiClient } from './api-client';
-import { EventState } from './event-state';
 import { FileSave } from './file-save';
 import { guestsCsv } from './guests-csv';
 import { GUESTS_CSV_TEXT } from './guests-csv.i18n';
@@ -36,7 +35,6 @@ export interface ExportDone {
 export class DataExport {
   private readonly api = inject(ApiClient);
   private readonly guests = inject(GuestsState);
-  private readonly event = inject(EventState);
   private readonly files = inject(FileSave);
   private readonly i18n = inject(I18n);
 
@@ -66,7 +64,7 @@ export class DataExport {
       rsvp: Object.fromEntries(RSVPS.map(rsvp => [rsvp, t(`rsvp_${rsvp}`)])) as GuestsCsvText['rsvp'],
       level: n => t('level', { n }),
     };
-    const csv = guestsCsv(this.guests.guests(), this.event.event()?.affinityLabels ?? [], text);
+    const csv = guestsCsv(this.guests.guests(), text);
     const fileName = t('fileName', { date: localDate() });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     return { result: await this.files.save(blob, fileName), fileName };
