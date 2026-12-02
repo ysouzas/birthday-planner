@@ -1,0 +1,7 @@
+<button
+  type="button"
+  [class]="pressed() ? `${baseClass} ${onClass}` : `${baseClass} ${offClass}`"
+  [attr.aria-pressed]="pressed()"
+  (click)="toggled.emit()">
+  {{ label() }}
+</button>
