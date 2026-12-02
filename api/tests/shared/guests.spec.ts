@@ -15,6 +15,7 @@ import {
   sanitizeGuestPatch,
   setPartner,
   unlinkGuest,
+  validParentIds,
 } from '../../src/shared/guests.js';
 import type { Guest } from '../../src/shared/models.js';
 
@@ -183,6 +184,56 @@ describe('families', () => {
     const b = guest('b');
     expect(families([a, b]).map(f => f.adults.length)).toEqual([1, 1]);
   });
+
+  const shape = (list: Guest[]) => families(list).map(f => [f.adults.map(g => g.id), f.children.map(g => g.id)]);
+
+  it("an adult child joins her first parent's family with her partner and her own children", () => {
+    const mom = guest('mom', { order: 1, partnerId: 'dad' });
+    const dad = guest('dad', { order: 2, partnerId: 'mom' });
+    const daughter = guest('daughter', { order: 3, partnerId: 'spouse', parentIds: ['dad', 'mom'] });
+    const spouse = guest('spouse', { order: 9, partnerId: 'daughter' });
+    const grandchild = guest('grandchild', { order: 4, ageGroup: 'child', parentIds: ['daughter', 'spouse'] });
+    const kid = child('kid', 'confirmed', ['mom']);
+    kid.order = 5;
+    expect(shape([spouse, grandchild, kid, daughter, dad, mom])).toEqual([
+      [
+        ['mom', 'dad'],
+        ['daughter', 'spouse', 'grandchild', 'kid'],
+      ],
+    ]);
+  });
+
+  it('follows a chain of three generations', () => {
+    const grandma = guest('grandma', { order: 1 });
+    const parent = guest('parent', { order: 2, parentIds: ['grandma'] });
+    const grandchild = child('grandchild', 'confirmed', ['parent']);
+    expect(shape([grandchild, parent, grandma])).toEqual([[['grandma'], ['parent', 'grandchild']]]);
+  });
+
+  it("the partner's parents count when the adult child has none on the list", () => {
+    const inLaw = guest('inLaw', { order: 1 });
+    const a = guest('a', { order: 2, partnerId: 'b' });
+    const b = guest('b', { order: 3, partnerId: 'a', parentIds: ['inLaw'] });
+    expect(shape([a, b, inLaw])).toEqual([[['inLaw'], ['a', 'b']]]);
+  });
+
+  it('an adult whose parents are not on the list heads her own family', () => {
+    const adult = guest('adult', { parentIds: ['gone'] });
+    expect(shape([adult])).toEqual([[['adult'], []]]);
+  });
+
+  it("a loop of parents (bad data) falls back to each one's own family and does not hang", () => {
+    const a = guest('a', { order: 1, parentIds: ['c'] });
+    const b = guest('b', { order: 2, parentIds: ['a'] });
+    const c = guest('c', { order: 3, parentIds: ['b'] });
+    const kid = child('kid', 'confirmed', ['b']);
+    kid.order = 4;
+    expect(shape([a, b, c, kid])).toEqual([
+      [['a'], []],
+      [['b'], ['kid']],
+      [['c'], []],
+    ]);
+  });
 });
 
 describe('couples', () => {
@@ -309,9 +360,12 @@ describe('guest patch', () => {
     ]);
   });
 
-  it('parents only for children, each another adult', () => {
+  it('parents for anyone but the crew, each another adult', () => {
     const byId = guestsById([guest('a'), guest('b'), child('k', 'confirmed', [])]);
-    expect(guestLinkIssues(guest('x', { parentIds: ['a'] }), byId)).toEqual([{ code: 'guest-parents-only-children' }]);
+    expect(guestLinkIssues(guest('x', { ageGroup: 'staff', parentIds: ['a'] }), byId)).toEqual([
+      { code: 'guest-parents-staff' },
+    ]);
+    expect(guestLinkIssues(guest('x', { parentIds: ['a', 'b'] }), byId)).toEqual([]);
     expect(guestLinkIssues(child('c', 'confirmed', ['a', 'b']), byId)).toEqual([]);
     expect(guestLinkIssues(child('c', 'confirmed', ['a', 'k', 'zz']), byId)[0]).toEqual({
       code: 'field-too-many',
@@ -321,6 +375,42 @@ describe('guest patch', () => {
       { code: 'guest-parent-invalid', params: { parentId: 'k' } },
       { code: 'guest-parent-invalid', params: { parentId: 'zz' } },
     ]);
+  });
+});
+
+describe('parent links of adults', () => {
+  it('a parent is not the partner', () => {
+    const byId = guestsById([guest('a', { partnerId: 'b' }), guest('b', { partnerId: 'a' })]);
+    expect(guestLinkIssues(guest('a', { partnerId: 'b', parentIds: ['b'] }), byId)).toEqual([
+      { code: 'guest-parent-partner', params: { parentId: 'b' } },
+    ]);
+  });
+
+  it("two guests are not each other's parents", () => {
+    const byId = guestsById([guest('mom', { parentIds: ['x'] }), guest('x')]);
+    expect(guestLinkIssues(guest('x', { parentIds: ['mom'] }), byId)).toEqual([
+      { code: 'guest-parent-cycle', params: { parentId: 'mom' } },
+    ]);
+  });
+
+  it('a guest cannot pair with their parent or their child', () => {
+    const byId = guestsById([guest('mom'), guest('son', { parentIds: ['mom'] })]);
+    expect(setPartner('mom', 'son', byId).issues).toEqual([{ code: 'guest-parent-partner' }]);
+    expect(setPartner('son', 'mom', byId).issues).toEqual([{ code: 'guest-parent-partner' }]);
+  });
+
+  it('keeps only the valid links, and none for the crew', () => {
+    const byId = guestsById([guest('a'), child('k', 'confirmed', []), guest('p', { partnerId: 'x' })]);
+    expect(validParentIds(guest('x', { partnerId: 'p', parentIds: ['a', 'k', 'p', 'zz'] }), byId)).toEqual(['a']);
+    expect(validParentIds(guest('s', { ageGroup: 'staff', parentIds: ['a'] }), byId)).toEqual([]);
+  });
+
+  it('an adult child answers for herself and keeps her own levels', () => {
+    const mom = guest('mom', { rsvp: 'declined', affinityLevels: [1], host: true });
+    const byId = guestsById([mom]);
+    const daughter = guest('d', { rsvp: 'confirmed', affinityLevels: [3], parentIds: ['mom'] });
+    expect(effectiveRsvp(daughter, byId)).toBe('confirmed');
+    expect(effectiveLevels(daughter, byId)).toEqual({ everyone: false, levels: [3] });
   });
 });
 

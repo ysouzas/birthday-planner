@@ -3,7 +3,7 @@
  * every device's sync drops it) and adds a `trash:<undoId>` entry kept TRASH_DAYS days. Table Storage has no TTL:
  * reading the trash deletes the expired entries and hard-deletes their tombstones.
  */
-import { isActive, isChildAge, MAX_PARENTS, unlinkGuest } from '../../shared/guests.js';
+import { isActive, MAX_PARENTS, unlinkGuest, validParentIds } from '../../shared/guests.js';
 import { TRASH_DAYS } from '../../shared/sync.js';
 import { refuse } from '../errors.js';
 import { fieldsOf } from './fields.js';
@@ -180,14 +180,19 @@ async function restoreGuest(deps: DocsDeps, row: StoredDoc | null, revived: Gues
   } else if (guest.partnerId !== undefined && partner?.partnerId !== guest.id) {
     guest = withoutKey(guest, 'partnerId');
   }
-  const parents = (guest.parentIds ?? []).filter(id => byId.get(id)?.ageGroup === 'adult');
-  guest = isChildAge(guest) && parents.length > 0 ? { ...guest, parentIds: parents } : withoutKey(guest, 'parentIds');
+  const parents = validParentIds(guest, byId);
+  guest = parents.length > 0 ? { ...guest, parentIds: parents } : withoutKey(guest, 'parentIds');
   if (guest.ageGroup === 'adult') {
+    const withGuest = new Map([...byId, [guest.id, guest]]);
     for (const childId of unlinkedIds) {
       const child = byId.get(childId);
       const parentIds = child?.parentIds ?? [];
-      if (child && isChildAge(child) && !parentIds.includes(guest.id) && parentIds.length < MAX_PARENTS) {
-        others.push({ ...child, parentIds: [...parentIds, guest.id] });
+      if (!child || parentIds.includes(guest.id) || parentIds.length >= MAX_PARENTS) {
+        continue;
+      }
+      const relinked = { ...child, parentIds: [...parentIds, guest.id] };
+      if (validParentIds(relinked, withGuest).includes(guest.id)) {
+        others.push(relinked);
       }
     }
   }

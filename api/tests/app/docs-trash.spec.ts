@@ -120,6 +120,27 @@ describe('app/docs trash', () => {
     expect((await stored('g02'))?.partnerId).toBe('g03');
   });
 
+  it('an adult child gets her parent back, and keeps her own parents on restore', async () => {
+    seedGuest(guest('g01'));
+    seedGuest(guest('a01', { parentIds: ['g01'] }));
+    const undoParent = await remove('g01');
+    expect((await stored('a01'))?.parentIds).toEqual([]);
+    await restoreFromTrash(docsDeps(), undoParent, DEVICE_A);
+    expect((await stored('a01'))?.parentIds).toEqual(['g01']);
+    const undoChild = await remove('a01');
+    await restoreFromTrash(docsDeps(), undoChild, DEVICE_A);
+    expect((await stored('a01'))?.parentIds).toEqual(['g01']);
+  });
+
+  it('a restored parent is not linked back to someone now on the crew', async () => {
+    seedGuest(guest('g01'));
+    seedGuest(guest('a01', { parentIds: ['g01'] }));
+    const undoId = await remove('g01');
+    await patch('a01', { ageGroup: 'staff', parentIds: [] });
+    await restoreFromTrash(docsDeps(), undoId, DEVICE_A);
+    expect((await stored('a01'))?.parentIds).toEqual([]);
+  });
+
   it('restores a chosen budget as received when another was chosen meanwhile', async () => {
     seedBudget(budget('b01', { status: 'chosen' }));
     seedBudget(budget('b02'));
