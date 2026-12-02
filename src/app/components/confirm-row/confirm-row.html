@@ -1,0 +1,17 @@
+<p [id]="messageId" class="text-sm leading-snug">{{ message() }}</p>
+<div class="flex gap-2">
+  <button
+    type="button"
+    [class]="tone() === 'ok' ? `${buttonClass} bg-ok-bg text-ok` : `${buttonClass} bg-bad-bg text-bad`"
+    [disabled]="busy()"
+    (click)="confirmed.emit()">
+    {{ confirmLabel() }}
+  </button>
+  <button
+    type="button"
+    [class]="`${buttonClass} border border-line-strong bg-surface text-ink`"
+    [disabled]="busy()"
+    (click)="cancelled.emit()">
+    {{ common('cancel') }}
+  </button>
+</div>
