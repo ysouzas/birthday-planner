@@ -99,6 +99,16 @@
   textarea {
     font-size: max(16px, 1rem);
   }
+  /* No double-tap zoom (the owner's choice, as in price-tracker); pinch is cancelled in core/no-zoom.ts. */
+  a,
+  button,
+  label,
+  input,
+  select,
+  textarea,
+  summary {
+    touch-action: manipulation;
+  }
 }
 
 /* Status pills and cards, as utilities so templates can combine and override them. */
