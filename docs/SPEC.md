@@ -1,0 +1,675 @@
+# Birthday Planner (Festa de 1 ano) — especificação v1
+
+Fonte de verdade do produto. Adaptada da especificação original para a arquitetura real decidida com o dono do
+projeto (seção 3) e **anonimizada**: o repositório é público, então nenhum nome real (criança, convidados, casais,
+fornecedores), telefone, e-mail ou endereço aparece aqui. Exemplos usam `Convidado A`, `Espaço A`, `party-1`.
+
+Regras de trabalho e de código: `CLAUDE.md`. UI: `docs/ui.md`. Execução local e deploy: `docs/local-and-deploy.md`.
+Pontos em aberto estão marcados com **[Em aberto]** e listados na seção 16: perguntar antes de implementar a parte
+que eles afetam.
+
+---
+
+## 1. Objetivo
+
+PWA para o casal organizar o 1º aniversário do filho, usado num **iPhone** (referência: iPhone 16 Pro) e num
+**desktop**, com dados na nuvem, sincronizados entre os aparelhos e funcionando também offline.
+
+Partes da v1:
+
+1. **Convidados**: lista com confirmação, adultos / crianças / bebês / equipe, casais, filhos ligados aos pais,
+   níveis de afinidade.
+2. **Orçamentos**: vários fornecedores e várias opções por categoria, preço por pessoa com faixas por número de
+   adultos, simulador, pagamentos, comparação lado a lado, uma opção escolhida por categoria, total da festa.
+3. **Tarefas**: checklist com prazo e responsável.
+4. **Mesas**: distribuição automática dos convidados por mesa (seção 20).
+5. **Admin**: aprovar aparelhos, papéis, revogar, log de atividade, lixeira, importar/exportar dados.
+
+Fora do escopo da v1: cronograma do dia, convites e RSVP feitos pelos próprios convidados, vários eventos na UI (o
+modelo já tem `eventId`), notificações push, anexos de PDF (seção 12).
+
+---
+
+## 2. Projetos de referência
+
+| Área                                                                      | Referência         |
+| ------------------------------------------------------------------------- | ------------------ |
+| Estrutura (Angular na raiz, `api/` gerenciada pelo SWA, Table Storage)    | scale-tracker      |
+| `handle` / `fail(status, code)`, `lib/tables.ts`, fakes de teste, Azurite | scale-tracker      |
+| `API_ERRORS` por código + tradução no app (`api-error.i18n.ts`)           | ambos              |
+| Auth por aparelho: token aleatório opaco + SHA-256, guard `preInvocation` | price-tracker      |
+| Papéis `admin` / `user`, `ADMIN_ONLY`, `LOGGED`, log de atividade         | price-tracker      |
+| Fila offline com UUID do cliente, upsert por id, 401 nunca apaga a fila   | price-tracker      |
+| Lixeira com desfazer (7 dias), rate limit em memória                      | price-tracker      |
+| i18n em runtime sem biblioteca, tabelas `*.i18n.ts`                       | ambos              |
+| Tokens de tema, Tailwind v4 via PostCSS, pílulas de status                | mockups (seção 18) |
+
+Diferenças em relação à especificação original: sem Cosmos DB, sem Function App separada, sem CORS, sem
+`environment.prod.ts` com URL da API (a API fica na mesma origem, em `/api`), sem `Authorization: Bearer`.
+
+---
+
+## 3. Stack e recursos Azure
+
+- **App:** Angular 22 standalone (signals, control flow, `@Service()`), Tailwind CSS v4, `@angular/service-worker`,
+  IndexedDB. Na **raiz** do repositório (não em `frontend/`).
+- **API:** Azure Functions v4, TypeScript ESM, em `api/`, **API gerenciada do Static Web App** (sem Function App
+  separada). Só gatilhos HTTP (o plano Free não tem timers). Runtime `node:22` no Azure; Node 26 localmente e no CI
+  (`.nvmrc`).
+- **Banco:** **Azure Table Storage** (conta StorageV2, LRS, TLS 1.2, sem acesso público a blobs).
+- **Hospedagem:** **um** Azure Static Web App **Free** em `westeurope`.
+
+Recursos (produção, únicos):
+
+| Recurso         | Nome                   |
+| --------------- | ---------------------- |
+| Resource group  | `rg-birthday-planner`  |
+| Storage account | `stbirthdayplanner`    |
+| Static Web App  | `swa-birthday-planner` |
+
+Site: <https://blue-cliff-007a9d703.3.azurestaticapps.net>.
+
+### Regras de custo (inegociáveis)
+
+1. Só plano gratuito: Static Web Apps Free + Table Storage LRS (centavos por mês com poucos MB).
+2. **Nenhum recurso Azure novo** (Function App, Cosmos, Key Vault, Blob, domínio próprio, Application Insights...)
+   sem perguntar antes e sem justificativa de custo.
+3. Toda consulta fica dentro de uma partição (`PartitionKey eq 'party-1'`). Preferir leituras pontuais por RowKey.
+   Nada de varrer a tabela inteira.
+
+### Tabelas
+
+| Tabela                                      | PartitionKey                 | RowKey                                 | Conteúdo                                               |
+| ------------------------------------------- | ---------------------------- | -------------------------------------- | ------------------------------------------------------ |
+| `Guests`, `Budgets`, `Tasks`, `PartyTables` | `EVENT_ID` (`party-1`)       | id do doc                              | `doc` (JSON), `updatedAt`, `deletedAt?`                |
+| `Meta`                                      | `EVENT_ID`                   | `event` / `trash:<uuid>`               | documento do evento; cópias da lixeira com `expiresAt` |
+| `Auth`                                      | `device` / `request` / `log` | hash do token / hash do segredo / uuid | aparelhos, pedidos de acesso, log de atividade         |
+
+- O doc inteiro fica numa coluna `doc` (JSON): os arrays de `Budget` não cabem em colunas planas. Limite de 64 KB
+  por propriedade: maior que isso responde 413. `updatedAt` também é coluna, para o filtro da sincronização.
+- As tabelas são criadas pela API no primeiro uso (`lib/tables.ts`).
+- **Table Storage não tem TTL: limpeza preguiçosa.** As leituras da lixeira, dos pedidos e do log apagam, na mesma
+  chamada, as linhas que passaram de `expiresAt` (lixeira 7 dias, pedidos 15 min, log 180 dias).
+
+---
+
+## 4. Estrutura de pastas
+
+```
+api/src/shared/     # DOMÍNIO, compilado pela API e pelo app (@shared/*): models.ts, auth.ts, errors.ts,
+                    #   guests.ts (effectiveRsvp, headcount), budgets.ts (adultPriceFor, computeBudget, partyTotals),
+                    #   tables.ts (autoSeat), tasks.ts (seções), import.ts (validação do arquivo). Puro, sem I/O.
+api/src/app/        # CASOS DE USO: uma função por ação; recebe portas (interfaces), sem HTTP nem SDK.
+api/src/lib/        # ADAPTADORES: tables.ts (único acesso ao Table Storage), auth.ts, http.ts, rate-limit.ts,
+                    #   activity.ts, clock.ts.
+api/src/functions/  # ENTREGA: handlers finos app.http + guard.ts (um hook preInvocation).
+api/tests/          # specs da API: shared/, app/, lib/, functions/, support/ (fake-tables, fake-functions, fixtures).
+src/app/core/       # i18n, api-client, api-error, local-db, store, *-state, mutation-queue, sync, identity, network,
+                    #   undo, csv.
+src/app/components/ # sync-bar, pílulas, segmentado, simulador, cartões reutilizáveis.
+src/app/pages/      # access, guests, guest-detail, budgets, budget-detail, budget-compare, tasks, tables, admin,
+                    #   import, settings.
+src/app/shell/      # barra de abas (celular) e barra lateral (desktop).
+tests/              # specs do app (Vitest + jsdom).
+public/             # staticwebapp.config.json, manifest, ícones.
+docs/               # SPEC.md (este), ui.md, local-and-deploy.md.
+```
+
+Dependências apontam para dentro: `shared` ← `app` ← `lib` / `functions`; no app, páginas → componentes / core →
+`@shared`.
+
+---
+
+## 5. Modelo de dados
+
+Fonte: **`api/src/shared/models.ts`** (DTOs e enums) e `api/src/shared/auth.ts` (acesso). Código, campos e enums em
+inglês; a UI mostra os rótulos no idioma do aparelho. Mudar um formato exige perguntar antes (ver `CLAUDE.md`).
+
+Resumo:
+
+- Tipos base: `Id` (UUID do cliente; ids importados podem ser qualquer string de 1 a 64 `[A-Za-z0-9_-]`,
+  `DOC_ID_PATTERN`), `IsoDate` (`yyyy-MM-dd`), `IsoDateTime` (ISO 8601, relógio do servidor), `Money` (EUR, 2 casas).
+- `BaseDoc`: `id`, `eventId` (`party-1`), `updatedAt` e `updatedBy` (sempre do servidor, do token), `deletedAt?`
+  (soft delete, para a sincronização propagar).
+- `EventDoc`: `name`, `date?`, `venueNote?`, `headcountBasis` (`confirmedAndPending` | `confirmedOnly`),
+  `plannedBudget?` (teto), `affinityLabels` (rótulo por nível, índice 0 = nível 1), `tableLayout` (`separate` |
+  `rows`), `wildcardMode` (`fill-then-group` | `group-only` | `fill-only`), `defaultTableCapacity`,
+  `tableCapacityConfirmed`, `infantTakesSeat`, `maxTables?`.
+- `Guest`: `order`, `name`, `ageGroup` (`adult` | `child` | `infant` | `staff`), `rsvp` (`pending` | `confirmed` |
+  `declined`), `partnerId?` (simétrico), `parentIds?` (só `child`/`infant`, até 2 adultos), `affinityLevels`
+  (`number[]`, 1-based, `[]` = sem nível), `tableId?` + `tableLocked?` (só quando fixado à mão), `phone?`,
+  `dietary?`, `notes?`.
+  - Faixas: `infant` = até 3 anos (não paga), `child` = 4 a 12 (menu infantil), `adult` = 13+, `staff` = equipe de
+    fornecedor (fotógrafos etc.): **não é convidado**, não entra em mínimos, faixas, mesas nem contagens de
+    convidados; tem preço próprio por orçamento (`staffPrice`).
+- `Budget`: `category` (`venue`, `catering`, `cake`, `decor`, `photo`, `entertainment`, `invitations`, `favors`,
+  `other`), `vendor`, `title`, `status` (`requested` | `received` | `chosen` | `discarded`), `pricingMode`
+  (`perPerson` | `fixed`), `priceTiers` (`{ fromAdults, adultPrice }`, ordenadas, pelo menos 1 em `perPerson`),
+  `childPrice`, `staffPrice` (`null` = a confirmar), `infantFree`, `minAdults`, `fixedAmount`, `fixedItems`
+  (`{ id, description, amount, optional, included }`), `vatPercent`, `pricesIncludeVat`, `payments`
+  (`{ id, description, amount (null = o que faltar), dueDate, paidAt, isDeposit }`), `contact` (`name`, `phone`,
+  `email`, `website`, `address`), `includes`, `excludes`, `notes`, `validUntil?`.
+- `Task`: `title`, `dueDate`, `assignee` (nome de uma pessoa com aparelho aprovado), `done`, `doneAt?`,
+  `budgetCategory?`, `notes?`, `order`.
+- `PartyTable`: `name` ("Mesa 1", "Fila A"), `capacity` (lugares, ou lugares por fila no layout `rows`),
+  `affinityLevel?`, `order`.
+- `DocKind` (`guest` | `budget` | `task` | `table`): nomes usados pela sincronização e pela fila.
+
+---
+
+## 6. Acesso: o aparelho pede, o admin aprova
+
+Sem senha e sem conta externa. Cada aparelho tem o seu token. Modelo do price-tracker com o **pareamento invertido**.
+Constantes e DTOs em `api/src/shared/auth.ts`.
+
+### Token
+
+- **Opaco, não JWT:** 32 bytes aleatórios em base64url. O servidor guarda só `sha256(token)` (`Auth`, partição
+  `device`). Revogar funciona na hora, não há nada para forjar nem chave de assinatura para vazar.
+- Enviado no header **`x-device-token`** (o Static Web App reserva `Authorization` para a autenticação dele). Máximo
+  200 caracteres.
+- Leitura pontual pelo hash, com cache de 60 s por instância (até 200 entradas); `lastSeenAt` gravado no máximo de
+  hora em hora (melhor esforço).
+- **Não expira.** Vale até ser revogado; revogar apaga a linha do aparelho e o token para em até 1 min (cache).
+- Quem chama (nome, `deviceId`, papel) vem da linha do token, nunca de header ou corpo. Respostas 401 trazem
+  `WWW-Authenticate: DeviceToken`.
+
+### Fluxo
+
+1. **Pedido** (aparelho sem token): a tela de acesso pede _Seu nome_ e _Nome do aparelho_ (sugerido a partir do
+   User-Agent, ex.: "iPhone").
+   - O app gera um `requestSecret` (32 bytes aleatórios) e guarda no IndexedDB.
+   - `POST /api/auth/requests { name, deviceLabel, requestSecretHash }` → o servidor cria a linha `request` /
+     `<hash>` com um **código de 8 caracteres** do alfabeto sem caracteres parecidos (`ACCESS_CODE_ALPHABET`),
+     exibido como `XXXX-XXXX`, status `pending`, **expira em 15 min**.
+   - Resposta: `{ requestId, code, expiresAt }`.
+2. **Aguardando**: o aparelho mostra o código grande e consulta `POST /api/auth/requests/status { requestSecret }` a
+   cada 3 s (backoff até 15 s; pausa com a aba oculta, volta no foco).
+3. **Aprovação**: no Admin, o admin vê os pedidos pendentes (nome, aparelho, código, há quanto tempo, IP aproximado),
+   **confere se o código bate** com o que a pessoa mostra, escolhe o papel (`user` por padrão) e aprova ou recusa.
+4. **Entrega do token**: na próxima consulta de status de um pedido aprovado, o servidor cria a linha do aparelho e
+   devolve `{ token, name, deviceId, label, role }` **uma única vez**; o pedido vira `consumed`. O app guarda a
+   identidade no IndexedDB e entra.
+5. **Recusado / expirado / consumido**: a tela mostra o motivo e oferece _Pedir de novo_. Nunca um token.
+
+O pedido guarda só o hash do `requestSecret`: o código sozinho não entrega o token (quem só viu o código na tela não
+consegue pegá-lo).
+
+### Primeiro aparelho (bootstrap)
+
+- `AUTH_ADMIN_KEY`: app setting do Static Web App, ≥ 32 caracteres, **nunca no repositório**. O dono guarda no
+  gerenciador de senhas. Comparação em tempo constante (`timingSafeEqual` sobre SHA-256); desligado se o setting
+  faltar ou for curto.
+- **Pelo app:** na tela "Pedir acesso", link discreto "Sou o administrador" (aparece só se
+  `GET /api/auth/bootstrap` responder `{ open: true }`). O app chama `POST /api/auth/bootstrap`
+  `{ name, deviceLabel, adminKey }` e recebe o aparelho já como `admin`, sem código nem espera.
+  - Só funciona enquanto **não existir nenhum admin ativo**; depois responde 403 `bootstrap-closed` e o link some.
+  - Rate limit forte (5 tentativas/hora por IP) e registro no log de atividade.
+- **Outros aparelhos do casal:** pedem acesso normalmente e são aprovados como `admin` por um aparelho já aprovado.
+- **Recuperação** (perdeu todos os aparelhos admin): `POST /api/auth/requests/{requestId}/approve` com o header
+  `x-admin-key` e `{ "role": "admin" }`, que funciona sempre. Comando PowerShell em `docs/local-and-deploy.md`.
+
+### Regras
+
+- **Guard deny-by-default** (`functions/guard.ts`, um `app.hook.preInvocation`): todo nome de função está em
+  exatamente um conjunto. Um spec falha se uma função registrada não estiver classificada.
+  - `PUBLIC` (sem token): `createAccessRequest`, `accessRequestStatus`, `bootstrapState`, `bootstrapAdmin`.
+  - `ADMIN_ONLY` (403 `admin-only` para `user`): listar/aprovar/recusar pedidos, listar/alterar/revogar aparelhos,
+    log de atividade, importar, exportar, listar/esvaziar lixeira. `approveAccessRequest` também aceita
+    `x-admin-key` (recuperação).
+  - O resto exige um token válido.
+  - `LOGGED` (log de atividade): criar/aprovar/recusar pedido, bootstrap, revogar aparelho, mudar papel, import,
+    export, todo DELETE, restaurar/esvaziar lixeira e toda recusa 401/403 nessas rotas.
+- Manter pelo menos um aparelho admin (`last-admin`).
+- Rate limits (em memória, por instância; 429 `rate-limited` + `Retry-After`): 5 pedidos por IP a cada 15 min e 20
+  no total por hora; status no máximo 1 chamada/s por pedido; bootstrap 5/hora por IP; import 5/hora.
+- Audit (`updatedBy`, `updatedAt`) vem sempre do token, no servidor. Nunca confiar em nome ou data do cliente.
+- Corpos de erro nunca ecoam a entrada nem stack traces.
+
+---
+
+## 7. Regras de negócio
+
+Todas as regras são **funções puras em `api/src/shared/`**, usadas pelo app e pela API. Exemplos numéricos e casos
+de teste: skill `festa-rules`.
+
+### 7.1 Convidados (`shared/guests.ts`)
+
+- **Casal:** `partnerId` sempre simétrico. Formar um casal desfaz o casal anterior de qualquer um dos dois. Excluir
+  uma pessoa limpa todos os `partnerId` / `parentIds` que apontam para ela.
+- **Filhos:** `child` / `infant` podem ter até 2 `parentIds`, cada um `adult`. Um adulto mostra seus filhos.
+- **Combinações permitidas:** vai o casal com todos os filhos, só com alguns, sem filhos, só um dos pais (com ou sem
+  filhos). Cada criança tem a sua própria resposta.
+- **Confirmação efetiva** (`effectiveRsvp`), usada em toda contagem, nunca a `rsvp` crua:
+  - adulto, equipe ou criança sem pais ligados → a própria `rsvp`;
+  - criança com **todos** os pais `declined` → `declined` (travado; a UI mostra "os pais não vão");
+  - criança `confirmed` sem **nenhum** pai `confirmed` → `pending` (a UI mostra "só vale quando um dos pais
+    confirmar");
+  - caso contrário → a própria `rsvp`.
+- **Contagem** (`headcount(guests, basis)`): `adults`, `payingChildren` (child), `infants` e `staff` (à parte), por
+  status efetivo. `confirmedAndPending` soma confirmados + pendentes; `confirmedOnly` só confirmados. Declinados nunca
+  contam.
+- Busca por nome, restrição e observação. Filtros por faixa etária, status efetivo e nível. Os números do topo
+  funcionam como filtro.
+- CSV de convidados (separador `;`, BOM, para o Excel em português).
+
+### 7.2 Orçamentos (`shared/budgets.ts`)
+
+- Uma **categoria** tem várias opções. Só **uma** fica `chosen` por categoria: escolher rebaixa a anterior para
+  `received`. `discarded` sai das comparações e das faixas, mas fica guardado.
+- **Preço por pessoa** (`computeBudget(budget, headcount)`):
+  - `adultPriceFor(tiers, adults)` = preço da **maior faixa** com `fromAdults <= adults`; abaixo da primeira faixa
+    usa a primeira e marca `belowTiers`.
+  - `adultsTotal = adults × adultPrice`; `childrenTotal = payingChildren × childPrice` (+ `infants × childPrice`
+    quando `infantFree` é falso).
+  - `staffTotal = staff × (staffPrice ?? 0)`; `staffPrice` nulo com equipe → aviso "equipe a confirmar". A equipe
+    não conta para `minAdults` nem para escolher a faixa.
+  - `itemsTotal` = soma dos `fixedItems` com `included`.
+  - `subtotal = adultsTotal + childrenTotal + staffTotal + itemsTotal` (modo `fixed`: `fixedAmount + itemsTotal`).
+  - `vat = pricesIncludeVat ? 0 : subtotal × vatPercent / 100`; `total = subtotal + vat`. Arredondar só no fim,
+    2 casas.
+  - Avisos: `belowMinimum` (`adults < minAdults`: "abaixo do mínimo de N adultos; o preço por pessoa pode subir"),
+    `belowTiers`, `staffPriceUnknown`, `expired` (passou `validUntil`).
+- **Exemplo (fictício):** `Espaço A · Opção I`, faixa `[{ fromAdults: 50, adultPrice: 54 }]`, criança 18, equipe 18,
+  bebê grátis, IVA 15 % não incluso, mínimo 50. Com 46 adultos, 13 crianças pagantes, 3 bebês e 2 da equipe:
+  `2484 + 234 + 36 = 2754`, IVA `413,10`, **total 3167,10**, avisos `belowMinimum` e `belowTiers`.
+- **Simulador:** o detalhe e a comparação aceitam outro número de adultos (e crianças); padrão = contagem atual.
+  **Nunca grava nada.**
+- **Pagamentos:** `amount = null` = "o que faltar" = `total − soma dos outros pagamentos`. `paid` = soma dos pagos;
+  `remaining = total − paid`. Próximo vencimento = menor `dueDate` não pago.
+- **Total da festa** (`partyTotals`): por categoria, o total da opção `chosen`; categoria sem escolha entra como
+  **faixa** (menor..maior entre as opções não descartadas). Mostrar `chosenTotal`, `range`, `paid`, `remaining` e a
+  diferença para o `plannedBudget` do evento.
+- **Comparação:** até 4 opções da mesma categoria lado a lado: total, preço por adulto na faixa atual, criança,
+  extras, sinal, equipe, inclui / não inclui, status, avisos. Destacar o menor total. Ações: escolher, descartar.
+
+### 7.3 Tarefas (`shared/tasks.ts`)
+
+- Lista ordenável, com prazo, responsável (nome de uma pessoa com aparelho aprovado), feito/não feito e ligação
+  opcional a uma categoria de orçamento.
+- Seções: Atrasadas (prazo passou, não feita), Esta semana, Depois, Sem prazo, Feitas (recolhidas). **[Em aberto]**
+  o mockup mostra só Atrasadas / Próximas / Feitas.
+- Sugestões iniciais (botão "Adicionar sugestões", só com a lista vazia): fechar o espaço, pagar o sinal, confirmar
+  o número de pessoas (prazo do contrato do espaço), encomendar o bolo, enviar convites, cobrar confirmações, montar
+  as mesas, pagar o restante (antes do evento, conforme o contrato).
+
+### 7.4 Mesas
+
+- Organização **sempre automática** (seção 20). Mesas com nome e capacidade (padrão do evento,
+  `defaultTableCapacity`, a confirmar com o espaço; `tableCapacityConfirmed: false` mostra aviso).
+- O convidado só grava `tableId` + `tableLocked: true` quando é **fixado** à mão; o resto é calculado no cliente.
+- Ocupação conta pessoas com status efetivo conforme a base de cálculo. Bebê ocupa lugar conforme
+  `infantTakesSeat` **[Em aberto]**. Equipe nunca entra nas mesas.
+- Tela: seletor do layout (Mesas separadas | Em fila), indicador "Automático", mesas agrupadas por nível com ocupação
+  (`9 de 10`), aviso de capacidade, lista "Sem mesa", ações fixar / soltar.
+
+### 7.5 Lixeira e desfazer
+
+- Excluir convidado, orçamento, tarefa ou mesa: soft delete (`deletedAt`) + cópia `trash:<uuid>` em `Meta` com
+  `expiresAt` = agora + 7 dias (limpeza preguiçosa). Aviso "Excluído · Desfazer" por 10 s. Qualquer aparelho pode
+  restaurar; o admin lista e esvazia a lixeira.
+
+---
+
+## 8. Offline e sincronização
+
+Detalhes do lado do app: skill `festa-sync`; do lado da API: skill `festa-api`.
+
+- **Cópia local:** o app mantém uma cópia completa do evento (event, guests, budgets, tasks, tables) no IndexedDB.
+  Abre sempre a partir da cópia e atualiza em segundo plano; sem spinner quando já há cópia.
+- **Leitura incremental:** `GET /api/sync?since=<cursor>` devolve todos os docs do evento com `updatedAt` maior que o
+  cursor (por tabela, dentro da partição, com os docs excluídos — `deletedAt`) e o novo cursor (maior `updatedAt`
+  devolvido, relógio do servidor). Chamado na abertura, ao voltar para o app, ao voltar a internet e a cada 60 s com
+  o app visível.
+- **Fila de mutações** (`core/mutation-queue.ts`): cada operação `{ opId (UUID), kind, docId, patch, baseUpdatedAt,
+at }` vai para a fila **antes** da chamada à API; a tela já mostra o resultado (otimista). Replay em ordem, numa
+  fila única, via `POST /api/mutations/bulk` (até 200 ops), na abertura, no `online`, no foco, depois de cada
+  alteração (500 ms) e com backoff (30 s até 5 min). Upsert por id: reenviar nunca duplica; um `opId` já aplicado é
+  ignorado.
+- **Concorrência (servidor):** toda escrita é read-modify-write com ETag (`If-Match`) e até 3 tentativas. O cliente
+  manda só os **campos alterados** (`patch`) e o `baseUpdatedAt` que tinha.
+  - Mudaram **outros campos** desde `baseUpdatedAt`: o servidor junta (merge por campo) e responde 200.
+  - Mudou o **mesmo campo** dos dois lados com valor diferente: 409 `conflict` com o valor do servidor. O app mostra
+    o conflito ("Sua versão: Confirmado · Versão do Convidado B: Não vai") com _Manter a minha_ / _Usar a dele_.
+  - Escritas de vários docs (casal, escolher orçamento, import) usam um ETag por doc; um casal é gravado dos dois
+    lados ou de nenhum.
+- **Indicador** no topo: Sincronizado / Salvando / Offline · N alterações / N conflitos / última sincronização.
+- Um 401 **nunca** apaga a fila: volta para a tela de acesso e reenvia depois da aprovação. "Atualizar dados" limpa a
+  cópia local, nunca a fila.
+- iPhone: o PWA instalado tem armazenamento separado do Safari. A tela de acesso orienta a instalar primeiro
+  (Compartilhar → Adicionar à Tela de Início) e só então pedir acesso.
+
+---
+
+## 9. API (`/api`)
+
+Mesma origem do app (API gerenciada do Static Web App), sem CORS. Token no header `x-device-token`.
+
+| Método e rota                                                  | Quem                                | Descrição                                                                      |
+| -------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------ |
+| `POST auth/requests`                                           | público                             | Cria pedido de acesso, devolve código                                          |
+| `POST auth/requests/status`                                    | público (com `requestSecret`)       | Status; entrega o token uma vez quando aprovado                                |
+| `GET auth/bootstrap`                                           | público                             | `{ open }`: se o link "Sou o administrador" aparece                            |
+| `POST auth/bootstrap`                                          | público (com `adminKey`), sem admin | Cria o primeiro aparelho já admin e devolve o token                            |
+| `GET auth/requests`                                            | admin                               | Pedidos pendentes                                                              |
+| `POST auth/requests/{id}/approve`                              | admin ou `x-admin-key`              | Aprova com papel                                                               |
+| `POST auth/requests/{id}/reject`                               | admin                               | Recusa                                                                         |
+| `GET auth/devices`                                             | admin                               | Aparelhos aprovados (nome, aparelho, papel, visto em)                          |
+| `PATCH auth/devices/{deviceId}`                                | admin                               | Muda papel                                                                     |
+| `DELETE auth/devices/{deviceId}`                               | admin                               | Revoga                                                                         |
+| `GET auth/me`                                                  | todos                               | Identidade do token                                                            |
+| `GET activity`                                                 | admin                               | Log de atividade (180 dias)                                                    |
+| `GET sync?since=`                                              | todos                               | Mudanças desde o cursor                                                        |
+| `GET event` / `PATCH event`                                    | todos                               | Dados do evento, base da contagem, teto, mesas                                 |
+| `PUT guests/{id}` / `PATCH guests/{id}` / `DELETE guests/{id}` | todos                               | Criar (upsert por id), alterar campos, excluir                                 |
+| `POST guests/{id}/partner`                                     | todos                               | Forma/desfaz casal (grava os dois docs)                                        |
+| `PUT/PATCH/DELETE budgets/{id}`                                | todos                               | Orçamentos                                                                     |
+| `POST budgets/{id}/choose`                                     | todos                               | Escolhe (rebaixa a anterior da categoria)                                      |
+| `PUT/PATCH/DELETE tasks/{id}`                                  | todos                               | Tarefas                                                                        |
+| `PUT/PATCH/DELETE tables/{id}`                                 | todos                               | Mesas                                                                          |
+| `POST mutations/bulk`                                          | todos                               | Replay da fila, em ordem; resultado por op: `applied`, `conflict` ou `refused` |
+| `GET trash` / `DELETE trash`                                   | admin                               | Lista / esvazia a lixeira                                                      |
+| `POST trash/{id}/restore`                                      | todos                               | Restaura (desfazer)                                                            |
+| `GET export`                                                   | admin                               | JSON completo (formato da seção 12)                                            |
+| `POST import?mode=merge\|replace`                              | admin                               | Importa JSON validado por `shared/import.ts`                                   |
+
+- `DELETE` de doc responde `{ undoId }` para o desfazer.
+- Erros: `{ error, code, params? }` com `code` de `api/src/shared/errors.ts` (`API_ERRORS`, texto em inglês); o app
+  traduz o código para pt/en em `core/api-error.i18n.ts`. Handlers usam `fail(status, code)`, nunca uma mensagem
+  literal.
+- Toda rota nova: classificada no guard, validação em `shared/`, função em `lib/tables.ts`, códigos de erro com
+  tradução, método no `ApiClient`, linha nesta tabela e spec.
+
+---
+
+## 10. UI
+
+Detalhes, tokens e telas: **`docs/ui.md`**. Referência visual: os mockups das telas (mobile 390 px e desktop
+1440 px). **[Em aberto]** os mockups originais têm nomes reais; só entram no repositório como `docs/mockups.html`
+depois de anonimizados.
+
+- **Mobile first, iPhone 16 Pro** (402 × 874 pt): barra de abas embaixo com safe area, alvos de toque ≥ 44 px, sem
+  zoom em inputs (fonte ≥ 16 px), `viewport-fit=cover`. Abas: **Convidados · Orçamentos · Tarefas · Mesas · Mais**
+  (Mais = Admin, Configurações, Backup).
+- **Desktop ≥ 1024 px:** barra lateral à esquerda; listas viram tabelas largas; o detalhe abre ao lado da lista.
+- **Cor só para status:** verde confirmado/escolhido/pago, âmbar pendente/aviso, vermelho não vai/conflito/atrasado.
+  O resto neutro. Tokens em `src/styles.css`, sem hex em componentes.
+- **Idioma e tema seguem sempre o aparelho:** pt-BR para qualquer idioma `pt*`, inglês para o resto; claro/escuro por
+  `prefers-color-scheme`. Sem seletor no app. Todo texto visível tem pt e en.
+- Nome do app: **"Festa de 1 ano"** (en: "1st birthday"); `short_name` **"Festa"**. Ícone simples com "1" (192, 512,
+  maskable, apple-touch).
+- Frases curtas, botões com verbo ("Aprovar", "Escolher", "Pedir acesso").
+
+### Telas
+
+1. **Acesso:** nome, aparelho, "Pedir acesso" → código `XXXX-XXXX` grande + "Aguardando aprovação" (muda sozinho) +
+   "Cancelar pedido". Link "Sou o administrador" enquanto não houver admin. Aviso para instalar no iPhone antes.
+2. **Convidados:** totais clicáveis (convidados, adultos, crianças, confirmados, pendentes, não vão; equipe à parte),
+   nota de bebês e crianças pagantes, busca, filtros (faixa, nível, "Sem nível"), lista agrupando casal + filhos numa
+   "família" visual; cada linha com status. Detalhe: faixa etária, casal, pais, níveis, mesa, telefone, restrição,
+   observações, Confirmar / Não vai.
+3. **Orçamentos:** card do total da festa (escolhidos + faixa das categorias sem escolha, pago, falta pagar, teto),
+   grupos por categoria com as opções (fornecedor, título, status, total atual, avisos), "+ Novo", "Comparar".
+4. **Detalhe do orçamento:** cálculo com a lista atual (linha por linha), simulador, faixas editáveis, extras com
+   liga/desliga, pagamentos (marcar pago), contato, inclui / não inclui, notas, escolher / descartar.
+5. **Comparar:** tabela lado a lado (seção 7.2), simulador no topo.
+6. **Tarefas:** progresso, seções por prazo, adicionar rápido, responsável e prazo.
+7. **Mesas:** layout, "Automático", mesas por nível com ocupação, "Sem mesa", fixar / soltar, resumo "o que mudou".
+8. **Admin:** pedidos pendentes (aprovar / recusar, papel), aparelhos (revogar, papel), log de atividade, lixeira,
+   Exportar, Importar, CSV.
+9. **Importar:** escolher arquivo, resumo do que entra (novos / atualizados por tipo), avisos "a conferir", modo
+   Juntar / Substituir, confirmar.
+10. **Configurações:** dados do evento (nome, data, teto, base da contagem, rótulos de afinidade, mesas), "Atualizar
+    dados" (limpa a cópia local, nunca a fila). Sem tema nem idioma (seguem o aparelho).
+
+---
+
+## 11. PWA e hospedagem
+
+- `manifest.webmanifest`: `name`, `short_name`, `start_url: "/"`, `display: "standalone"`, `theme_color` /
+  `background_color` dos tokens, ícones.
+- `ngsw-config.json`: app shell em `prefetch`; **não** cachear `/api` no service worker (o cache de dados é o
+  IndexedDB do app).
+- `public/staticwebapp.config.json`: `platform.apiRuntime: node:22`; `navigationFallback` para `/index.html` exceto
+  `/api/*` e arquivos estáticos; `Cache-Control: no-cache` em `index.html`, `ngsw.json`, `ngsw-worker.js`; mime de
+  `.webmanifest`; CSP `script-src 'self'` e cabeçalhos de segurança (`nosniff`, `no-referrer`, HSTS,
+  `Permissions-Policy`, `frame-ancestors 'none'`).
+- `angular.json`: manter `optimization.styles.inlineCritical: false` (o carregador de CSS crítico é um script inline
+  que a CSP bloqueia).
+- Fontes Inter e Space Grotesk auto-hospedadas (`@fontsource`): funcionam offline e respeitam a CSP.
+
+---
+
+## 12. Import, export e backup
+
+Formato único para importar e exportar:
+
+```json
+{
+  "app": "birthday-planner",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-01T10:00:00.000Z",
+  "event": { "id": "party-1", "name": "Festa de 1 ano", "date": null, "headcountBasis": "confirmedAndPending" },
+  "guests": [
+    {
+      "id": "g01",
+      "order": 1,
+      "name": "Convidado A",
+      "ageGroup": "adult",
+      "rsvp": "confirmed",
+      "partnerId": "g02",
+      "affinityLevels": [1]
+    },
+    {
+      "id": "g02",
+      "order": 2,
+      "name": "Convidado B",
+      "ageGroup": "adult",
+      "rsvp": "pending",
+      "partnerId": "g01",
+      "affinityLevels": [1]
+    },
+    {
+      "id": "g03",
+      "order": 3,
+      "name": "Criança C",
+      "ageGroup": "child",
+      "rsvp": "pending",
+      "parentIds": ["g01", "g02"],
+      "affinityLevels": [1]
+    }
+  ],
+  "budgets": [],
+  "tasks": [],
+  "tables": []
+}
+```
+
+- Os docs seguem `api/src/shared/models.ts`, sem `eventId`, `updatedAt`, `updatedBy` (o servidor preenche).
+  `affinityLevels` ausente = `[]`. Receita para gerar o arquivo a partir de uma proposta `.md` ou de uma lista de
+  convidados: skill `festa-json`.
+- **Import** (Admin): validar com `shared/import.ts` (`app`, `schemaVersion`, ids únicos e válidos, `partnerId`
+  simétrico e existente, `parentIds` só em `child` / `infant` e apontando para adultos, enums válidos, faixas
+  ordenadas, valores ≥ 0). Mostrar um resumo antes ("62 convidados, 2 orçamentos", avisos "a conferir") e pedir
+  confirmação na própria tela. `merge` faz upsert por id; `replace` manda o que existe para a lixeira e grava o
+  arquivo.
+- Ids do arquivo podem não ser UUID (`g01`, `b-venue-a-1`): qualquer string de 1 a 64 `[A-Za-z0-9_-]`.
+- **Export** (Admin): mesmo formato. No iPhone, folha de compartilhamento (`navigator.share` com arquivo); senão,
+  download.
+- **Sem anexos de PDF:** sem Blob Storage, upload ou URL SAS. O conteúdo de uma proposta entra por um `.md` que o
+  usuário fornece e que vira o JSON de importação. O app não guarda o `.md` nem o PDF, só os dados importados.
+- **Dados iniciais:** importar `party-import.json` depois do primeiro acesso de admin. Esse arquivo tem nomes reais:
+  **nunca commitar**. `.gitignore` já tem `*-import.json` e `party-*.json`.
+
+---
+
+## 13. Deploy e configuração
+
+Passo a passo e comandos: `docs/local-and-deploy.md` e skill `deploy`.
+
+1. **Recursos** (uma vez, com o OK do dono): resource group, storage account LRS e Static Web App Free em
+   `westeurope` (nomes na seção 3). Tabelas criadas pela API no primeiro uso.
+2. **App settings** do Static Web App: `STORAGE_CONNECTION_STRING`, `EVENT_ID=party-1`, `AUTH_ADMIN_KEY` (≥ 32
+   caracteres, mostrado uma vez ao dono e guardado no gerenciador de senhas).
+3. **GitHub:** secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Um workflow, `.github/workflows/azure-static-web-apps.yml`:
+   `check` (lint, Prettier, testes e build do app e da API) em PRs e pushes; `deploy` depois do `check`, em push para
+   `main` ou execução manual em `main`. **Sem ambientes de preview** (usariam as mesmas tabelas e settings de
+   produção).
+4. **Primeiro acesso:** instalar o PWA no iPhone → "Sou o administrador" com a `AUTH_ADMIN_KEY` → importar os dados
+   iniciais no Admin → aprovar os outros aparelhos pelo app.
+
+---
+
+## 14. Testes
+
+Vitest nos dois lados; specs em `tests/` (app) e `api/tests/` (API), nunca ao lado do código.
+
+- **shared:** `effectiveRsvp` (todas as combinações da seção 7.1), `headcount` por base, `adultPriceFor` (abaixo,
+  dentro e acima das faixas), `computeBudget` (IVA incluso / não incluso, extras, modo fixo, `infantFree`, equipe),
+  `partyTotals` (escolhido + faixa), pagamento "o que faltar", seções de tarefas, `autoSeat` (seção 20), validação de
+  import.
+- **API** (fake de `@azure/data-tables` e de `@azure/functions` em `api/tests/support/`): toda função classificada no
+  guard, 401 / 403 por nível de acesso, pedido → aprovação → token entregue uma vez → revogação → 401, expiração,
+  rate limit, bootstrap só sem admin, merge por campo (200) e mesmo campo (409), retry de ETag, escolher orçamento
+  rebaixa o anterior, casal simétrico, soft delete + restore, import merge/replace, limpeza preguiçosa.
+- **App** (jsdom, `fake-indexeddb`): um spec por service / componente / página; textos em pt e en; fila, replay,
+  conflitos, 401 mantém a fila.
+- **e2e** (Playwright): pedir e aprovar acesso; confirmar um convidado e ver a criança mudar; offline → fila →
+  sincronizar; conflito entre dois contextos; orçamento com faixas e o total seguindo o simulador. **[Em aberto]**
+  rodar contra Azurite + `func` ou contra um host de desenvolvimento sobre os fakes.
+
+---
+
+## 15. Ordem de implementação
+
+1. Esqueleto (Angular na raiz, `api/`, lint, Prettier, aliases, CI, deploy), `CLAUDE.md` e `docs/`. Feito.
+2. `shared/`: models, auth, errors (feito); guests, budgets, tables, tasks, import + testes.
+3. API: tables, auth (pedido / aprovação / bootstrap), guard, activity, sync, CRUD de guests + testes.
+4. App: shell, i18n e tema do aparelho (feito), tela de acesso, identidade, cópia IndexedDB, fila, indicador.
+5. Convidados completo + Admin (aparelhos, pedidos) + import/export.
+6. Orçamentos (cálculo, simulador, comparação, pagamentos).
+7. Tarefas e Mesas.
+8. Lixeira / desfazer, log de atividade, polimento mobile/desktop, e2e.
+
+---
+
+## 16. Decisões tomadas e pontos em aberto
+
+Decidido:
+
+- Um Static Web App Free (`westeurope`) com a API gerenciada em `api/`; Azure Table Storage LRS em vez de Cosmos DB;
+  um único workflow, só produção, sem previews.
+- Aparelho pede e admin aprova; token aleatório opaco (não JWT) em `x-device-token`, só o hash no servidor, não
+  expira, revogável; guard deny-by-default.
+- Offline com cópia IndexedDB, fila de mutações e merge por campo.
+- Idioma (pt/en) e tema sempre do aparelho, sem seletor; inglês completo desde a v1.
+- Domínio padrão `*.azurestaticapps.net` (grátis, HTTPS automático); domínio próprio pode vir depois sem mudar código.
+- Sem anexos de PDF; propostas entram como JSON gerado a partir de `.md`.
+- Dados iniciais por arquivo de import fora do repositório.
+
+**[Em aberto]** (perguntar antes de implementar a parte afetada):
+
+1. **Bebês ocupam lugar na mesa?** As seções 5, 7.4 e 20 assumem `infantTakesSeat: true` por padrão; a especificação
+   original dizia "v1: não".
+2. **Mesas do espaço separadas ou em fila** (`tableLayout`) e **capacidade por mesa** (10 a confirmar,
+   `tableCapacityConfirmed`).
+3. **Seções de tarefas:** cinco seções (7.3) ou as três do mockup (Atrasadas / Próximas / Feitas). A spec vale até
+   decisão em contrário.
+4. **Preços abaixo do mínimo de adultos** nas propostas recebidas são exemplos até o espaço confirmar.
+5. **Mockups no repositório:** só como `docs/mockups.html` anonimizado (hoje fora do repositório).
+6. **Ambiente do e2e:** Azurite + `func` ou host de desenvolvimento sobre os fakes (seção 14).
+7. **Rate limit em memória** é por instância da API gerenciada; aceitar ou pedir outra solução antes de qualquer
+   recurso novo.
+
+---
+
+## 17. Afinidade
+
+- Convidado pode ter **zero, um ou vários** níveis (`affinityLevels`). Sem nível aparece como "Sem nível" (filtro
+  próprio). Rótulos editáveis no evento (`affinityLabels`, ex.: "Família próxima", "Família", "Amigos próximos",
+  "Conhecidos").
+- Mesa tem um `affinityLevel` (ou nenhum). Convidado com vários níveis cabe em qualquer mesa de um dos seus níveis;
+  sem nível vai para mesas sem nível ou completa sobras (seção 20).
+- Contagem por nível conta a pessoa em cada nível dela (a soma pode passar do total); as mesas nunca a duplicam.
+- Filtro de Convidados: chips Nível 1..N + "Sem nível"; combina por "qualquer".
+- Importação: `affinityLevels: [1, 2]`; campo ausente = `[]`.
+
+---
+
+## 18. Tailwind: tokens e convenções
+
+Todo o estilo usa utilitários Tailwind v4 (sem CSS por componente). Os tokens ficam em `src/styles.css`: variáveis
+em `:root` (claro) redefinidas em `@media (prefers-color-scheme: dark)`, expostas por `@theme inline` como cores
+(`canvas`, `surface`, `ink`, `muted`, `line`, `line-strong`, `accent`, `on-accent`, `ok`, `warn`, `bad`, `info`, cada
+status com `-bg`, `neutral-pill`) e fontes (`font-sans` Inter, `font-display` Space Grotesk).
+
+- Utilitários prontos: `pill`, `pill-ok`, `pill-warn`, `pill-bad`, `pill-info`, `pill-neutral`, `card`.
+- Mobile first: uma coluna com barra de abas inferior; `lg:` troca para barra lateral + tabela larga + painel de
+  detalhe.
+- Alvos de toque mínimos de 44 px (`min-h-11`), `env(safe-area-inset-*)` no iPhone.
+- Nunca hex nem `style` inline em componente. Detalhes em `docs/ui.md`.
+
+---
+
+## 19. Ambientes e região
+
+- **Apenas produção.** Um Static Web App, uma storage account. Sem `dev` / `staging` / previews. Testes locais usam
+  Azurite (`api`: `npm run azurite`) e os fakes dos testes.
+- **Região:** `westeurope` (Europa, perto de quem usa o app).
+
+---
+
+## 20. Algoritmo automático de mesas
+
+Função pura em `shared/tables.ts` (`autoSeat(guests, tables, settings, previous?)`), sem efeito colateral, com
+testes. Pessoas fixadas à mão (`tableLocked`) não são movidas.
+
+**Unidades:** o algoritmo coloca **grupos**, não pessoas soltas: casal + filhos que vão ficam juntos. Equipe e quem
+não vai (`declined` efetivo, incluindo criança sem pai ou mãe indo) ficam de fora. Lugares = adultos + crianças +
+bebês (quando `infantTakesSeat`).
+
+**Passos:**
+
+1. Base de cálculo: a mesma do custo (`headcountBasis`).
+2. Ordenar por **menos flexíveis primeiro**: (a) grupos com 1 nível, (b) com 2 ou mais níveis, (c) sem nível. Dentro
+   de cada faixa, grupos maiores primeiro.
+3. Cada grupo tenta os seus níveis em ordem crescente: a primeira mesa desse nível com lugar para o **grupo inteiro**.
+4. Nenhuma mesa serve → abrir mesa nova no **primeiro nível que ainda tem gente esperando** (ou no menor nível do
+   grupo). Se `maxTables` estourar, o grupo vai para "Sem mesa" com aviso.
+5. **Sem nível = coringa** (só no layout `separate`, conforme `wildcardMode`):
+   - `fill-then-group` (padrão): primeiro completam as mesas abertas, começando pela que tem **menos lugares
+     faltando**, só onde o grupo inteiro cabe; o que sobrar forma mesa(s) "Sem nível".
+   - `group-only`: só monta mesas "Sem nível".
+   - `fill-only`: só completa mesas; o que sobrar vai para "Sem mesa".
+6. Resultado: cada mesa com ocupação, avisos (passou da capacidade só por fixação manual, grupo maior que a mesa),
+   lista "Sem mesa" e "o que mudou" (quem trocou de mesa).
+
+**Exemplo:** mesa de 10, o nível 1 tem 10 pessoas de um só nível e o Convidado D é dos níveis 1 e 2. Os 10 entram
+primeiro e enchem a mesa do nível 1; o Convidado D não cabe e vai para a mesa do nível 2. Se fosse só do nível 1,
+abriria uma nova mesa do nível 1.
+
+**Determinismo:** mesma entrada, mesma saída (desempate por `order` do convidado e depois pela alocação anterior).
+Sem aleatoriedade.
+
+**Testes obrigatórios:** exemplo do Convidado D; casal que não cabe junto vai para a mesa seguinte do nível; criança
+vai com os pais; criança sem pai nem mãe indo não é alocada; equipe ignorada; sem nível preenche sobras; fixado não
+se move; capacidade padrão vs. por mesa; mesma entrada → mesma saída.
+
+### 20.1 Layout do espaço: mesas separadas ou em fila
+
+`tableLayout`: `'separate' | 'rows'` (padrão `separate`; **[Em aberto]** confirmar com o espaço).
+
+- **`separate`:** vale tudo acima, incluindo coringa e mesas "Sem nível".
+- **`rows`** (mesa corrida): não há "fechar mesa". O algoritmo só **ordena** os grupos na fila: nível 1, depois 2...;
+  quem tem vários níveis fica na **fronteira** entre eles; quem não tem nível vai para o fim ou para as pontas.
+  Capacidade = lugares por fila, sem a regra de "grupo inteiro cabe".
+- `wildcardMode` só se aplica a `separate`.
+
+### 20.2 Organização sempre automática
+
+- **Não há botão** "Organizar mesas". A organização é derivada e recalculada no cliente sempre que algo muda (RSVP,
+  casal / filhos, níveis, faixa etária, capacidade, `tableLayout`, `wildcardMode`, base de cálculo).
+- Só se grava `tableId` + `tableLocked: true` quando alguém **fixa** uma pessoa (arrastar ou escolher). "Soltar" volta
+  para o automático.
+- Mudanças movem as pessoas sem perguntar, mas a tela mostra um resumo "o que mudou" por 1 dia.
+- Estabilidade: preferir manter a pessoa na mesma mesa se ainda for válida (desempate pela alocação anterior).
