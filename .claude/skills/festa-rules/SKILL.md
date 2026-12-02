@@ -97,12 +97,19 @@ an approved device's person. Suggested starters only when the list is empty (spe
 (`affinityLabels`). Filters combine with "any". A per-level count counts a person in each of their levels (sum may
 exceed the total); seating never duplicates them.
 
+A couple has the same levels and a child follows its parents: the guest screen writes a couple's levels to both and
+shows no levels field for a child. **Hosts** (`host: true`, "donos da festa"): close to everyone (they match every
+level filter, never "Sem nível") and sit at a **fixed hosts table** (`PartyTable.forHosts`, "Mesa dos donos").
+
 ## Automatic seating (`shared/seating.ts`, `autoSeat(guests, tables, settings, previous?)`) — spec 20
 
 Pure, deterministic (ties by guest `order`, then previous assignment), no button: recomputed whenever RSVP, family
 links, levels, capacity, layout, wildcard mode or basis change. Only manual pins are stored (`tableId` +
 `tableLocked: true`); everything else is derived on the client.
 
+0. **Hosts first:** a group with a `host` goes to the `forHosts` table (a stored one, else one opened as
+   `auto-hosts-N`). That table is out of every later step: no level or wildcard group is put there automatically
+   (only pins). In `rows` the hosts sit at the head of the rows.
 1. Units are **groups**: a couple + their children who go sit together. Leave out staff and effective `declined`
    (including a child whose parents do not go). Seats = adults + children + infants (when `infantTakesSeat`).
 2. Order: groups with 1 level, then 2+ levels, then no level; inside each band bigger groups first.
@@ -120,7 +127,8 @@ links, levels, capacity, layout, wildcard mode or basis change. Only manual pins
 Required tests: Guest D example (table of 10, level 1 has 10 single-level people → Guest D `[1,2]` goes to the level 2
 table; if he were only level 1 a new level 1 table opens); a couple that does not fit moves to the next table of the
 level; a child goes with the parents; a child without a parent going is not seated; staff ignored; no-level fills
-leftovers; a pinned guest never moves; default vs per-table capacity; same input → same output.
+leftovers; a pinned guest never moves; default vs per-table capacity; same input → same output; hosts get their own
+table first with their family, nobody else fills it automatically, a stored hosts table and a pin there work.
 
 ## Open questions (ask before coding the part they touch)
 - Do infants take a seat? Spec 5 / 7.4 / 20 default `infantTakesSeat: true`; spec 16 says "v1: não". Ask.
