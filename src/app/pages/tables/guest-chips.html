@@ -1,0 +1,69 @@
+<ul class="flex flex-wrap gap-1.5">
+  @for (chip of chips(); track chip.id) {
+    <li>
+      <button
+        type="button"
+        [class]="chipClass(chip)"
+        [attr.data-testid]="`chip-${chip.id}`"
+        [attr.aria-expanded]="openId() === chip.id"
+        (click)="toggled.emit(chip.id)">
+        {{ chip.name }}
+        @if (chip.infant) {
+          <span class="text-muted">{{ t('infant') }}</span>
+        }
+        @if (chip.locked) {
+          <span class="text-muted">{{ t('pinned') }}</span>
+        }
+        @if (chip.pending) {
+          <span class="sr-only">{{ t('pendingHidden') }}</span>
+        }
+      </button>
+    </li>
+  }
+</ul>
+
+@if (openChip(); as chip) {
+  <div
+    class="flex flex-col gap-2.5 rounded-[10px] bg-canvas px-3 py-3"
+    role="group"
+    data-testid="pin-picker"
+    [attr.aria-label]="t('pinGroup', { name: chip.name })"
+    (keydown.escape)="closed.emit()">
+    <label class="flex flex-col gap-1.5 text-[13px] font-semibold">
+      {{ t('pinLabel', { name: chip.name }) }}
+      <select
+        #tableSelect
+        data-testid="pin-select"
+        class="min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent">
+        <option value="" [selected]="chip.tableId === null">{{ t('pinChoose') }}</option>
+        @for (option of options(); track option.id) {
+          <option [value]="option.id" [selected]="option.id === chip.tableId">{{ option.label }}</option>
+        }
+      </select>
+    </label>
+    <div class="flex gap-2">
+      <button
+        type="button"
+        data-testid="pin-apply"
+        [class]="`${actionClass} bg-ink text-canvas`"
+        (click)="pin(chip, tableSelect.value)">
+        {{ t('pin') }}
+      </button>
+      @if (chip.locked) {
+        <button
+          type="button"
+          data-testid="pin-release"
+          [class]="`${actionClass} border border-line-strong bg-surface text-ink`"
+          (click)="unpinned.emit(chip.id)">
+          {{ t('unpin') }}
+        </button>
+      }
+      <button
+        type="button"
+        [class]="`${actionClass} border border-line-strong bg-surface text-ink`"
+        (click)="closed.emit()">
+        {{ common('cancel') }}
+      </button>
+    </div>
+  </div>
+}

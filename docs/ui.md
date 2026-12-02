@@ -212,12 +212,16 @@ dates from the party date) once the device has synced. The five sections follow 
 
 Title + `pill-info` **Automático**. A warning card while the capacity is not confirmed with the venue, with
 **Confirmei**. Segmented **Como são as mesas do espaço: Mesas separadas | Em fila** and one sentence ("As pessoas são
-distribuídas sozinhas e se reorganizam quando alguém confirma ou desiste. Arraste só para fixar alguém."). Summary
+distribuídas sozinhas e se reorganizam quando alguém confirma ou desiste. Toque numa pessoa só para fixá-la."). Summary
 "38 com mesa · 21 sem mesa", "Estimativa: 7 mesas de 10 para 59 pessoas". Then one block per level ("Nível 1 · Família
 próxima · 2 mesas"): each table with occupancy ("9 de 10", over capacity in `bad` with "Uma pessoa acima da
 capacidade."), its people (infants marked "bebê", pinned ones "fixado"). A level without tables shows "Nenhuma mesa",
 **Criar mesa** and how many people wait. Footnote: multi-level guests appear in each level but count once; no-level
 guests are listed apart; staff never sits.
+The view is `autoSeat` in a `computed` (`pages/tables/seating-view.ts` only groups and names it). Pins: tap a person's
+chip, choose a table and **Fixar** (`tableId` + `tableLocked: true`; a table the algorithm opened is stored first), or
+**Soltar** (both fields cleared). Pending people are dashed chips; a table is `ok` when it fits, `warn` while someone
+has to confirm, `bad` over capacity. Desktop: tables in a 2-3 column grid.
 
 ### Importar arquivo
 

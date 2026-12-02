@@ -1,0 +1,223 @@
+<header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
+  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+  <span class="pill-info">{{ t('automatic') }}</span>
+</header>
+
+@if (event(); as party) {
+  @if (!party.tableCapacityConfirmed) {
+    <div
+      class="flex items-center justify-between gap-3 rounded-xl bg-warn-bg px-3.5 py-3 text-warn"
+      data-testid="capacity-note">
+      <p class="text-[13px] leading-snug">{{ t('capacityNote') }}</p>
+      <button
+        type="button"
+        data-testid="capacity-confirm"
+        [class]="`flex min-h-11 flex-none items-center rounded-lg bg-surface px-3 text-sm font-semibold text-ink ${focusClass}`"
+        (click)="confirmCapacity()">
+        {{ t('confirmCapacity') }}
+      </button>
+    </div>
+  }
+
+  <div class="card flex flex-col gap-2">
+    <p id="tables-layout-title" class="text-[13px] font-semibold">{{ t('layoutTitle') }}</p>
+    <div
+      class="flex overflow-hidden rounded-[10px] border border-line-strong"
+      role="radiogroup"
+      aria-labelledby="tables-layout-title">
+      @for (layout of layouts; track layout.value) {
+        <button
+          type="button"
+          role="radio"
+          [attr.data-testid]="`layout-${layout.value}`"
+          [attr.aria-checked]="party.tableLayout === layout.value"
+          [class]="
+            party.tableLayout === layout.value
+              ? `min-h-11 flex-1 bg-ink px-2 text-[13px] font-semibold text-canvas ${focusClass}`
+              : `min-h-11 flex-1 px-2 text-[13px] text-muted ${focusClass}`
+          "
+          (click)="setLayout(layout.value)">
+          {{ t(layout.label) }}
+        </button>
+      }
+    </div>
+    <p class="text-xs text-muted">{{ t('layoutHint') }}</p>
+  </div>
+
+  @if (view(); as seating) {
+    <div class="card flex items-center justify-between gap-3" data-testid="tables-summary">
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <p class="text-[15px] font-semibold">
+          {{ t('summary', { seated: seating.seated, unseated: seating.unseated.length }) }}
+        </p>
+        <p class="text-xs text-muted">
+          {{
+            t('estimate', {
+              tables:
+                party.tableLayout === 'rows'
+                  ? count(seating.usedTables, 'rowCountOne', 'rowCountMany')
+                  : count(seating.usedTables, 'tableCountOne', 'tableCountMany'),
+              capacity: party.defaultTableCapacity,
+              people: count(seating.people, 'peopleOne', 'peopleMany'),
+            })
+          }}
+        </p>
+      </div>
+      <label class="flex w-24 flex-none flex-col gap-1 text-xs text-muted">
+        {{ t('capacityLabel') }}
+        <input
+          #capacityInput
+          type="number"
+          inputmode="numeric"
+          min="1"
+          data-testid="capacity-input"
+          class="min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-2 text-center text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad"
+          [max]="maxCapacity"
+          [value]="party.defaultTableCapacity"
+          [attr.aria-invalid]="capacityError() ? true : null"
+          [attr.aria-describedby]="capacityError() ? 'tables-capacity-error' : null"
+          (change)="setCapacity(capacityInput)" />
+      </label>
+    </div>
+    @if (capacityError()) {
+      <p id="tables-capacity-error" class="-mt-1 text-[13px] text-bad" role="alert">
+        {{ t('capacityInvalid', { max: maxCapacity }) }}
+      </p>
+    }
+
+    @if (warnings().length > 0) {
+      <section
+        class="rounded-xl bg-warn-bg px-3.5 py-3 text-warn"
+        aria-labelledby="tables-warnings-title"
+        data-testid="tables-warnings">
+        <h2 id="tables-warnings-title" class="text-[13px] font-semibold">{{ t('warningsTitle') }}</h2>
+        <ul class="mt-1 flex list-disc flex-col gap-1 pl-4 text-[13px] leading-snug">
+          @for (warning of warnings(); track $index) {
+            <li>{{ warning }}</li>
+          }
+        </ul>
+      </section>
+    }
+
+    @for (block of seating.blocks; track $index) {
+      <section
+        class="mt-1.5 flex flex-col gap-2"
+        [attr.aria-labelledby]="`tables-block-${$index}`"
+        [attr.data-testid]="`block-${$index}`">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 [id]="`tables-block-${$index}`" class="text-[15px] font-semibold">
+            @switch (block.kind) {
+              @case ('level') {
+                {{ levelTitle(block.level, block.label) }}
+              }
+              @case ('noLevel') {
+                {{ t('noLevelTables') }}
+              }
+              @case ('rows') {
+                {{ t('rows') }}
+              }
+            }
+          </h2>
+          @if (block.tables.length > 0) {
+            <span class="text-xs text-muted">{{
+              block.kind === 'rows'
+                ? count(block.tables.length, 'rowCountOne', 'rowCountMany')
+                : count(block.tables.length, 'tableCountOne', 'tableCountMany')
+            }}</span>
+          }
+        </div>
+
+        @if (block.tables.length > 0) {
+          <div class="grid gap-2.5 lg:grid-cols-2 xl:grid-cols-3">
+            @for (table of block.tables; track table.id) {
+              <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: table }" />
+            }
+          </div>
+        } @else if (block.kind === 'level') {
+          <div
+            class="flex flex-col gap-2 rounded-xl border border-dashed border-line-strong px-3.5 py-3"
+            data-testid="level-empty">
+            <div class="flex items-center justify-between gap-3">
+              <p class="text-[15px] font-semibold">{{ t('noTable') }}</p>
+              <button type="button" data-testid="create-table" [class]="buttonClass" (click)="createTable(block.level)">
+                {{ t('createTable') }}
+              </button>
+            </div>
+            <p class="text-xs text-muted">{{ count(block.people, 'levelWaitingOne', 'levelWaitingMany') }}</p>
+          </div>
+        }
+      </section>
+    }
+
+    @if (seating.unseated.length > 0) {
+      <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="tables-unseated-title" data-testid="tables-unseated">
+        <h2 id="tables-unseated-title" [class]="sectionTitleClass">
+          {{ t('unseatedTitle') }} · {{ seating.unseated.length }}
+        </h2>
+        <div class="card">
+          <app-guest-chips
+            [chips]="seating.unseated"
+            [options]="options()"
+            [openId]="openIn('unseated')"
+            (toggled)="toggle('unseated', $event)"
+            (pinned)="pin($event)"
+            (unpinned)="unpin($event)"
+            (closed)="closePicker()" />
+        </div>
+      </section>
+    }
+
+    @if (seating.noLevel.length > 0) {
+      <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="tables-no-level-title" data-testid="tables-no-level">
+        <h2 id="tables-no-level-title" [class]="sectionTitleClass">
+          {{ t('noLevelTitle') }} · {{ seating.noLevel.length }}
+        </h2>
+        <div class="card flex flex-col gap-2">
+          <p class="text-xs text-muted">{{ t('noLevelHint') }}</p>
+          <app-guest-chips
+            [chips]="seating.noLevel"
+            [options]="options()"
+            [openId]="openIn('no-level')"
+            (toggled)="toggle('no-level', $event)"
+            (pinned)="pin($event)"
+            (unpinned)="unpin($event)"
+            (closed)="closePicker()" />
+        </div>
+      </section>
+    }
+
+    <p class="mt-1 text-xs text-muted">{{ t('footnote') }}</p>
+  }
+} @else {
+  <div class="card text-sm text-muted" data-testid="tables-no-event">{{ t('noEvent') }}</div>
+}
+
+<ng-template #card let-table>
+  <article
+    [class]="table.tone === 'bad' ? 'card flex flex-col gap-2 border-bad' : 'card flex flex-col gap-2'"
+    [attr.aria-labelledby]="`table-${table.id}-name`"
+    [attr.data-testid]="`table-${table.id}`">
+    <div class="flex items-center justify-between gap-2">
+      <h3 [id]="`table-${table.id}-name`" class="text-[15px] font-semibold">{{ tableLabel(table) }}</h3>
+      <span [class]="pillClass(table)" data-testid="table-pill">{{ occupancy(table) }}</span>
+    </div>
+    <div class="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
+      <div [class]="fillClass(table)" [style.width.%]="table.fill"></div>
+    </div>
+    @if (table.chips.length > 0) {
+      <app-guest-chips
+        [chips]="table.chips"
+        [options]="options()"
+        [openId]="openIn(`table-${table.id}`)"
+        (toggled)="toggle(`table-${table.id}`, $event)"
+        (pinned)="pin($event)"
+        (unpinned)="unpin($event)"
+        (closed)="closePicker()" />
+    } @else {
+      <p class="text-xs text-muted">{{ t('emptyTable') }}</p>
+    }
+    @if (table.over > 0) {
+      <p class="text-[13px] text-bad" data-testid="table-over">{{ overText(table.over) }}</p>
+    }
+  </article>
+</ng-template>
