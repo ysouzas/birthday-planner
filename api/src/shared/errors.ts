@@ -62,6 +62,15 @@ export const API_ERRORS = {
   'import-chosen-repeated': 'More than one chosen budget for {category}',
   'import-parents-ignored': 'Guest {id} is not a child: its parents were ignored',
   'import-table-ignored': 'Guest {id}: table {tableId} is not in the file, the pin was ignored',
+
+  // Sync
+  'doc-deleted': 'This item was deleted. Restore it from the trash first',
+  'doc-busy': 'Someone else is saving the same item. Try again',
+  'doc-too-large': 'This item is too large to save',
+  'event-not-deletable': 'The event itself cannot be deleted',
+  'trash-not-found': 'This item is no longer in the trash',
+  'import-invalid': 'The file has problems: nothing was imported',
+  'import-replace-empty': 'An empty file cannot replace the data: nothing was imported',
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;
