@@ -1,1 +1,114 @@
-/* You can add global styles to this file, and also import other style files */
+@import 'tailwindcss';
+/* Self-hosted fonts: work offline in the PWA and need no Google Fonts request (CSP connect/style 'self'). */
+@import '@fontsource-variable/inter';
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/700.css';
+
+
+/* Utilities (bg-canvas, text-ink, bg-ok-bg, font-display...) map to the tokens below, so both themes just work. */
+@theme inline {
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-neutral-pill: var(--neutral-pill);
+  --color-neutral-pill-bg: var(--neutral-pill-bg);
+}
+
+/* Tokens from docs/mockups.html (spec section 18). Colour means status only: ok / warn / bad; the rest is neutral. */
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #17212b;
+  --muted: #5b6773;
+  --line: #dce2e8;
+  --line-strong: #c5ced7;
+  --accent: #c2255c;
+  --on-accent: #ffffff;
+  --ok: #17794d;
+  --ok-bg: #dcf2e6;
+  --warn: #8a5700;
+  --warn-bg: #fceecb;
+  --bad: #b03030;
+  --bad-bg: #fadddd;
+  --info: #2f4396;
+  --info-bg: #e5eafb;
+  --neutral-pill: #44505c;
+  --neutral-pill-bg: #e8ecf0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f151b;
+    --surface: #18212a;
+    --ink: #e8edf2;
+    --muted: #9aa6b2;
+    --line: #2a3644;
+    --line-strong: #3a4856;
+    --accent: #f06292;
+    --on-accent: #1a0710;
+    --ok: #6fd3a0;
+    --ok-bg: #123526;
+    --warn: #f3c260;
+    --warn-bg: #3a2a07;
+    --bad: #f28b82;
+    --bad-bg: #3d1414;
+    --info: #a7b6f5;
+    --info-bg: #1c2550;
+    --neutral-pill: #c9d2db;
+    --neutral-pill-bg: #26313c;
+  }
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  /* iOS zooms into inputs under 16px: never let it. */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/* Status pills and cards, as utilities so templates can combine and override them. */
+@utility pill {
+  @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+}
+@utility pill-ok {
+  @apply pill bg-ok-bg text-ok;
+}
+@utility pill-warn {
+  @apply pill bg-warn-bg text-warn;
+}
+@utility pill-bad {
+  @apply pill bg-bad-bg text-bad;
+}
+@utility pill-info {
+  @apply pill bg-info-bg text-info;
+}
+@utility pill-neutral {
+  @apply pill bg-neutral-pill-bg text-neutral-pill;
+}
+@utility card {
+  @apply rounded-xl border border-line bg-surface px-3.5 py-3;
+}
