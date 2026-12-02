@@ -1,0 +1,29 @@
+{
+  "name": "birthday-planner-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/functions/*.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "test": "vitest run",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "prestart": "npm run clean && npm run build",
+    "start": "func start",
+    "azurite": "azurite-table --location ../.azurite --silent"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@azure/data-tables": "^13.3.2",
+    "@azure/functions": "^4.17.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "azurite": "^3.37.0",
+    "typescript": "~6.0.2",
+    "vitest": "^5.1.0"
+  }
+}

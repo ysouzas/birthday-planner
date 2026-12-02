@@ -1,0 +1,13 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "AzureWebJobsStorage": "",
+    "STORAGE_CONNECTION_STRING": "UseDevelopmentStorage=true",
+    "EVENT_ID": "party-1",
+    "AUTH_ADMIN_KEY": "dev-admin-key-local-0000000000000000"
+  },
+  "Host": {
+    "CORS": "*"
+  }
+}

@@ -1,0 +1,86 @@
+/**
+ * Every message the API can answer with, by code, with its English text. The API sends `{ error, code, params? }`:
+ * `error` is the English text filled in, `code` + `params` let the app show it in the device language (the app's
+ * `core/api-error.i18n.ts` holds the translations, typed against these codes). `{name}` placeholders come from
+ * `params`. Add a code here and its pt/en text in the app in the same change.
+ *
+ * This file imports nothing: it is compiled by both the API and the app (`@shared/errors`).
+ */
+export const API_ERRORS = {
+  // Generic
+  'server-error': 'Server error. Please try again.',
+  'invalid-json-body': 'Request body is not valid JSON',
+  'body-too-large': 'Request body is too large',
+  'body-not-object': 'The body must be a JSON object',
+  'invalid-id': 'Invalid id: use 1 to 64 letters, digits, - or _',
+  'rate-limited': 'Too many attempts. Wait a little and try again',
+  'field-invalid': 'Missing or invalid value: {field}',
+  'field-too-long': '{field} must have at most {max} characters',
+
+  // Access
+  unauthorized: 'This device has no access. Ask for access again',
+  'admin-only': 'Only an administrator can do this',
+  'name-required': 'Enter your name',
+  'device-label-required': 'Enter a name for this device',
+  'invalid-request-secret': 'Invalid access request',
+  'request-not-found': 'Access request not found or already handled',
+  'request-not-pending': 'This access request is no longer waiting',
+  'invalid-admin-key': 'Wrong administrator key',
+  'bootstrap-closed': 'There is already an administrator. Ask for access instead',
+  'device-not-found': 'Device not found',
+  'last-admin': 'Keep at least one administrator device',
+
+  // Documents
+  'doc-not-found': 'Not found',
+  conflict: 'Someone else changed the same field. Choose which value to keep',
+} as const;
+
+export type ApiErrorCode = keyof typeof API_ERRORS;
+export type ApiErrorParams = Record<string, string | number>;
+
+/** A message by code: the text is built in the reader's language. */
+export interface Issue {
+  code: ApiErrorCode;
+  params?: ApiErrorParams;
+}
+
+/** The body of every 4xx/5xx the API sends. */
+export interface ApiErrorBody extends Issue {
+  /** English text, filled in (for logs and scripts). */
+  error: string;
+}
+
+export const isApiErrorCode = (value: unknown): value is ApiErrorCode =>
+  typeof value === 'string' && Object.hasOwn(API_ERRORS, value);
+
+/** A message template filled in: `{name}` from params (unknown ones stay). */
+export function formatApiError(template: string, params?: ApiErrorParams): string {
+  return params
+    ? template.replace(/\{(\w+)\}/g, (match, key: string) => (key in params ? String(params[key]) : match))
+    : template;
+}
+
+/** The error body for a code, with its English text. */
+export function apiErrorBody(code: ApiErrorCode, params?: ApiErrorParams): ApiErrorBody {
+  return { error: formatApiError(API_ERRORS[code], params), code, ...(params && { params }) };
+}
+
+/** The error body inside an unknown JSON value, or undefined when it is not one. */
+export function readApiErrorBody(value: unknown): ApiErrorBody | undefined {
+  if (typeof value !== 'object' || value === null) {
+    return undefined;
+  }
+  const body = value as Partial<Record<keyof ApiErrorBody, unknown>>;
+  if (typeof body.error !== 'string' || !isApiErrorCode(body.code)) {
+    return undefined;
+  }
+  const params =
+    typeof body.params === 'object' && body.params !== null
+      ? Object.fromEntries(
+          Object.entries(body.params).filter((entry): entry is [string, string | number] =>
+            ['string', 'number'].includes(typeof entry[1])
+          )
+        )
+      : undefined;
+  return { error: body.error, code: body.code, ...(params && { params }) };
+}
