@@ -20,6 +20,15 @@ const MAX_CLEANUP_PER_READ = 100;
 const MAX_USER_AGENT = 200;
 const MAX_PATH = 200;
 
+const marked = new WeakSet<HttpRequest>();
+
+/** A handler asks for this call's line when only its body says it is destructive (a mutations call that deletes). */
+export function logThisCall(request: HttpRequest): void {
+  marked.add(request);
+}
+
+export const isMarkedForLog = (request: HttpRequest): boolean => marked.has(request);
+
 function pathOf(request: HttpRequest): string {
   try {
     return new URL(request.url).pathname.slice(0, MAX_PATH);
