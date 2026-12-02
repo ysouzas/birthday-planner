@@ -45,7 +45,9 @@ Creating = `mutate` with every field and `baseUpdatedAt: null` (PUT). Delete = o
 the shell shows "Excluído · Desfazer" for 10 s (`core/undo.ts`, calls `trash/{undoId}/restore`).
 Couples and deletes are ONE op on the edited guest (`{ partnerId }`, null unpairs; `delete`): the server writes the
 other sides. Until it answers, `Store`'s overlay shows them with the shared rules (`core/guest-links.ts`,
-`LINK_EFFECTS` per kind); never queue a second op for the partner's doc.
+`LINK_EFFECTS` per kind); never queue a second op for the partner's doc to link or unlink. Levels and the host
+mark are different: the couple shares them, so `GuestsState.setLevels` / `setHost` (and pairing, with the union)
+queue one plain patch per doc whose value differs.
 
 ## Sync (`core/sync.ts`)
 - Contract: `api/src/shared/sync.ts`. One cycle = push the queue, then pull. One cycle at a time.
