@@ -1,0 +1,80 @@
+<div class="overflow-hidden rounded-xl border border-line bg-canvas">
+  <svg
+    #svg
+    class="block h-auto w-full select-none"
+    role="img"
+    data-testid="affinity-canvas"
+    [attr.viewBox]="viewBox()"
+    [attr.aria-label]="t('canvasLabel', { boxes: boxes().length, lines: lines().length })">
+    @for (line of shownLines(); track line.key) {
+      <line
+        class="stroke-ink"
+        stroke-width="2"
+        stroke-linecap="round"
+        [attr.data-testid]="`line-${line.key}`"
+        [attr.data-kind]="line.kind"
+        [attr.x1]="line.x1"
+        [attr.y1]="line.y1"
+        [attr.x2]="line.x2"
+        [attr.y2]="line.y2"
+        [attr.stroke-dasharray]="line.kind === 'acquaintances' ? dash : null" />
+    }
+    @for (box of shownBoxes(); track box.id) {
+      <g
+        class="cursor-grab touch-none"
+        [attr.data-testid]="`box-${box.id}`"
+        [attr.transform]="`translate(${box.position.x} ${box.position.y})`"
+        (pointerdown)="down($event, box)"
+        (pointermove)="move($event)"
+        (pointerup)="up($event)"
+        (pointercancel)="cancel()">
+        <rect
+          rx="12"
+          [attr.class]="boxClass(box)"
+          [attr.width]="box.width"
+          [attr.height]="box.height"
+          [attr.stroke-width]="strokeWidth(box)" />
+        <text class="fill-ink text-[15px] font-semibold" [attr.x]="padX" [attr.y]="rowY(0)">
+          {{ canvasName(box.name) }}
+        </text>
+        @if (box.hosts) {
+          <text class="fill-muted text-[12px] font-medium" data-testid="hosts-mark" [attr.x]="padX" [attr.y]="rowY(1)">
+            {{ t('hostsMark') }}
+          </text>
+        }
+        @for (member of box.members; track member.id; let row = $index) {
+          <text class="fill-ink text-[13px]" [attr.x]="padX" [attr.y]="rowY(row + (box.hosts ? 2 : 1))">
+            {{ canvasName(member.name) }}
+          </text>
+        } @empty {
+          <text class="fill-muted text-[13px]" [attr.x]="padX" [attr.y]="rowY(box.hosts ? 2 : 1)">
+            {{ t('nobodyYet') }}
+          </text>
+        }
+      </g>
+    }
+  </svg>
+</div>
+<p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted" data-testid="legend">
+  <span class="flex items-center gap-1.5">
+    <svg width="28" height="8" aria-hidden="true">
+      <line x1="2" y1="4" x2="26" y2="4" class="stroke-ink" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    {{ t('legendFriends') }}
+  </span>
+  <span class="flex items-center gap-1.5">
+    <svg width="28" height="8" aria-hidden="true">
+      <line
+        x1="2"
+        y1="4"
+        x2="26"
+        y2="4"
+        class="stroke-ink"
+        stroke-width="2"
+        stroke-linecap="round"
+        [attr.stroke-dasharray]="'4 4'" />
+    </svg>
+    {{ t('legendAcquaintances') }}
+  </span>
+  <span>{{ t('legendHosts') }}</span>
+</p>

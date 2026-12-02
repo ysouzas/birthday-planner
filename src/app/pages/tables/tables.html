@@ -193,7 +193,15 @@
           {{ t('noFamilyTitle') }} · {{ seating.noFamily.length }}
         </h2>
         <div class="card flex flex-col gap-2">
-          <p class="text-xs text-muted">{{ t('noFamilyHint') }}</p>
+          <p class="text-xs text-muted">
+            {{ t('noFamilyHint') }}
+            <a
+              routerLink="/convidados/afinidade"
+              data-testid="affinity-link"
+              [class]="`font-semibold underline underline-offset-2 ${focusClass}`">
+              {{ t('affinityLink') }}
+            </a>
+          </p>
           <app-guest-chips
             [chips]="seating.noFamily"
             [options]="options()"

@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { EventState } from '@core/event-state';
 import { GroupsState } from '@core/groups-state';
@@ -39,7 +40,7 @@ interface Pinning {
  */
 @Component({
   selector: 'app-tables',
-  imports: [GuestChips, NgTemplateOutlet],
+  imports: [GuestChips, NgTemplateOutlet, RouterLink],
   templateUrl: './tables.html',
   host: { class: 'flex w-full flex-col gap-2.5' },
 })

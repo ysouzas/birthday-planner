@@ -1,15 +1,24 @@
 <header class="flex min-h-11 items-center justify-between gap-2 pt-2 lg:pt-0">
   <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
   @if (!loading()) {
-    <button
-      #addButton
-      type="button"
-      [class]="addClass"
-      [attr.aria-expanded]="adding()"
-      data-testid="add-guest"
-      (click)="adding.set(true)">
-      {{ t('addGuest') }}
-    </button>
+    <span class="flex items-center gap-2">
+      <a
+        routerLink="/convidados/afinidade"
+        data-testid="affinity-link"
+        class="flex min-h-11 items-center justify-center rounded-lg border border-line-strong bg-surface px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        [attr.title]="t('affinityHint')">
+        {{ t('affinity') }}
+      </a>
+      <button
+        #addButton
+        type="button"
+        [class]="addClass"
+        [attr.aria-expanded]="adding()"
+        data-testid="add-guest"
+        (click)="adding.set(true)">
+        {{ t('addGuest') }}
+      </button>
+    </span>
   }
 </header>
 

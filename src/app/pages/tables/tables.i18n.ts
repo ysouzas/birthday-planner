@@ -80,9 +80,10 @@ export const TABLES_TEXT = {
   unseatedTitle: { pt: 'Sem mesa', en: 'Without a table' },
   noFamilyTitle: { pt: 'Sem família', en: 'No family' },
   noFamilyHint: {
-    pt: 'Quem não está numa família completa as mesas que sobram. As famílias ficam em Convidados › Afinidade.',
-    en: 'People in no family fill the seats left over. Families live in Guests › Affinity.',
+    pt: 'Quem não está numa família completa as mesas que sobram.',
+    en: 'People in no family fill the seats left over.',
   },
+  affinityLink: { pt: 'Colocar em famílias', en: 'Put them in families' },
   footnote: {
     pt: 'Cada família senta junta, perto das famílias ligadas a ela. A equipe sem família senta junta, na mesa da equipe.',
     en: 'Each family sits together, near the families linked to it. Staff in no family sit together at the staff table.',

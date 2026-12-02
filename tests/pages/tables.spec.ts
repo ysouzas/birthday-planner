@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 
 import { EventState } from '@core/event-state';
@@ -29,6 +30,7 @@ function setup(party = smallParty(), event: EventDoc | null = party.event) {
   const identity = { isAdmin: signal(true) };
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       { provide: GuestsState, useValue: guestsState },
       { provide: GroupsState, useValue: groupsState },
       { provide: TablesState, useValue: tablesState },
@@ -279,7 +281,9 @@ describe('Tables', () => {
     expect(q(table, '[data-testid="table-unlinked"]').textContent).toContain(
       'Guest G e Guest H: sem família ou ligação com mais ninguém nesta mesa.'
     );
-    expect(q(el, '[data-testid="tables-no-family"]').textContent).toContain('Guest H');
+    const noFamily = q(el, '[data-testid="tables-no-family"]');
+    expect(noFamily.textContent).toContain('Guest H');
+    expect(q(noFamily, '[data-testid="affinity-link"]').getAttribute('href')).toBe('/convidados/afinidade');
   });
 
   it('lists the unseated with the translated warning', () => {

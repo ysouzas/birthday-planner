@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { FilterChip } from '@components/filter-chip/filter-chip';
 import { KpiTile } from '@components/kpi-tile/kpi-tile';
@@ -64,7 +64,7 @@ interface Chip {
  */
 @Component({
   selector: 'app-guests',
-  imports: [FilterChip, GuestBox, GuestNew, GuestPanel, GuestRowItem, KpiTile, StatusPill],
+  imports: [FilterChip, GuestBox, GuestNew, GuestPanel, GuestRowItem, KpiTile, RouterLink, StatusPill],
   templateUrl: './guests.html',
   host: { class: 'flex w-full flex-col gap-3' },
 })
