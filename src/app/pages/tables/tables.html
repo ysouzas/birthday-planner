@@ -11,13 +11,15 @@
       class="flex items-center justify-between gap-3 rounded-xl bg-warn-bg px-3.5 py-3 text-warn"
       data-testid="capacity-note">
       <p class="text-[13px] leading-snug">{{ t('capacityNote') }}</p>
-      <button
-        type="button"
-        data-testid="capacity-confirm"
-        [class]="`flex min-h-11 flex-none items-center rounded-lg bg-surface px-3 text-sm font-semibold text-ink ${focusClass}`"
-        (click)="confirmCapacity()">
-        {{ t('confirmCapacity') }}
-      </button>
+      @if (canEditSettings()) {
+        <button
+          type="button"
+          data-testid="capacity-confirm"
+          [class]="`flex min-h-11 flex-none items-center rounded-lg bg-surface px-3 text-sm font-semibold text-ink ${focusClass}`"
+          (click)="confirmCapacity()">
+          {{ t('confirmCapacity') }}
+        </button>
+      }
     </div>
   }
 
@@ -33,10 +35,11 @@
           role="radio"
           [attr.data-testid]="`layout-${layout.value}`"
           [attr.aria-checked]="party.tableLayout === layout.value"
+          [disabled]="!canEditSettings()"
           [class]="
             party.tableLayout === layout.value
               ? `min-h-11 flex-1 bg-ink px-2 text-[13px] font-semibold text-canvas ${focusClass}`
-              : `min-h-11 flex-1 px-2 text-[13px] text-muted ${focusClass}`
+              : `min-h-11 flex-1 px-2 text-[13px] text-muted disabled:opacity-60 ${focusClass}`
           "
           (click)="setLayout(layout.value)">
           {{ t(layout.label) }}
@@ -44,6 +47,9 @@
       }
     </div>
     <p class="text-xs text-muted">{{ t(party.tableLayout === 'rows' ? 'layoutHint_rows' : 'layoutHint') }}</p>
+    @if (!canEditSettings()) {
+      <p class="text-xs text-muted" data-testid="settings-admin-only">{{ t('settingsAdminOnly') }}</p>
+    }
   </div>
 
   @if (view(); as seating) {
@@ -82,9 +88,10 @@
             inputmode="numeric"
             min="1"
             data-testid="capacity-input"
-            class="min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-2 text-center text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad"
+            class="min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-2 text-center text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:text-muted aria-invalid:border-bad"
             [max]="maxCapacity"
             [value]="party.defaultTableCapacity"
+            [disabled]="!canEditSettings()"
             [attr.aria-invalid]="capacityError() ? true : null"
             [attr.aria-describedby]="capacityError() ? 'tables-capacity-error' : null"
             (change)="setCapacity(capacityInput)" />

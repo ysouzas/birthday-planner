@@ -145,7 +145,19 @@ async function putDoc(deps: DocsDeps, op: MutationOp, caller: Caller): Promise<M
   return refuse('conflict', 'doc-busy');
 }
 
+/**
+ * The party settings drive every count, total and seat, so only an admin device changes them. The role is the one
+ * the guard read from the token's row, never anything the body says; checked before any read, so a refused op
+ * learns nothing about the stored event.
+ */
+function checkAllowed(op: MutationOp, caller: Caller): void {
+  if (op.target === 'event' && caller.role !== 'admin') {
+    refuse('forbidden', 'event-admin-only');
+  }
+}
+
 function runOp(deps: DocsDeps, op: MutationOp, caller: Caller): Promise<MutationResult> {
+  checkAllowed(op, caller);
   if (op.action === 'put') {
     return putDoc(deps, op, caller);
   }

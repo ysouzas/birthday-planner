@@ -59,7 +59,8 @@ queue one plain patch per doc whose value differs.
   retry after 2 s doubling to 60 s (minus up to 20 % jitter). Timeout 30 s per call.
 - Results: `applied` → remove op, store the server doc; `conflict` → move to `conflicts` with mine/theirs per field;
   `refused` → dropped (the server's version shows again), the translated reason shown in the sync bar until
-  dismissed, never resent. Consecutive patches to the same doc and fields coalesce, never into an op already sent.
+  dismissed, never resent (only `doc-busy` is kept and sent again; `event-admin-only`, an event change from a user
+  device, is a permanent refusal like the others). Consecutive patches to the same doc and fields coalesce, never into an op already sent.
 - Access request polling: `requests/status` every 3 s, backoff to 15 s, paused while hidden, resumed on focus.
 
 ## Conflict UI (mockup board `#Offline`)

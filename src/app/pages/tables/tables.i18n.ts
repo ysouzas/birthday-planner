@@ -41,6 +41,10 @@ export const TABLES_TEXT = {
   peopleMany: { pt: '{n} pessoas', en: '{n} people' },
   capacityLabel: { pt: 'Lugares por mesa (padrão)', en: 'Seats per table (default)' },
   capacityInvalid: { pt: 'Use um número de 1 a {max}.', en: 'Use a number from 1 to {max}.' },
+  settingsAdminOnly: {
+    pt: 'Só um administrador muda o layout e os lugares.',
+    en: 'Only an administrator changes the layout and the seats.',
+  },
 
   level: { pt: 'Nível {n}', en: 'Level {n}' },
   noLevelTables: { pt: 'Sem nível', en: 'No level' },

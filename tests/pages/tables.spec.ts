@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 
 import { EventState } from '@core/event-state';
 import { GuestsState } from '@core/guests-state';
+import { Identity } from '@core/identity';
 import { TablesState } from '@core/tables-state';
 import { Tables } from '@pages/tables/tables';
 
@@ -23,14 +24,16 @@ function setup(party = smallParty(), event: EventDoc | null = party.event) {
   };
   const tablesState = { tables: signal<readonly PartyTable[]>(party.tables), put: vi.fn(async () => 'new-table') };
   const eventState = { event: signal(event), patch: vi.fn(async () => undefined) };
+  const identity = { isAdmin: signal(true) };
   TestBed.configureTestingModule({
     providers: [
       { provide: GuestsState, useValue: guestsState },
       { provide: TablesState, useValue: tablesState },
       { provide: EventState, useValue: eventState },
+      { provide: Identity, useValue: identity },
     ],
   });
-  return { guestsState, tablesState, eventState };
+  return { guestsState, tablesState, eventState, identity };
 }
 
 function render(language: string): { fixture: ComponentFixture<Tables>; el: HTMLElement } {
@@ -141,6 +144,29 @@ describe('Tables', () => {
     expect(eventState.patch).not.toHaveBeenCalled();
     await click(fixture, q(el, '[data-testid="layout-rows"]'));
     expect(eventState.patch).toHaveBeenCalledWith({ tableLayout: 'rows' });
+  });
+
+  it('shows a user device the event settings read only and queues no event change', async () => {
+    const { eventState, identity } = setup();
+    identity.isAdmin.set(false);
+    const { fixture, el } = render('pt-BR');
+    expect(el.querySelector('[data-testid="capacity-confirm"]')).toBeNull();
+    expect(q(el, '[data-testid="capacity-note"]').textContent).toContain('ainda não foi confirmada');
+    expect(q<HTMLButtonElement>(el, '[data-testid="layout-rows"]').disabled).toBe(true);
+    expect(q(el, '[data-testid="settings-admin-only"]').textContent).toContain('Só um administrador');
+    const input = q<HTMLInputElement>(el, '[data-testid="capacity-input"]');
+    expect(input.disabled).toBe(true);
+    input.value = '8';
+    input.dispatchEvent(new Event('change'));
+    await click(fixture, q(el, '[data-testid="layout-rows"]'));
+    expect(eventState.patch).not.toHaveBeenCalled();
+  });
+
+  it('tells an English user device who changes the settings', () => {
+    const { identity } = setup();
+    identity.isAdmin.set(false);
+    const { el } = render('en-US');
+    expect(q(el, '[data-testid="settings-admin-only"]').textContent).toContain('Only an administrator');
   });
 
   it('free seating: nobody has a seat, only the people and the chairs they need', () => {

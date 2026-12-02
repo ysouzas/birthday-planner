@@ -231,7 +231,8 @@ dates from the party date) once the device has synced. The five sections follow 
 ### Mesas por afinidade
 
 Title + `pill-info` **Automático**. A warning card while the capacity is not confirmed with the venue, with
-**Confirmei**. Segmented **Como são as mesas do espaço: Mesas separadas | Em fila** and one sentence ("As pessoas são
+**Confirmei** (admins only). The layout and the seats per table are event settings: a user device sees them disabled,
+with "Só um administrador muda o layout e os lugares.". Segmented **Como são as mesas do espaço: Mesas separadas | Em fila** and one sentence ("As pessoas são
 distribuídas sozinhas e se reorganizam quando alguém confirma ou desiste. Toque numa pessoa só para fixá-la."). Summary
 "38 com mesa · 21 sem mesa", "Estimativa: 7 mesas de 10 para 59 pessoas". Then one block per level in use by people or
 tables ("Nível 1", numbers only): each table with occupancy ("9 de 10", over capacity in `bad` with "Uma pessoa acima da
@@ -265,7 +266,7 @@ gone shows `trash-not-found` and the list reloads). Admins also get **Esvaziar l
 
 ### Configurações
 
-Route `/mais/festa` (shown to admins; not a security boundary, the API lets any approved device patch the event): **A
+Route `/mais/festa` (admins only; the API refuses any event change from a user device with `event-admin-only`): **A
 festa** (name, date, venue note), **Orçamento** (ceiling `plannedBudget`, empty = none), **Contagem** (segmented
 headcount basis) and **Mesas** (segmented layout "Lugar marcado | Lugar livre"; for assigned seats also seats per table, seats confirmed, the
 maximum tables and how guests without a level are placed). Checked with the shared

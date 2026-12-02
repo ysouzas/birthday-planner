@@ -90,6 +90,43 @@ describe('functions/sync', () => {
       expect([missing.status, missing.body.code]).toEqual([400, 'field-invalid']);
     });
 
+    it("lets only an admin token change the event, whatever the body claims, and still applies a user's other ops", async () => {
+      const user = seedDevice('Guest A', 'user');
+      const admin = seedDevice('Admin A', 'admin');
+      seedEvent(eventDoc());
+      seedGuest(guest('g01'));
+      const event = (opId: string) => ({
+        opId,
+        target: 'event',
+        docId: 'event',
+        action: 'patch',
+        baseUpdatedAt: IMPORTED_AT,
+        fields: { defaultTableCapacity: 8 },
+        role: 'admin',
+      });
+      const mixed = await call('applyMutations', {
+        method: 'POST',
+        headers: { ...user.headers, 'x-device-role': 'admin' },
+        body: { ops: [event('op-1'), patch('op-2', { rsvp: 'confirmed' })], role: 'admin' },
+      });
+      expect(mixed.status).toBe(200);
+      expect(mixed.body.results).toEqual([
+        { opId: 'op-1', status: 'refused', error: { code: 'event-admin-only' } },
+        expect.objectContaining({ opId: 'op-2', status: 'applied' }),
+      ]);
+      expect(JSON.parse(String(rows('Meta')[0]?.['doc'])).defaultTableCapacity).toBe(10);
+
+      const allowed = await call('applyMutations', {
+        method: 'POST',
+        headers: admin.headers,
+        body: { ops: [event('op-3')] },
+      });
+      expect(allowed.body.results[0]).toMatchObject({
+        status: 'applied',
+        doc: { defaultTableCapacity: 8, updatedBy: 'Admin A' },
+      });
+    });
+
     it('logs a call only when it deletes something', async () => {
       const user = seedDevice('Guest A', 'user');
       seedGuest(guest('g01'));
