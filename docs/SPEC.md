@@ -87,6 +87,9 @@ Site: <https://blue-cliff-007a9d703.3.azurestaticapps.net>.
 
 - O doc inteiro fica numa coluna `doc` (JSON): os arrays de `Budget` não cabem em colunas planas. Limite de 64 KB
   por propriedade: maior que isso responde 413. `updatedAt` também é coluna, para o filtro da sincronização.
+- Colunas opcionais escritas pela API, nunca expostas no doc: `fieldUpdatedAt` (JSON `{ campo: { at, by, deviceId } }`,
+  para o merge por campo) e `appliedOps` (os últimos 50 `opId`, para o replay). Uma linha sem elas (como as
+  importadas direto na tabela) é lida como está: todo campo conta como alterado no `updatedAt` do doc.
 - As tabelas são criadas pela API no primeiro uso (`lib/tables.ts`).
 - **Table Storage não tem TTL: limpeza preguiçosa.** As leituras da lixeira, dos pedidos e do log apagam, na mesma
   chamada, as linhas que passaram de `expiresAt` (lixeira 7 dias, pedidos 15 min, log 180 dias).
@@ -307,7 +310,8 @@ de teste: skill `festa-rules`.
 
 - Excluir convidado, orçamento, tarefa ou mesa: soft delete (`deletedAt`) + cópia `trash:<uuid>` em `Meta` com
   `expiresAt` = agora + 7 dias (limpeza preguiçosa). Aviso "Excluído · Desfazer" por 10 s. Qualquer aparelho pode
-  restaurar; o admin lista e esvazia a lixeira.
+  ver a lixeira e restaurar; só o admin esvazia. Restaurar devolve casal e filhos só se o vínculo ainda for válido;
+  esvaziar mantém as lápides com menos de 7 dias (os aparelhos ainda precisam sincronizar a exclusão).
 
 ---
 
@@ -345,35 +349,44 @@ at }` vai para a fila **antes** da chamada à API; a tela já mostra o resultado
 
 Mesma origem do app (API gerenciada do Static Web App), sem CORS. Token no header `x-device-token`.
 
-| Método e rota                                                  | Quem                                | Descrição                                                                      |
-| -------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------ |
-| `POST auth/requests`                                           | público                             | Cria pedido de acesso, devolve código                                          |
-| `POST auth/requests/status`                                    | público (com `requestSecret`)       | Status; entrega o token uma vez quando aprovado                                |
-| `GET auth/bootstrap`                                           | público                             | `{ open }`: se o link "Sou o administrador" aparece                            |
-| `POST auth/bootstrap`                                          | público (com `adminKey`), sem admin | Cria o primeiro aparelho já admin e devolve o token                            |
-| `GET auth/requests`                                            | admin                               | Pedidos pendentes                                                              |
-| `POST auth/requests/{id}/approve`                              | admin ou `x-admin-key`              | Aprova com papel                                                               |
-| `POST auth/requests/{id}/reject`                               | admin                               | Recusa                                                                         |
-| `GET auth/devices`                                             | admin                               | Aparelhos aprovados (nome, aparelho, papel, visto em)                          |
-| `PATCH auth/devices/{deviceId}`                                | admin                               | Muda papel                                                                     |
-| `DELETE auth/devices/{deviceId}`                               | admin                               | Revoga                                                                         |
-| `GET auth/me`                                                  | todos                               | Identidade do token                                                            |
-| `GET activity`                                                 | admin                               | Log de atividade (180 dias)                                                    |
-| `GET sync?since=`                                              | todos                               | Mudanças desde o cursor                                                        |
-| `GET event` / `PATCH event`                                    | todos                               | Dados do evento, base da contagem, teto, mesas                                 |
-| `PUT guests/{id}` / `PATCH guests/{id}` / `DELETE guests/{id}` | todos                               | Criar (upsert por id), alterar campos, excluir                                 |
-| `POST guests/{id}/partner`                                     | todos                               | Forma/desfaz casal (grava os dois docs)                                        |
-| `PUT/PATCH/DELETE budgets/{id}`                                | todos                               | Orçamentos                                                                     |
-| `POST budgets/{id}/choose`                                     | todos                               | Escolhe (rebaixa a anterior da categoria)                                      |
-| `PUT/PATCH/DELETE tasks/{id}`                                  | todos                               | Tarefas                                                                        |
-| `PUT/PATCH/DELETE tables/{id}`                                 | todos                               | Mesas                                                                          |
-| `POST mutations/bulk`                                          | todos                               | Replay da fila, em ordem; resultado por op: `applied`, `conflict` ou `refused` |
-| `GET trash` / `DELETE trash`                                   | admin                               | Lista / esvazia a lixeira                                                      |
-| `POST trash/{id}/restore`                                      | todos                               | Restaura (desfazer)                                                            |
-| `GET export`                                                   | admin                               | JSON completo (formato da seção 12)                                            |
-| `POST import?mode=merge\|replace`                              | admin                               | Importa JSON validado por `shared/import.ts`                                   |
+| Método e rota                              | Quem                                | Descrição                                                                      |
+| ------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------ |
+| `POST auth/requests`                       | público                             | Cria pedido de acesso, devolve código                                          |
+| `POST auth/requests/status`                | público (com `requestSecret`)       | Status; entrega o token uma vez quando aprovado                                |
+| `GET auth/bootstrap`                       | público                             | `{ open }`: se o link "Sou o administrador" aparece                            |
+| `POST auth/bootstrap`                      | público (com `adminKey`), sem admin | Cria o primeiro aparelho já admin e devolve o token                            |
+| `GET auth/requests`                        | admin                               | Pedidos pendentes                                                              |
+| `POST auth/requests/{id}/approve`          | admin ou `x-admin-key`              | Aprova com papel                                                               |
+| `POST auth/requests/{id}/reject`           | admin                               | Recusa                                                                         |
+| `GET auth/devices`                         | admin                               | Aparelhos aprovados (nome, aparelho, papel, visto em)                          |
+| `PATCH auth/devices/{deviceId}`            | admin                               | Muda papel                                                                     |
+| `DELETE auth/devices/{deviceId}`           | admin                               | Revoga                                                                         |
+| `GET auth/me`                              | todos                               | Identidade do token                                                            |
+| `GET activity`                             | admin                               | Log de atividade (180 dias)                                                    |
+| `GET sync?since=`                          | todos                               | Mudanças desde o cursor; sem cursor válido, tudo (`full: true`)                |
+| `POST mutations`                           | todos                               | Replay da fila, em ordem; resultado por op: `applied`, `conflict` ou `refused` |
+| `GET trash`                                | todos                               | Lixeira (apaga as entradas vencidas na mesma chamada)                          |
+| `POST trash/{undoId}/restore`              | todos                               | Restaura (desfazer); devolve `{ target, doc }`                                 |
+| `DELETE trash`                             | admin                               | Esvazia a lixeira                                                              |
+| `GET export`                               | admin                               | JSON completo (formato da seção 12)                                            |
+| `POST import?mode=merge\|replace&dryRun=1` | admin                               | Importa JSON validado por `shared/import.ts`; `dryRun` só conta                |
 
-- `DELETE` de doc responde `{ undoId }` para o desfazer.
+- **Toda escrita de doc passa por `POST mutations`** (`api/src/shared/sync.ts`): `{ ops }`, até 200 (mais que isso:
+  400 `field-too-many`). Cada op `{ opId, target, docId, action, fields?, baseUpdatedAt? }` com `target` = `guest`,
+  `budget`, `task`, `table` ou `event` (`docId` = `event`) e `action`:
+  - `put`: cria pelo id do cliente com os leitores do `shared/` (campos obrigatórios, padrões); se o doc já existe,
+    vale como `patch` dos campos enviados (mesmo conteúdo = nada a gravar).
+  - `patch`: só os campos alterados + `baseUpdatedAt` (obrigatório). Merge por campo (seção 8): conflito só no mesmo
+    campo alterado por outro aparelho depois da base, com valor diferente; nada da op é gravado. `partnerId` (null
+    desfaz) passa por `setPartner` / `clearPartner` e grava os dois lados; `status: 'chosen'` passa por
+    `chooseBudget` e rebaixa a anterior.
+  - `delete`: soft delete + lixeira; responde `{ undoId }`. Excluir um convidado limpa os vínculos dos outros. O
+    evento não se exclui.
+  - Op inválida responde `refused` com o código; a chamada inteira só falha por erro de armazenamento (o app reenvia, e
+    os `opId` já aplicados respondem `applied` sem gravar). Uma chamada com `delete` gera linha no log.
+- Import: arquivo com problemas = 400 `import-invalid` com `{ issues, warnings, summary: null }` no corpo; `replace`
+  com arquivo vazio = 400 `import-replace-empty`. Resposta `{ dryRun, mode, summary, warnings, changes: { created,
+updated, unchanged, deleted }, event }`. 5 imports por hora (simulações: 30).
 - Erros: `{ error, code, params? }` com `code` de `api/src/shared/errors.ts` (`API_ERRORS`, texto em inglês); o app
   traduz o código para pt/en em `core/api-error.i18n.ts`. Handlers usam `fail(status, code)`, nunca uma mensagem
   literal.
