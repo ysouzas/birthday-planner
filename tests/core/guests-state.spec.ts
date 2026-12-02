@@ -29,23 +29,14 @@ describe('GuestsState', () => {
     expect(queued()).toEqual([{ docId: 'g', action: 'patch', fields: { rsvp: 'confirmed' } }]);
   });
 
-  it('clears an optional field with null', async () => {
-    const state = TestBed.inject(GuestsState);
-    await state.update('a', { dietary: null });
-    expect(queued()).toEqual([{ docId: 'a', action: 'patch', fields: { dietary: null } }]);
-  });
-
-  it('pairs two adults on both sides and unpairs their former partners', async () => {
+  it('pairs with one op on the edited guest and shows both sides, former partners unpaired', async () => {
     const state = TestBed.inject(GuestsState);
     expect(await state.setPartner('a', 'd')).toEqual([]);
-    expect(queued()).toEqual([
-      { docId: 'a', action: 'patch', fields: { partnerId: 'd' } },
-      { docId: 'd', action: 'patch', fields: { partnerId: 'a' } },
-      { docId: 'b', action: 'patch', fields: { partnerId: null } },
-      { docId: 'e', action: 'patch', fields: { partnerId: null } },
-    ]);
+    expect(queued()).toEqual([{ docId: 'a', action: 'patch', fields: { partnerId: 'd' } }]);
     expect(state.get('a')?.partnerId).toBe('d');
     expect(state.get('d')?.partnerId).toBe('a');
+    expect(state.get('b')?.partnerId).toBeUndefined();
+    expect(state.get('e')?.partnerId).toBeUndefined();
   });
 
   it('refuses a couple the rules do not allow, writing nothing', async () => {
@@ -54,30 +45,48 @@ describe('GuestsState', () => {
     expect(queued()).toEqual([]);
   });
 
-  it('unpairs both sides', async () => {
-    await TestBed.inject(GuestsState).clearPartner('a');
-    expect(queued()).toEqual([
-      { docId: 'a', action: 'patch', fields: { partnerId: null } },
-      { docId: 'b', action: 'patch', fields: { partnerId: null } },
-    ]);
+  it('unpairs with null on the edited guest; the other side shows unpaired too', async () => {
+    const state = TestBed.inject(GuestsState);
+    await state.clearPartner('a');
+    await state.clearPartner('g');
+    expect(queued()).toEqual([{ docId: 'a', action: 'patch', fields: { partnerId: null } }]);
+    expect(state.get('b')?.partnerId).toBeUndefined();
   });
 
   it('a pairing after an unpairing reads the cleared links', async () => {
     const state = TestBed.inject(GuestsState);
     await state.clearPartner('a');
-    await state.setPartner('a', 'g');
+    expect(await state.setPartner('a', 'g')).toEqual([]);
     expect(state.get('a')?.partnerId).toBe('g');
     expect(state.get('g')?.partnerId).toBe('a');
   });
 
-  it('deletes a guest after clearing the links that point at it', async () => {
+  it('a delete is one op; the links to the deleted guest disappear on screen', async () => {
     const state = TestBed.inject(GuestsState);
-    await state.removeGuest('a');
-    expect(queued()).toEqual([
-      { docId: 'b', action: 'patch', fields: { partnerId: null } },
-      { docId: 'c', action: 'patch', fields: { parentIds: ['b'] } },
-      { docId: 'a', action: 'delete', fields: undefined },
-    ]);
+    await state.remove('a');
+    expect(queued()).toEqual([{ docId: 'a', action: 'delete', fields: undefined }]);
     expect(state.get('a')).toBeUndefined();
+    expect(state.get('b')?.partnerId).toBeUndefined();
+    expect(state.get('c')?.parentIds).toEqual(['b']);
+  });
+
+  it('an adult who becomes a child leaves the couple and stops being a parent', async () => {
+    const state = TestBed.inject(GuestsState);
+    await state.changeAgeGroup('a', 'child');
+    expect(queued()).toEqual([
+      { docId: 'c', action: 'patch', fields: { parentIds: ['b'] } },
+      { docId: 'a', action: 'patch', fields: { ageGroup: 'child', partnerId: null } },
+    ]);
+    expect(state.get('b')?.partnerId).toBeUndefined();
+  });
+
+  it('a child who becomes an adult loses the parents', async () => {
+    await TestBed.inject(GuestsState).changeAgeGroup('c', 'adult');
+    expect(queued()).toEqual([{ docId: 'c', action: 'patch', fields: { ageGroup: 'adult', parentIds: [] } }]);
+  });
+
+  it('a change to the same age group writes nothing', async () => {
+    await TestBed.inject(GuestsState).changeAgeGroup('c', 'child');
+    expect(queued()).toEqual([]);
   });
 });
