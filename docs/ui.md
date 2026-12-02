@@ -167,7 +167,7 @@ conhecem: as mesas juntam quem tem mais ligações."), **+ Família** (creates "
 - **Desenho** (`affinity-canvas`, SVG, `role="img"` with a label that counts boxes and lines and points to the
   list): each box is a `card`-like rect with the name (cut at 22 characters on the canvas only) and its people; the
   hosts' box carries "liga a todos" and is **always green** (`fill-ok-bg stroke-ok`; in the list a `bg-ok-bg` card
-  with a `pill-ok` mark; the legend says "em verde"), and its panel has no delete. **Nobody places a box**: `affinity-layout.ts` arranges them (linked boxes close,
+  with a `pill-ok` mark; the legend says "em verde"), and its panel has no delete. **Nobody places a box**: `affinity-layout.ts` arranges them in three bands (the hosts' box centred on top; the linked families, settled from a few starting grids and keeping the try whose lines cross the fewest boxes and lines; the families without lines in a grid underneath), lines faint (`stroke-muted`) until a box is picked (its lines `stroke-ink`, the others fade) (linked boxes close,
   none overlapping, deterministic), the drawing keeps the screen width (one canvas unit = one CSS pixel, at least two
   boxes across, a phone scales that down a little) and grows downwards as families are added; a saved `position` is
   ignored. Lines run from the edge of one box to the edge of the other: **solid = Amigos**, **dashed = Conhecidos**,
