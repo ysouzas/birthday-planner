@@ -170,19 +170,19 @@ conhecem: as mesas juntam quem tem mais ligações."), **+ Família** (creates "
   with a `pill-ok` mark; the legend says "em verde"), and its panel has no delete. **Nobody places a box**: `affinity-layout.ts` arranges them in three bands (the hosts' box centred on top; the linked families, settled from a few starting grids and keeping the try whose lines cross the fewest boxes and lines; the families without lines in a grid underneath), lines faint (`stroke-muted`) until a box is picked (its lines `stroke-ink`, the others fade) (linked boxes close,
   none overlapping, deterministic), the drawing keeps the screen width (one canvas unit = one CSS pixel, at least two
   boxes across, a phone scales that down a little) and grows downwards as families are added; a saved `position` is
-  ignored. Lines run from the edge of one box to the edge of the other: **solid = Amigos**, **dashed = Conhecidos**,
+  ignored. Lines run from the edge of one box to the edge of the other: **thick = Família**, **solid = Amigos**, **dashed = Conhecidos**,
   in `stroke-ink`, never by colour alone; a legend in words under it. Tap (or click) a box to open it. Press a box
   and pull (touch or mouse, pointer events, 6 px before it counts as a pull): a dotted line follows the pointer, the
-  box under it is outlined, and letting go on another box opens a chooser right there (Amigos / Conhecidos, Desligar
+  box under it is outlined, and letting go on another box opens a chooser right there (Família / Amigos / Conhecidos, Desligar
   when already linked, Cancelar; Esc closes it). Let go anywhere else and nothing happens. The selected box has a
   thick outline; the box a line starts from is filled.
 - **Lista:** one card per box with its units and its lines ("Família B (Amigos)"), the same panel for editing: the
   keyboard and screen-reader way to do everything the drawing does.
 - **Panel** (`group-panel`; phone: under the drawing, desktop: a side panel): name (saved on leave, 1 to 60
   characters, `role="alert"` otherwise), the hosts note, **Pessoas** (each family unit with **Tirar**), **Adicionar
-  pessoa (vem com a família)** (a select of the units in no box), **Ligações** (each line with a kind select Amigos /
+  pessoa (vem com a família)** (a select of the units in no box), **Ligações** (each line with a kind select Família / Amigos /
   Conhecidos and **Desligar**), **Ligar a…** (then "Toque na outra família no desenho, ou escolha aqui." with a
-  select; once the other box is picked, "Como Família A e Família B se conhecem?" with **Amigos** / **Conhecidos** and
+  select; once the other box is picked, "Como Família A e Família B se conhecem?" with **Família** / **Amigos** / **Conhecidos** and
   **Cancelar**; disabled when it is linked to every other box), and **Excluir família** asked first ("As pessoas ficam
   sem família e as ligações somem. Fica na lixeira por 7 dias.").
 - Empty: "Nenhuma família ainda." with how to start. Desktop: drawing and panel side by side.

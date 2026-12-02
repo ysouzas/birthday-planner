@@ -1,6 +1,6 @@
 ---
 name: festa-json
-description: Turns a vendor quote (a .md made from the vendor's PDF or e-mail) or a guest list (pasted text, spreadsheet, notes) into the Birthday Planner import JSON (schemaVersion 1, docs/SPEC.md section 12) for Admin › Importar: id rules, age groups, symmetric couples, parentIds pointing to other adults (never on staff), affinity families (groups with symmetric friends / acquaintances lines, guest groupId), budgets with price tiers, kids menu, staff price, VAT, extras and payments, plus validation and the privacy rules for the output file. Use whenever the user sends a quote, a proposal, a price table or a guest list, asks for "the JSON", "o arquivo de import", or wants data converted for the Import screen.
+description: Turns a vendor quote (a .md made from the vendor's PDF or e-mail) or a guest list (pasted text, spreadsheet, notes) into the Birthday Planner import JSON (schemaVersion 1, docs/SPEC.md section 12) for Admin › Importar: id rules, age groups, symmetric couples, parentIds pointing to other adults (never on staff), affinity families (groups with symmetric family / friends / acquaintances lines, guest groupId), budgets with price tiers, kids menu, staff price, VAT, extras and payments, plus validation and the privacy rules for the output file. Use whenever the user sends a quote, a proposal, a price table or a guest list, asks for "the JSON", "o arquivo de import", or wants data converted for the Import screen.
 ---
 
 # Quote or guest list → import JSON
@@ -157,8 +157,8 @@ Always the full envelope, even for one budget:
 - One doc per family box: `id`, `order` (1-based), `name` (≤ 60 chars), `links`; optional `position` (`{ x, y }`,
   integers within ±100000) is still accepted but ignored: leave it out, the app arranges the boxes. Optional array: missing = no families.
 - **Lines are symmetric:** if f01 lists f02 as `friends`, f02 lists f01 as `friends` too (same kind); at most one line
-  per pair, never to itself. `friends` = close (they would happily share a table), `acquaintances` = they know each
-  other. No line = they do not know each other. Ask when the list does not say.
+  per pair, never to itself. `family` = relatives kept in another box (the strongest), `friends` = close (they would
+  happily share a table), `acquaintances` = they know each other. No line = they do not know each other. Ask when the list does not say.
 - The hosts' family needs no lines: it is linked to everyone automatically.
 
 ## Budgets (one doc per option)

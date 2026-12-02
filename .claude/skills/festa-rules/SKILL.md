@@ -98,7 +98,8 @@ an approved device's person. Suggested starters only when the list is empty (spe
 
 ## Affinity (spec 17, `shared/groups.ts`)
 Affinity is by **families**: `AffinityGroup` boxes (`name`, `order`, `position?`, `links`) with guests in them
-(`Guest.groupId`), and **lines** between boxes of two kinds, `friends` (strong) and `acquaintances` (weaker).
+(`Guest.groupId`), and **lines** between boxes of three kinds, `family` (relatives in another box, strongest), `friends` (strong) and
+`acquaintances` (weaker).
 The old levels (`affinityLevels`, `PartyTable.affinityLevel`, `EventDoc.affinityLabels`) are still read, stored and
 exported, but nothing uses or shows them.
 
@@ -109,7 +110,7 @@ exported, but nothing uses or shows them.
 - Lines are **symmetric**, at most one per pair, never to the same box: `linkGroups(id, { groupId, kind | null },
   byId)` returns both docs (or `group-link-invalid`). Deleting a box drops its lines from the others
   (`unlinkGroup`); restoring it draws them again to the boxes that still exist (`relinkGroup`).
-- **Closeness** (`affinityGraph(byId, hostBoxIds).closeness(a, b)`): `'same'` > `'friends'` > `'acquaintances'` >
+- **Closeness** (`affinityGraph(byId, hostBoxIds).closeness(a, b)`): `'same'` > `'family'` > `'friends'` > `'acquaintances'` >
   `'none'`. No box (or a deleted one) = `'none'` with everyone. Two lines on one pair (bad data): the stronger wins.
 - **Hosts** (`host: true`, "donos da festa"): the box with a host (`hostBoxIds`) is at least `'friends'` with every
   box, with no line drawn ("liga a todos"). The hosts and their family sit at a **fixed hosts table**
@@ -125,9 +126,9 @@ Pure, deterministic (ties by guest `order`, then id, then the previous assignmen
 RSVP, family links, boxes and lines, capacity, layout, wildcard mode or basis change. Only manual pins are stored
 (`tableId` + `tableLocked: true`); everything else is derived on the client.
 
-**Score** of a unit at a table: over the **distinct boxes** of the people already there, `[same, friends,
-acquaintances]` counts, compared **lexicographically** (one box in common beats any number of friends lines, one
-friends line beats any number of acquaintances). A unit **has ties** when some other attending family (pins included,
+**Score** of a unit at a table: over the **distinct boxes** of the people already there, `[same, family,
+friends, acquaintances]` counts, compared **lexicographically** (one box in common beats any number of family lines,
+one family line beats any number of friends lines, one friends line beats any number of acquaintances). A unit **has ties** when some other attending family (pins included,
 the hosts' families left out) is not `'none'` to it.
 
 0. **Hosts first:** a unit with a `host` goes to the `forHosts` table (a stored one, else one opened as
@@ -168,7 +169,7 @@ the hosts' families left out) is not `'none'` to it.
    tables first: two half-empty tables become one, strangers or not), `BOX_AT_TABLE_COST`
    (2000) per box there (a split box pays twice), `UNLINKED_PERSON_COST` (1000) per person "sem ligação",
    `LONELY_SEAT_COST` (1500) per seat a table is short of 3 (table for two 1500, for one 3000), minus `LINE_GAIN`
-   per pair of boxes (friends 10, acquaintances 1); ties: `KEEP_GAIN` per person at their previous table, then
+   per pair of boxes (family 100, friends 10, acquaintances 1); ties: `KEEP_GAIN` per person at their previous table, then
    `MOVE_COST` per person moved. At most `MAX_REARRANGE_STEPS` (300) changes.
 7. `rows` layout = **free seating** ("Lugar livre"): **no seating at all**: no tables, no "Sem mesa", no warnings (hosts
    and pins ignored). The screen shows only the people coming and the chairs they need.
@@ -188,7 +189,7 @@ the hosts' families left out) is not `'none'` to it.
 - Tables of 3, A—D friends, B—C acquaintances, C (2 people)—D friends: family by family D joins C and A sits with B,
   strangers; the rearrange trades B and D, nobody is left without a line.
 
-Required tests: the examples above; same box > friends > acquaintances; a couple that does not fit moves to the next
+Required tests: the examples above; same box > family > friends > acquaintances; a couple that does not fit moves to the next
 table; a child goes with the parents; an adult daughter sits with her parents and brings her partner; a child with no
 parent going is not seated; hosts (and the hosts' box linking everyone) first, nobody else at their table; staff in a
 box by affinity, staff without a box together last; the three wildcard modes; a pinned guest never moves and pulls

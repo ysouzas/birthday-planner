@@ -18,7 +18,7 @@ PWA para o casal organizar o 1º aniversário do filho, usado num **iPhone** (re
 Partes da v1:
 
 1. **Convidados**: lista com confirmação, adultos / crianças / bebês / equipe, casais, filhos ligados aos pais,
-   afinidade por famílias (caixas ligadas por linhas de amigos ou conhecidos, seção 17).
+   afinidade por famílias (caixas ligadas por linhas de família, amigos ou conhecidos, seção 17).
 2. **Orçamentos**: vários fornecedores e várias opções por categoria, preço por pessoa com faixas por número de
    adultos, simulador, pagamentos, comparação lado a lado, uma opção escolhida por categoria, total da festa.
 3. **Tarefas**: checklist com prazo e responsável.
@@ -162,7 +162,7 @@ Resumo:
   `forHosts?`, `forStaff?`, `order`.
 - `AffinityGroup` (a "família" de afinidade, uma caixa no desenho, seção 17): `name` (até 60), `order`,
   `position?` (antigo: lido e guardado, não usado; o desenho se organiza sozinho), `links`
-  (`{ groupId, kind }`, `kind` = `friends` | `acquaintances`; **simétrico**: a outra família mostra a mesma ligação
+  (`{ groupId, kind }`, `kind` = `family` | `friends` | `acquaintances`; **simétrico**: a outra família mostra a mesma ligação
   com o mesmo tipo; no máximo uma por par).
 - `DocKind` (`guest` | `budget` | `task` | `table` | `group`): nomes usados pela sincronização e pela fila.
 
@@ -462,10 +462,10 @@ depois de anonimizados.
    etária, casal, pais, família de afinidade (e as famílias ligadas a ela), mesa, telefone, restrição, observações,
    Confirmar / Não vai.
    - **Afinidade** (`/convidados/afinidade`): desenho com as famílias em caixas, as pessoas dentro e as ligações
-     (contínua = amigos, tracejada = conhecidos, com legenda em palavras; a família dos donos marcada "liga a todos").
+     (grossa = família, contínua = amigos, tracejada = conhecidos, com legenda em palavras; a família dos donos marcada "liga a todos").
      As caixas se organizam sozinhas (ninguém posiciona): famílias ligadas ficam perto, nenhuma caixa cobre outra, e
      o desenho mantém a largura da tela e cresce para baixo conforme entram famílias. Puxar uma linha de uma caixa
-     até outra (dedo ou mouse) pergunta ali mesmo "amigos ou conhecidos" (ou desliga, se já ligadas). Criar,
+     até outra (dedo ou mouse) pergunta ali mesmo "família, amigos ou conhecidos" (ou desliga, se já ligadas). Criar,
      renomear e excluir família; adicionar pessoa (vem com o casal e os filhos) e tirar; "Ligar a…" no painel faz o
      mesmo que puxar; mudar o tipo ou desligar. Uma vista em lista faz o mesmo pelo teclado e leitor de tela.
 3. **Orçamentos:** card do total da festa (escolhidos + faixa das categorias sem escolha, pago, falta pagar, teto),
@@ -662,10 +662,11 @@ Os antigos níveis (`affinityLevels`, `PartyTable.affinityLevel`, `EventDoc.affi
   (`Guest.groupId`). A **unidade familiar** (casal + filhos, e o filho adulto com os pais, como nas mesas, seção 20)
   divide a caixa: colocar ou tirar alguém leva a unidade inteira, e formar um casal ou ligar pais alinha a caixa dos
   outros com a da pessoa editada. A equipe (`staff`) também pode estar numa família, uma pessoa por vez.
-- **Ligação** entre duas famílias, de dois tipos: **amigos** (`friends`, forte) e **conhecidos** (`acquaintances`,
-  mais fraca). Simétrica, no máximo uma por par, gravada nos dois lados pelo servidor (seções 8 e 9). Na tela, linha
-  contínua = amigos, tracejada = conhecidos, sempre com legenda em palavras.
-- **Proximidade** entre duas famílias (`affinityGraph`): mesma família > amigos > conhecidos > nenhuma. Quem não
+- **Ligação** entre duas famílias, de três tipos: **família** (`family`, parentes em outra caixa, a mais forte),
+  **amigos** (`friends`, forte) e **conhecidos** (`acquaintances`, mais fraca). Simétrica, no máximo uma por par,
+  gravada nos dois lados pelo servidor (seções 8 e 9). Na tela, linha grossa = família, contínua = amigos, tracejada =
+  conhecidos, sempre com legenda em palavras.
+- **Proximidade** entre duas famílias (`affinityGraph`): mesma família > família > amigos > conhecidos > nenhuma. Quem não
   tem família não tem proximidade com ninguém.
 - **Família dos donos desde o começo:** quando alguém é marcado como dono e nenhum dono está numa família, o app cria
   a família "Donos da festa" (id fixo `hosts`, então dois aparelhos escrevem a mesma) e coloca os donos (com a unidade
@@ -681,7 +682,7 @@ Os antigos níveis (`affinityLevels`, `PartyTable.affinityLevel`, `EventDoc.affi
   para **Afinidade** (`/convidados/afinidade`). No formulário: "Família (afinidade)" com as famílias que existem e
   "Sem família", e abaixo as famílias ligadas a ela (com o tipo).
 - **Afinidade** (tela): desenho (SVG) com as caixas, as pessoas e as linhas, organizado automaticamente (ligadas
-  perto, sem sobreposição, cresce para baixo); puxar uma linha de uma caixa a outra pergunta "amigos ou conhecidos";
+  perto, sem sobreposição, cresce para baixo); puxar uma linha de uma caixa a outra pergunta "família, amigos ou conhecidos";
   criar, renomear e excluir família; adicionar alguém sem família (vem a unidade) ou tirar uma unidade; "Ligar a…" e
   depois um toque em outra caixa faz o mesmo; mudar o tipo ou desligar. A vista em **lista** mostra e edita o mesmo
   sem puxar linhas (teclado e leitor de tela).
