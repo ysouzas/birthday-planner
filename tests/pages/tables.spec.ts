@@ -139,12 +139,18 @@ describe('Tables', () => {
     expect(eventState.patch).toHaveBeenCalledWith({ tableLayout: 'rows' });
   });
 
-  it('names rows in the rows layout', () => {
+  it('in rows nobody has a seat: free seating, only the people and the rows they need', () => {
     const party = smallParty();
     setup(party, { ...party.event, tableLayout: 'rows' });
     const { el } = render('pt-BR');
-    expect(q(el, 'section h2').textContent).toContain('Filas');
-    expect(el.textContent).toContain('Fila 2');
+    expect(el.querySelector('.pill-info')).toBeNull();
+    expect(el.textContent).toContain('cada um senta onde quiser');
+    const summary = q(el, '[data-testid="tables-summary"]').textContent ?? '';
+    expect(summary).toContain('7 pessoas · lugares livres');
+    expect(summary).toContain('Estimativa: 2 filas de 4 para 7 pessoas');
+    expect(summary).toContain('Lugares por fila');
+    expect(el.querySelectorAll('section h2')).toHaveLength(0);
+    expect(el.querySelector('[data-testid^="chip-"]')).toBeNull();
   });
 
   it('changes the default capacity, and refuses what is not a whole number of seats', async () => {

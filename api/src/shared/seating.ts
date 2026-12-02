@@ -1,7 +1,8 @@
 /**
  * Automatic table seating (docs/SPEC.md sections 7.4, 17 and 20): derived, never stored, recomputed whenever RSVPs,
  * family links, levels, capacities, the layout, the wildcard mode or the basis change. Only manual pins are stored
- * (`tableId` + `tableLocked: true`). Also the table patch whitelist.
+ * (`tableId` + `tableLocked: true`). Layout `rows` (one long table) has no seating at all: people sit where they like.
+ * Also the table patch whitelist.
  *
  * Pure and deterministic: same input, same output (ties by guest `order`, then id; then the previous assignment).
  *
@@ -38,11 +39,11 @@ export interface SeatedTable {
   tableId: Id;
   /** false = a stored table; true = opened by the algorithm (not stored: the UI names it, e.g. "Table 4"). */
   opened: boolean;
-  /** The affinity level the table serves; null = no level ("Sem nível"). Rows ignore it. */
+  /** The affinity level the table serves; null = no level ("Sem nível"). */
   level: number | null;
   /** The hosts table: only the hosts' families sit here automatically (others only by a pin). */
   forHosts: boolean;
-  /** Seats (or seats per row): the table's own capacity, else the event default. */
+  /** Seats: the table's own capacity, else the event default. */
   capacity: number;
   /** In seat order (pinned first, then families: adults then children). */
   guestIds: Id[];
@@ -102,11 +103,7 @@ type TablePredicate = (table: SeatedTable) => boolean;
 const OPENED_TABLE_PREFIX = 'auto';
 const NO_LEVEL_KEY = 'none';
 const HOSTS_KEY = 'hosts';
-/** Rows: no-level families go after every level. */
-const NO_LEVEL_POSITION = Number.MAX_SAFE_INTEGER;
 const MULTI_LEVEL = 2;
-/** Rows: the hosts' families sit at the head of the rows. */
-const HOSTS_POSITION = -1;
 
 /** The working state of one run. */
 class SeatingPlan {
@@ -231,6 +228,9 @@ class SeatingPlan {
 }
 
 const ids = (guests: readonly Guest[]): Id[] => guests.map(guest => guest.id);
+
+/** Layout `rows`: no table, nobody unseated, nothing moves. */
+const FREE_SEATING: SeatingResult = { tables: [], tableOf: new Map(), unseated: [], warnings: [], moves: [] };
 const isHost = (guest: Guest): boolean => guest.host === true;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -239,8 +239,8 @@ const isHost = (guest: Guest): boolean => guest.host === true;
 
 /**
  * Seats every guest who counts for the basis (staff and effective `declined` left out, including children whose
- * parents do not go). Pinned guests stay at their table; families sit together. Layout `separate` follows spec 20
- * (least flexible first, levels ascending, wildcards); `rows` follows spec 20.1 (order along the rows only).
+ * parents do not go). Pinned guests stay at their table; families sit together; spec 20 (hosts first, least flexible
+ * first, levels ascending, wildcards). Layout `rows` (spec 20.1) seats nobody: people sit where they like.
  */
 export function autoSeat(
   guests: readonly Guest[],
@@ -248,15 +248,14 @@ export function autoSeat(
   settings: SeatingSettings,
   previous?: SeatAssignment
 ): SeatingResult {
+  if (settings.tableLayout === 'rows') {
+    return FREE_SEATING;
+  }
   const plan = new SeatingPlan(tables.filter(isActive).sort(byOrder), settings);
   const attending = attendingGuests(guests, settings.headcountBasis).filter(guest => !isStaff(guest));
   const pinned = seatPinnedGuests(plan, attending);
   const groups = seatingGroups(plan, attending, pinned);
-  if (settings.tableLayout === 'rows') {
-    seatInRows(plan, groups);
-  } else {
-    seatAtSeparateTables(plan, groups, settings.wildcardMode, previous ?? new Map());
-  }
+  seatAtSeparateTables(plan, groups, settings.wildcardMode, previous ?? new Map());
   return plan.result(guests, previous);
 }
 
@@ -443,52 +442,6 @@ function seatWildcardGroup(plan: SeatingPlan, group: SeatingGroup, mode: Wildcar
   const table = keptTable(plan, group, previous, strategy.allowed) ?? strategy.find(plan, group);
   if (table) {
     plan.seat(table, group.members);
-  }
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// Layout `rows`
-// ---------------------------------------------------------------------------------------------------------------
-
-/** The hosts at the head; then lowest level first, several levels at the border of their block, no level last. */
-function rowPosition(group: SeatingGroup): [number, number] {
-  if (group.hosts) {
-    return [HOSTS_POSITION, 0];
-  }
-  const lowest = group.levels[0] ?? NO_LEVEL_POSITION;
-  return [lowest, group.levels.length >= MULTI_LEVEL ? 1 : 0];
-}
-
-const alongTheRows = (a: SeatingGroup, b: SeatingGroup): number => {
-  const [levelA, borderA] = rowPosition(a);
-  const [levelB, borderB] = rowPosition(b);
-  return levelA - levelB || borderA - borderB || byFirstMember(a, b);
-};
-
-/** The first row from `start` with a seat for `guest`, opening a row at the end when allowed. */
-function rowWithRoom(plan: SeatingPlan, start: number, guest: Guest): SeatedTable | undefined {
-  const seats = plan.seatsOf(guest);
-  const row = plan.tables.find((table, position) => position >= start && plan.fits(table, seats));
-  return row ?? (plan.canOpen() ? plan.openTable(null) : undefined);
-}
-
-/** Families one after the other along the rows, person by person (a family may continue on the next row). */
-function seatInRows(plan: SeatingPlan, groups: readonly SeatingGroup[]): void {
-  const queue = [...groups].sort(alongTheRows).flatMap(group => group.members);
-  const left: Guest[] = [];
-  let current = 0;
-  for (const guest of queue) {
-    const row = rowWithRoom(plan, current, guest);
-    if (row) {
-      current = plan.tables.indexOf(row);
-      plan.seat(row, [guest]);
-    } else {
-      left.push(guest);
-    }
-  }
-  const { maxTables } = plan;
-  if (left.length > 0 && maxTables !== undefined) {
-    plan.leaveUnseated(left, { code: 'maxTablesReached', guestIds: ids(left), maxTables });
   }
 }
 

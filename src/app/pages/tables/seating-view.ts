@@ -48,10 +48,8 @@ export type SeatingBlock =
   | { kind: 'hosts'; tables: TableView[] }
   /** One affinity level: its tables and how many attending people have that level. */
   | { kind: 'level'; level: number; label: string; tables: TableView[]; people: number }
-  /** Tables for people without a level (layout `separate`). */
-  | { kind: 'noLevel'; tables: TableView[] }
-  /** Layout `rows`: the rows in order, levels follow along them. */
-  | { kind: 'rows'; tables: TableView[] };
+  /** Tables for people without a level. */
+  | { kind: 'noLevel'; tables: TableView[] };
 
 export interface SeatingView {
   blocks: SeatingBlock[];
@@ -63,7 +61,7 @@ export interface SeatingView {
   seated: number;
   /** Attending people who sit at tables (staff never do), seated or not. */
   people: number;
-  /** Tables with someone at them. */
+  /** Tables with someone at them; layout `rows`: the rows the people need. */
   usedTables: number;
   warnings: SeatingWarning[];
 }
@@ -80,9 +78,12 @@ function toneOf(table: SeatedTable, chips: readonly SeatChip[]): SeatTone {
  * with their people, the unseated, the no-level people and the warnings. Only grouping and naming happen here.
  */
 export function seatingView(guests: readonly Guest[], tables: readonly PartyTable[], event: EventDoc): SeatingView {
+  const attending = attendingGuests(guests, event.headcountBasis).filter(guest => !isStaff(guest));
+  if (event.tableLayout === 'rows') {
+    return freeSeatingView(attending, event);
+  }
   const seating = autoSeat(guests, tables, event);
   const byId = guestsById(guests);
-  const attending = attendingGuests(guests, event.headcountBasis).filter(guest => !isStaff(guest));
 
   const chipOf = (id: Id): SeatChip[] => {
     const guest = byId.get(id);
@@ -120,7 +121,7 @@ export function seatingView(guests: readonly Guest[], tables: readonly PartyTabl
   });
 
   return {
-    blocks: event.tableLayout === 'rows' ? [{ kind: 'rows', tables: views }] : separateBlocks(views, attending, event),
+    blocks: separateBlocks(views, attending, event),
     tables: views,
     unseated: seating.unseated.flatMap(chipOf),
     noLevel: noLevelFamilies(attending).flatMap(guest => chipOf(guest.id)),
@@ -142,6 +143,22 @@ const noLevelFamilies = (attending: readonly Guest[]): Guest[] =>
     .flat();
 
 const seatedPeople = (seating: SeatingResult): number => seating.tableOf.size + seating.unseated.length;
+
+/** Layout `rows`: nobody has a seat, people sit where they like; only how many come and the rows they need. */
+function freeSeatingView(attending: readonly Guest[], event: EventDoc): SeatingView {
+  // Everyone counts as a person; an infant takes a seat only with `infantTakesSeat` (as at separate tables).
+  const seats = attending.filter(guest => guest.ageGroup !== 'infant' || event.infantTakesSeat).length;
+  return {
+    blocks: [],
+    tables: [],
+    unseated: [],
+    noLevel: [],
+    seated: 0,
+    people: attending.length,
+    usedTables: Math.ceil(seats / Math.max(1, event.defaultTableCapacity)),
+    warnings: [],
+  };
+}
 
 /** The hosts table, one block per level that has a label, people or tables (lowest first), the no-level tables. */
 function separateBlocks(allViews: readonly TableView[], attending: readonly Guest[], event: EventDoc): SeatingBlock[] {

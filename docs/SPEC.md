@@ -303,7 +303,8 @@ de teste: skill `festa-rules`.
 - O convidado só grava `tableId` + `tableLocked: true` quando é **fixado** à mão; o resto é calculado no cliente.
 - Ocupação conta pessoas com status efetivo conforme a base de cálculo. Bebê ocupa lugar conforme
   `infantTakesSeat` **[Em aberto]**. Equipe nunca entra nas mesas.
-- Tela: seletor do layout (Mesas separadas | Em fila), indicador "Automático", mesas agrupadas por nível com ocupação
+- Tela: seletor do layout (Mesas separadas | Em fila; em fila só "lugares livres" e a estimativa de filas),
+  indicador "Automático", mesas agrupadas por nível com ocupação
   (`9 de 10`), aviso de capacidade, lista "Sem mesa", ações fixar / soltar.
 
 ### 7.5 Lixeira e desfazer
@@ -682,11 +683,11 @@ se move; capacidade padrão vs. por mesa; mesma entrada → mesma saída.
 `tableLayout`: `'separate' | 'rows'` (padrão `separate`; **[Em aberto]** confirmar com o espaço).
 
 - **`separate`:** vale tudo acima, incluindo coringa e mesas "Sem nível".
-- **`rows`** (mesa corrida): não há "fechar mesa". O algoritmo só **ordena** os grupos na fila: os donos da festa na
-  cabeceira, depois nível 1, depois 2...;
-  quem tem vários níveis fica na **fronteira** entre eles; quem não tem nível vai para o fim ou para as pontas.
-  Capacidade = lugares por fila, sem a regra de "grupo inteiro cabe".
-- `wildcardMode` só se aplica a `separate`.
+- **`rows`** (mesa corrida): **não há lugar marcado**, cada um senta onde quiser. Ou tem mesa marcada (`separate`)
+  ou não tem nada: o algoritmo não aloca ninguém (nem donos, nem fixados), não há "Sem mesa" nem avisos. A tela só
+  mostra quantas pessoas vão e a estimativa de filas (`capacidade` = lugares por fila; bebê ocupa lugar só com
+  `infantTakesSeat`).
+- `wildcardMode`, níveis por mesa, Mesa dos donos e fixação só se aplicam a `separate`.
 
 ### 20.2 Organização sempre automática
 

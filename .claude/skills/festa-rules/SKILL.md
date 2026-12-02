@@ -109,7 +109,7 @@ links, levels, capacity, layout, wildcard mode or basis change. Only manual pins
 
 0. **Hosts first:** a group with a `host` goes to the `forHosts` table (a stored one, else one opened as
    `auto-hosts-N`). That table is out of every later step: no level or wildcard group is put there automatically
-   (only pins). In `rows` the hosts sit at the head of the rows.
+   (only pins).
 1. Units are **groups**: a couple + their children who go sit together. Leave out staff and effective `declined`
    (including a child whose parents do not go). Seats = adults + children + infants (when `infantTakesSeat`).
 2. Order: groups with 1 level, then 2+ levels, then no level; inside each band bigger groups first.
@@ -119,8 +119,9 @@ links, levels, capacity, layout, wildcard mode or basis change. Only manual pins
 5. No level = wildcard (`wildcardMode`, `separate` layout only):
    `fill-then-group` (default) fill open tables starting with the one with fewest seats left, whole group only, then the
    rest forms their own "Sem nível" tables; `group-only`; `fill-only` (leftovers → "Sem mesa").
-6. `rows` layout: no "closing" tables, only order along the row: level 1, then 2...; multi-level guests sit on the
-   border between their levels; no-level at the end or the edges; capacity = seats per row.
+6. `rows` layout (one long table): **no seating at all**, people sit where they like. Either tables are assigned
+   (`separate`) or nothing is: `autoSeat` returns no tables, no "Sem mesa", no warnings (hosts and pins ignored). The
+   screen shows only the people coming and the rows they need (capacity = seats per row).
 7. Output: each table with occupancy, warnings (over capacity only through a manual pin, group larger than a table),
    the "Sem mesa" list and "what changed" (who moved) for the UI's one-day summary.
 

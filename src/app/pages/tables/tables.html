@@ -1,6 +1,8 @@
 <header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
   <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
-  <span class="pill-info">{{ t('automatic') }}</span>
+  @if (event()?.tableLayout !== 'rows') {
+    <span class="pill-info">{{ t('automatic') }}</span>
+  }
 </header>
 
 @if (event(); as party) {
@@ -41,14 +43,18 @@
         </button>
       }
     </div>
-    <p class="text-xs text-muted">{{ t('layoutHint') }}</p>
+    <p class="text-xs text-muted">{{ t(party.tableLayout === 'rows' ? 'layoutHint_rows' : 'layoutHint') }}</p>
   </div>
 
   @if (view(); as seating) {
     <div class="card flex items-center justify-between gap-3" data-testid="tables-summary">
       <div class="flex min-w-0 flex-col gap-0.5">
         <p class="text-[15px] font-semibold">
-          {{ t('summary', { seated: seating.seated, unseated: seating.unseated.length }) }}
+          @if (party.tableLayout === 'rows') {
+            {{ t('summary_rows', { people: count(seating.people, 'peopleOne', 'peopleMany') }) }}
+          } @else {
+            {{ t('summary', { seated: seating.seated, unseated: seating.unseated.length }) }}
+          }
         </p>
         <p class="text-xs text-muted">
           {{
@@ -64,7 +70,7 @@
         </p>
       </div>
       <label class="flex w-24 flex-none flex-col gap-1 text-xs text-muted">
-        {{ t('capacityLabel') }}
+        {{ t(party.tableLayout === 'rows' ? 'capacityLabel_rows' : 'capacityLabel') }}
         <input
           #capacityInput
           type="number"
@@ -116,17 +122,10 @@
               @case ('noLevel') {
                 {{ t('noLevelTables') }}
               }
-              @case ('rows') {
-                {{ t('rows') }}
-              }
             }
           </h2>
           @if (block.tables.length > 0) {
-            <span class="text-xs text-muted">{{
-              block.kind === 'rows'
-                ? count(block.tables.length, 'rowCountOne', 'rowCountMany')
-                : count(block.tables.length, 'tableCountOne', 'tableCountMany')
-            }}</span>
+            <span class="text-xs text-muted">{{ count(block.tables.length, 'tableCountOne', 'tableCountMany') }}</span>
           }
         </div>
 

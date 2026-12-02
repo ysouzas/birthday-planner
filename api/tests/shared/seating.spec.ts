@@ -222,33 +222,15 @@ describe('autoSeat: pins and capacity', () => {
   });
 });
 
-describe('autoSeat: rows layout', () => {
-  const list = () => [
-    guest('two', [2]),
-    ...couple('c1', 'c2', [1]),
-    guest('border', [1, 2]),
-    guest('none', []),
-    guest('one', [1]),
-  ];
-
-  it('level 1, then the border (levels 1 and 2), then level 2, no level at the end; families may wrap', () => {
-    const rows = [table('r1', 3), table('r2', 4)];
-    const result = autoSeat(list(), rows, { ...SETTINGS, tableLayout: 'rows' });
-    expect(layout(result)).toEqual({ r1: ['c1', 'c2', 'one'], r2: ['border', 'two', 'none'] });
-  });
-
-  it('opens rows up to the limit, the rest has no seat', () => {
-    const rows = [table('r1', 2), table('r2', 2)];
-    const result = autoSeat(list(), rows, { ...SETTINGS, tableLayout: 'rows', maxTables: 2 });
-    expect(layout(result)).toEqual({ r1: ['c1', 'c2'], r2: ['one', 'border'] });
-    expect(result.unseated).toEqual(['two', 'none']);
-    expect(result.warnings).toEqual([{ code: 'maxTablesReached', guestIds: ['two', 'none'], maxTables: 2 }]);
-  });
-
-  it('pinned guests keep their row', () => {
-    const pinned = [guest('p', [1], { tableId: 'r2', tableLocked: true }), guest('q', [1])];
-    const result = autoSeat(pinned, [table('r1', 2), table('r2', 2)], { ...SETTINGS, tableLayout: 'rows' });
-    expect(layout(result)).toEqual({ r1: ['q'], r2: ['p'] });
+describe('autoSeat: rows layout (one long table)', () => {
+  it('seats nobody: people sit where they like, pins and hosts included', () => {
+    const list = [
+      ...couple('h1', 'h2', [], { host: true }),
+      guest('p', [1], { tableId: 'r1', tableLocked: true }),
+      guest('none', []),
+    ];
+    const result = autoSeat(list, [table('r1', 2)], { ...SETTINGS, tableLayout: 'rows', maxTables: 1 }, new Map());
+    expect(result).toEqual({ tables: [], tableOf: new Map(), unseated: [], warnings: [], moves: [] });
   });
 });
 
@@ -315,14 +297,6 @@ describe('autoSeat: hosts (donos da festa)', () => {
   it('a level table is never taken for the hosts', () => {
     const result = autoSeat(hostFamily(), [table('t1', 10, 1)], SETTINGS);
     expect(layout(result)).toEqual({ t1: [], 'auto-hosts-1': ['h1', 'h2', 'baby'] });
-  });
-
-  it('rows: the hosts sit at the head', () => {
-    const result = autoSeat([guest('one', [1]), ...hostFamily()], [table('r1', 10)], {
-      ...SETTINGS,
-      tableLayout: 'rows',
-    });
-    expect(layout(result)).toEqual({ r1: ['h1', 'h2', 'baby', 'one'] });
   });
 });
 

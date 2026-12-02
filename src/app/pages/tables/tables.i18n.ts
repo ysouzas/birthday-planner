@@ -22,7 +22,13 @@ export const TABLES_TEXT = {
     en: 'People are seated on their own and move when someone confirms or drops out. Tap a person only to pin them.',
   },
 
+  layoutHint_rows: {
+    pt: 'Mesa corrida: ninguém tem lugar marcado, cada um senta onde quiser.',
+    en: 'One long table: nobody has a set seat, everyone sits where they like.',
+  },
+
   summary: { pt: '{seated} com mesa · {unseated} sem mesa', en: '{seated} seated · {unseated} without a table' },
+  summary_rows: { pt: '{people} · lugares livres', en: '{people} · free seating' },
   estimate: {
     pt: 'Estimativa: {tables} de {capacity} para {people}',
     en: 'Estimate: {tables} of {capacity} for {people}',
@@ -34,6 +40,7 @@ export const TABLES_TEXT = {
   peopleOne: { pt: '1 pessoa', en: '1 person' },
   peopleMany: { pt: '{n} pessoas', en: '{n} people' },
   capacityLabel: { pt: 'Lugares por mesa (padrão)', en: 'Seats per table (default)' },
+  capacityLabel_rows: { pt: 'Lugares por fila', en: 'Seats per row' },
   capacityInvalid: { pt: 'Use um número de 1 a {max}.', en: 'Use a number from 1 to {max}.' },
 
   level: { pt: 'Nível {n}', en: 'Level {n}' },
@@ -41,14 +48,12 @@ export const TABLES_TEXT = {
   noLevelTables: { pt: 'Sem nível', en: 'No level' },
   hostsTitle: { pt: 'Donos da festa', en: 'Hosts' },
   hostsTable: { pt: 'Mesa dos donos', en: 'Hosts table' },
-  rows: { pt: 'Filas', en: 'Rows' },
   noTable: { pt: 'Nenhuma mesa', en: 'No table' },
   createTable: { pt: 'Criar mesa', en: 'Create a table' },
   levelWaitingOne: { pt: '1 pessoa deste nível.', en: '1 person of this level.' },
   levelWaitingMany: { pt: '{n} pessoas deste nível.', en: '{n} people of this level.' },
 
   tableName: { pt: 'Mesa {n}', en: 'Table {n}' },
-  rowName: { pt: 'Fila {n}', en: 'Row {n}' },
   occupancy: { pt: '{taken} de {capacity}', en: '{taken} of {capacity}' },
   occupancyPending: { pt: '{taken} de {capacity}, falta confirmar', en: '{taken} of {capacity}, some to confirm' },
   overOne: {

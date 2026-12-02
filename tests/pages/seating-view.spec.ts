@@ -61,11 +61,18 @@ describe('seatingView', () => {
     expect(fits).toMatchObject({ tone: 'ok', over: 0, fill: 50 });
   });
 
-  it('puts every table in one block for the rows layout', () => {
+  it('rows: no tables or seats, only the people who come and the rows they need', () => {
     const { guests, tables, event } = smallParty();
     const view = seatingView(guests, tables, { ...event, tableLayout: 'rows' });
-    expect(view.blocks).toHaveLength(1);
-    expect(view.blocks[0]).toMatchObject({ kind: 'rows' });
-    expect(view.blocks[0].tables).toHaveLength(view.tables.length);
+    expect(view).toMatchObject({ blocks: [], tables: [], unseated: [], noLevel: [], seated: 0, warnings: [] });
+    expect(view.people).toBe(7);
+    expect(view.usedTables).toBe(2);
+  });
+
+  it('rows: an infant needs a seat only when infants take a seat', () => {
+    const { guests, tables, event } = smallParty();
+    const rows = { ...event, tableLayout: 'rows' as const, defaultTableCapacity: 3 };
+    expect(seatingView(guests, tables, rows).usedTables).toBe(2);
+    expect(seatingView(guests, tables, { ...rows, infantTakesSeat: true }).usedTables).toBe(3);
   });
 });

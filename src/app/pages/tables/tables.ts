@@ -77,8 +77,7 @@ export class Tables {
     if (table.forHosts) {
       return this.t('hostsTable');
     }
-    const key = this.event()?.tableLayout === 'rows' ? 'rowName' : 'tableName';
-    return this.t(key, { n: table.position });
+    return this.t('tableName', { n: table.position });
   }
 
   protected pillClass(table: TableView): string {
