@@ -139,7 +139,7 @@ Resumo:
   `rows`), `wildcardMode` (`fill-then-group` | `group-only` | `fill-only`), `defaultTableCapacity`,
   `tableCapacityConfirmed`, `infantTakesSeat`, `maxTables?`.
 - `Guest`: `order`, `name`, `ageGroup` (`adult` | `child` | `infant` | `staff`), `rsvp` (`pending` | `confirmed` |
-  `declined`), `partnerId?` (simétrico), `parentIds?` (só `child`/`infant`, até 2 adultos), `affinityLevels`
+  `declined`), `partnerId?` (simétrico), `parentIds?` (qualquer um menos `staff`, até 2 adultos), `affinityLevels`
   (`number[]`, 1-based, `[]` = sem nível), `host?` (dono da festa, seção 17), `tableId?` + `tableLocked?` (só
   quando fixado à mão), `phone?`, `dietary?`, `notes?`.
   - Faixas: `infant` = até 3 anos (não paga), `child` = 4 a 12 (menu infantil), `adult` = 13+, `staff` = equipe de
@@ -240,11 +240,14 @@ de teste: skill `festa-rules`.
 
 - **Casal:** `partnerId` sempre simétrico. Formar um casal desfaz o casal anterior de qualquer um dos dois. Excluir
   uma pessoa limpa todos os `partnerId` / `parentIds` que apontam para ela.
-- **Filhos:** `child` / `infant` podem ter até 2 `parentIds`, cada um `adult`. Um adulto mostra seus filhos.
+- **Filhos:** qualquer convidado menos a equipe pode ter até 2 `parentIds`, cada um outro `adult` ativo que não é o
+  seu par nem tem esta pessoa como pai ou mãe (sem ciclo de dois). Um adulto mostra seus filhos. Um **filho adulto**
+  (ex.: a filha adulta de um casal da lista) responde por si e tem os próprios níveis, mas senta com a família dos
+  pais (seção 20).
 - **Combinações permitidas:** vai o casal com todos os filhos, só com alguns, sem filhos, só um dos pais (com ou sem
   filhos). Cada criança tem a sua própria resposta.
 - **Confirmação efetiva** (`effectiveRsvp`), usada em toda contagem, nunca a `rsvp` crua:
-  - adulto, equipe ou criança sem pais ligados → a própria `rsvp`;
+  - adulto (mesmo com pais ligados), equipe ou criança sem pais ligados → a própria `rsvp`;
   - criança com **todos** os pais `declined` → `declined` (travado; a UI mostra "os pais não vão");
   - criança `confirmed` sem **nenhum** pai `confirmed` → `pending` (a UI mostra "só vale quando um dos pais
     confirmar");
@@ -504,7 +507,8 @@ Formato único para importar e exportar:
   `affinityLevels` ausente = `[]`. Receita para gerar o arquivo a partir de uma proposta `.md` ou de uma lista de
   convidados: skill `festa-json`.
 - **Import** (Admin): validar com `shared/import.ts` (`app`, `schemaVersion`, ids únicos e válidos, `partnerId`
-  simétrico e existente, `parentIds` só em `child` / `infant` e apontando para adultos, enums válidos, faixas
+  simétrico e existente, `parentIds` apontando para outros adultos do arquivo (nem o par, nem um
+  filho; em `staff` são ignorados com aviso), enums válidos, faixas
   ordenadas, valores ≥ 0). Mostrar um resumo antes ("62 convidados, 2 orçamentos", avisos "a conferir") e pedir
   confirmação na própria tela. `merge` faz upsert por id; `replace` manda o que existe para a lixeira e grava o
   arquivo.
@@ -605,9 +609,9 @@ Decidido:
   "Conhecidos").
 - Mesa tem um `affinityLevel` (ou nenhum). Convidado com vários níveis cabe em qualquer mesa de um dos seus níveis;
   sem nível vai para mesas sem nível ou completa sobras (seção 20).
-- **Casal tem os mesmos níveis**, e a criança segue os pais: na tela, mudar os níveis de um adulto do casal muda os
-  dois; a criança não tem campo próprio ("segue os pais"). As mesas já sentam casal + filhos juntos pela união dos
-  níveis do grupo.
+- **Casal tem os mesmos níveis**, e a criança (`child` / `infant`) segue os pais: na tela, mudar os níveis de um
+  adulto do casal muda os dois; a criança não tem campo próprio ("segue os pais"). Um filho adulto tem os próprios
+  níveis. As mesas já sentam a família junta pela união dos níveis do grupo.
 - **Donos da festa** (`host: true`): a afinidade é com todos. Contam em qualquer filtro de nível, não aparecem em
   "Sem nível" e têm **mesa fixa**: a "Mesa dos donos" (`PartyTable.forHosts`), montada antes de todas, com os donos
   e a família deles (par e filhos). Ninguém mais senta nela automaticamente; outros entram só fixados à mão.
@@ -645,7 +649,9 @@ status com `-bg`, `neutral-pill`) e fontes (`font-sans` Inter, `font-display` Sp
 Função pura em `shared/tables.ts` (`autoSeat(guests, tables, settings, previous?)`), sem efeito colateral, com
 testes. Pessoas fixadas à mão (`tableLocked`) não são movidas.
 
-**Unidades:** o algoritmo coloca **grupos**, não pessoas soltas: casal + filhos que vão ficam juntos. Equipe e quem
+**Unidades:** o algoritmo coloca **grupos**, não pessoas soltas: casal + filhos que vão ficam juntos. Um adulto com
+pais na lista entra na família do primeiro deles (pela ordem da lista) levando o par e os próprios filhos, em cadeia
+(avós → filho adulto → neto); dados com ciclo de pais não travam: quem está no ciclo fica com a própria família. Equipe e quem
 não vai (`declined` efetivo, incluindo criança sem pai ou mãe indo) ficam de fora. Lugares = adultos + crianças +
 bebês (quando `infantTakesSeat`).
 
@@ -675,7 +681,7 @@ abriria uma nova mesa do nível 1.
 Sem aleatoriedade.
 
 **Testes obrigatórios:** exemplo do Convidado D; casal que não cabe junto vai para a mesa seguinte do nível; criança
-vai com os pais; criança sem pai nem mãe indo não é alocada; equipe ignorada; sem nível preenche sobras; fixado não
+vai com os pais; filha adulta senta com os pais e leva o par; criança sem pai nem mãe indo não é alocada; equipe ignorada; sem nível preenche sobras; fixado não
 se move; capacidade padrão vs. por mesa; mesma entrada → mesma saída.
 
 ### 20.1 Layout do espaço: mesas separadas ou em fila

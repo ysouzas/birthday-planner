@@ -20,14 +20,18 @@ budget with `staffPrice`.
 Couples: `partnerId` is always symmetric. Pairing A with B first unpairs A's and B's previous partners. Deleting a
 guest clears every `partnerId` / `parentIds` pointing at it. `POST guests/{id}/partner` writes both docs.
 
-Children: `child` / `infant` may have up to 2 `parentIds`, each an `adult`. Any combination is valid (couple with all,
-some or no children; one parent with or without children). Each child has its own `rsvp`.
+Parents: anyone but staff may have up to 2 `parentIds`, each another active `adult` that is not their partner and
+does not list them as its own parent (`guest-parents-staff`, `guest-parent-invalid`, `guest-parent-partner`,
+`guest-parent-cycle`; pairing a guest with their parent or child is `guest-parent-partner`). Any combination is valid
+(couple with all, some or no children; one parent with or without children). Each child has its own `rsvp`. An
+**adult child** answers for herself and keeps her own levels (RSVP and levels follow the parents for `child` /
+`infant` only), but sits with her parents' family.
 
 ### `effectiveRsvp(guest, byId)` — used by every count, never the raw `rsvp`
 
 | Case | Result | UI hint |
 |---|---|---|
-| adult, staff, or child without parents | own `rsvp` | — |
+| adult (even with parents), staff, or child without parents | own `rsvp` | — |
 | child, **all** parents `declined` | `declined` (locked) | "os pais não vão" |
 | child `confirmed`, **no** parent `confirmed` | `pending` | "só vale quando um dos pais confirmar" |
 | otherwise | own `rsvp` | — |
@@ -110,7 +114,9 @@ links, levels, capacity, layout, wildcard mode or basis change. Only manual pins
 0. **Hosts first:** a group with a `host` goes to the `forHosts` table (a stored one, else one opened as
    `auto-hosts-N`). That table is out of every later step: no level or wildcard group is put there automatically
    (only pins).
-1. Units are **groups**: a couple + their children who go sit together. Leave out staff and effective `declined`
+1. Units are **groups** (`families()`): a couple + their children who go sit together. An adult with parents on the
+   list joins her first parent's family (by order) with her partner and her own children, in chains (grandparents →
+   adult child → grandchild); a loop of parents (bad data) leaves the units on it as families of their own. Leave out staff and effective `declined`
    (including a child whose parents do not go). Seats = adults + children + infants (when `infantTakesSeat`).
 2. Order: groups with 1 level, then 2+ levels, then no level; inside each band bigger groups first.
 3. Each group tries its levels in ascending order: first table of that level with room for the **whole** group.

@@ -1,6 +1,6 @@
 ---
 name: festa-json
-description: Turns a vendor quote (a .md made from the vendor's PDF or e-mail) or a guest list (pasted text, spreadsheet, notes) into the Birthday Planner import JSON (schemaVersion 1, docs/SPEC.md section 12) for Admin › Importar: id rules, age groups, symmetric couples, parentIds only on child/infant pointing to adults, affinityLevels, budgets with price tiers, kids menu, staff price, VAT, extras and payments, plus validation and the privacy rules for the output file. Use whenever the user sends a quote, a proposal, a price table or a guest list, asks for "the JSON", "o arquivo de import", or wants data converted for the Import screen.
+description: Turns a vendor quote (a .md made from the vendor's PDF or e-mail) or a guest list (pasted text, spreadsheet, notes) into the Birthday Planner import JSON (schemaVersion 1, docs/SPEC.md section 12) for Admin › Importar: id rules, age groups, symmetric couples, parentIds pointing to other adults (never on staff), affinityLevels, budgets with price tiers, kids menu, staff price, VAT, extras and payments, plus validation and the privacy rules for the output file. Use whenever the user sends a quote, a proposal, a price table or a guest list, asks for "the JSON", "o arquivo de import", or wants data converted for the Import screen.
 ---
 
 # Quote or guest list → import JSON
@@ -120,8 +120,10 @@ Always the full envelope, even for one budget:
 - **Couples are symmetric:** if A has `partnerId: B`, then B has `partnerId: A`. One partner per person. A couple must
   be clear in the list ("A e B", "A + esposa"); a nameless plus-one ("A + esposa") becomes its own guest named after the
   link ("Esposa de A") only if the user agrees; otherwise ask.
-- **`parentIds` only on `child` / `infant`**, at most 2, each pointing to an `adult` in the same file. Never on adults
-  or staff. Children listed under a couple get both; under one person, that one.
+- **`parentIds`** at most 2, each pointing to another `adult` in the same file who is not the guest's partner and does
+  not list the guest as its own parent. Children listed under a couple get both; under one person, that one. An adult
+  son or daughter listed with their parents gets them too (they sit with that family). Never on staff (the import
+  drops them with a warning).
 - `affinityLevels`: whole numbers from 1 (closest) upward, as many as apply (`[1, 2]` sits on the border between two
   levels), `[]` = "Sem nível". Levels map to the event's `affinityLabels` (e.g. 1 Família próxima, 2 Família,
   3 Amigos próximos, 4 Conhecidos); a list with headings by group gives the level per heading. Missing = `[]`.
@@ -223,8 +225,8 @@ illegible. Never invent a value, a partner, an age or a price.
 1. The JSON parses; envelope keys present; `app`, `schemaVersion: 1`.
 2. Every id matches `^[A-Za-z0-9_-]{1,64}$` and is unique per kind; ids of an earlier file reused.
 3. Enums valid (`ageGroup`, `rsvp`, `category`, `status`, `pricingMode`); `order` 1..N without gaps.
-4. Couples symmetric and existing; nobody is their own partner; `parentIds` only on `child` / `infant`, ≤ 2, each an
-   `adult`; staff has no links and `affinityLevels: []`.
+4. Couples symmetric and existing; nobody is their own partner; `parentIds` ≤ 2, each another `adult`, not the partner,
+   no two guests each other's parents; staff has no links and `affinityLevels: []`.
 5. `affinityLevels` are whole numbers ≥ 1, no duplicates.
 6. Budgets: tiers sorted, ≥ 1 in `perPerson`; amounts ≥ 0; one `amount: null` payment at most; at most one `chosen`
    per category.
