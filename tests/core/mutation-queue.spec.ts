@@ -1,0 +1,225 @@
+import { TestBed } from '@angular/core/testing';
+
+import { emptySnapshot, LocalDb } from '@core/local-db';
+import { MutationQueue } from '@core/mutation-queue';
+
+import { guest, T0, T1, T2, useFakeIndexedDb } from '../helpers/sync';
+
+import type { NewOp } from '@core/mutation-queue';
+import type { FieldConflict } from '@shared/sync';
+
+const patch = (docId: string, fields: Record<string, unknown>, baseUpdatedAt = T0): NewOp => ({
+  target: 'guest',
+  docId,
+  action: 'patch',
+  fields,
+  baseUpdatedAt,
+});
+
+const clash = (field: string, mine: unknown, server: unknown): FieldConflict => ({
+  field,
+  mine,
+  server,
+  serverBy: 'Guest B',
+  serverAt: T1,
+});
+
+async function setup() {
+  const db = TestBed.inject(LocalDb);
+  const queue = TestBed.inject(MutationQueue);
+  queue.restore(await db.open('device-1'));
+  return { db, queue };
+}
+
+describe('MutationQueue', () => {
+  useFakeIndexedDb();
+
+  it('persists a change before the screen sees it, with a fresh opId', async () => {
+    const { db, queue } = await setup();
+    const seenWhenWriting: number[] = [];
+    const addOp = db.addOp.bind(db);
+    vi.spyOn(db, 'addOp').mockImplementation(entry => {
+      seenWhenWriting.push(queue.ops().length);
+      return addOp(entry);
+    });
+
+    await queue.enqueue(patch('g1', { rsvp: 'confirmed' }), T0);
+
+    expect(seenWhenWriting).toEqual([0]);
+    expect(queue.pendingCount()).toBe(1);
+    expect(queue.ops()[0].op.opId).toMatch(/^[0-9a-f-]{36}$/);
+    expect((await db.open('device-1')).queue).toEqual(queue.ops());
+  });
+
+  it('waits for the copy to load before queueing', async () => {
+    const queue = TestBed.inject(MutationQueue);
+    const pending = queue.enqueue(patch('g1', { rsvp: 'confirmed' }));
+    await Promise.resolve();
+    expect(queue.pendingCount()).toBe(0);
+    queue.restore(emptySnapshot());
+    await pending;
+    expect(queue.pendingCount()).toBe(1);
+  });
+
+  it('tells listeners about every new change', async () => {
+    const { queue } = await setup();
+    const listener = vi.fn();
+    const unsubscribe = queue.onEnqueue(listener);
+    await queue.enqueue(patch('g1', { rsvp: 'confirmed' }));
+    unsubscribe();
+    await queue.enqueue(patch('g2', { rsvp: 'confirmed' }));
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('coalesces consecutive patches to the same doc and field, keeping the first base', async () => {
+    const { db, queue } = await setup();
+    await queue.enqueue(patch('g1', { rsvp: 'confirmed' }, T0));
+    await queue.enqueue(patch('g1', { rsvp: 'declined' }, T1));
+
+    expect(queue.ops()).toHaveLength(1);
+    expect(queue.ops()[0].op).toMatchObject({ fields: { rsvp: 'declined' }, baseUpdatedAt: T0 });
+    expect((await db.open('device-1')).queue[0].op.fields).toEqual({ rsvp: 'declined' });
+  });
+
+  it('does not coalesce other fields, other docs, or an op already sent', async () => {
+    const { queue } = await setup();
+    await queue.enqueue(patch('g1', { rsvp: 'confirmed' }));
+    await queue.enqueue(patch('g1', { phone: '000' }));
+    await queue.enqueue(patch('g2', { phone: '000' }));
+    await queue.take(10);
+    await queue.enqueue(patch('g2', { phone: '111' }));
+
+    expect(queue.ops().map(e => [e.op.docId, e.op.fields])).toEqual([
+      ['g1', { rsvp: 'confirmed' }],
+      ['g1', { phone: '000' }],
+      ['g2', { phone: '000' }],
+      ['g2', { phone: '111' }],
+    ]);
+  });
+
+  it('takes chunks in order and marks them sent', async () => {
+    const { db, queue } = await setup();
+    for (const id of ['a', 'b', 'c']) {
+      await queue.enqueue(patch(id, { rsvp: 'confirmed' }));
+    }
+    const chunk = await queue.take(2);
+    expect(chunk.map(e => e.op.docId)).toEqual(['a', 'b']);
+    expect(queue.ops().map(e => e.sent)).toEqual([true, true, false]);
+    expect((await db.open('device-1')).queue.map(e => e.sent)).toEqual([true, true, false]);
+  });
+
+  it('settles applied, conflict and refused answers, and keeps ops without one', async () => {
+    const { db, queue } = await setup();
+    for (const id of ['a', 'b', 'c', 'd']) {
+      await queue.enqueue(patch(id, { dietary: 'Vegetarian' }));
+    }
+    const [a, b, c] = (await queue.take(4)).map(e => e.op.opId);
+
+    const settled = await queue.settle([
+      { opId: a, status: 'applied', doc: guest('a', { updatedAt: T2 }) },
+      {
+        opId: b,
+        status: 'conflict',
+        doc: guest('b', { updatedAt: T1 }),
+        conflicts: [clash('dietary', 'Vegetarian', 'Gluten free')],
+      },
+      { opId: c, status: 'refused', error: { code: 'doc-not-found' } },
+    ]);
+
+    expect(settled.settled).toBe(3);
+    expect(settled.docs.map(d => d.doc.id)).toEqual(['a', 'b']);
+    expect(queue.ops().map(e => e.op.docId)).toEqual(['d']);
+    expect(queue.conflicts()).toMatchObject([{ opId: b, docId: 'b', fields: { dietary: 'Vegetarian' }, choices: {} }]);
+    expect(queue.refused()).toEqual([{ opId: c, target: 'guest', docId: 'c', issue: { code: 'doc-not-found' } }]);
+
+    const stored = await db.open('device-1');
+    expect(stored.queue.map(e => e.op.docId)).toEqual(['d']);
+    expect(stored.conflicts.map(r => r.opId)).toEqual([b]);
+
+    queue.dismissRefused(c);
+    expect(queue.refused()).toEqual([]);
+  });
+
+  it('rebases later ops on the same doc onto the version the server just stored', async () => {
+    const { queue } = await setup();
+    await queue.enqueue(patch('g1', { rsvp: 'confirmed' }, T0));
+    const [sent] = await queue.take(1);
+    await queue.enqueue(patch('g1', { phone: '000' }, T0));
+
+    await queue.settle([{ opId: sent.op.opId, status: 'applied', doc: guest('g1', { updatedAt: T2 }) }]);
+
+    expect(queue.ops().map(e => e.op.baseUpdatedAt)).toEqual([T2]);
+  });
+
+  describe('conflict resolution', () => {
+    async function withConflict(fields: Record<string, unknown>, conflicts: FieldConflict[]) {
+      const ctx = await setup();
+      await ctx.queue.enqueue(patch('g1', fields, T0));
+      const [sent] = await ctx.queue.take(1);
+      await ctx.queue.settle([
+        { opId: sent.op.opId, status: 'conflict', doc: guest('g1', { updatedAt: T1 }), conflicts },
+      ]);
+      return { ...ctx, opId: sent.op.opId };
+    }
+
+    it('"keep mine" queues the patch again on top of the server version', async () => {
+      const { queue, opId } = await withConflict({ dietary: 'Vegetarian' }, [
+        clash('dietary', 'Vegetarian', 'Gluten free'),
+      ]);
+      await queue.resolve(opId, 'dietary', 'mine');
+
+      expect(queue.conflicts()).toEqual([]);
+      expect(queue.ops()).toHaveLength(1);
+      expect(queue.ops()[0].op).toMatchObject({
+        action: 'patch',
+        fields: { dietary: 'Vegetarian' },
+        baseUpdatedAt: T1,
+      });
+      expect(queue.ops()[0].op.opId).not.toBe(opId);
+    });
+
+    it('"use the other version" drops mine', async () => {
+      const { db, queue, opId } = await withConflict({ dietary: 'Vegetarian' }, [
+        clash('dietary', 'Vegetarian', 'Gluten free'),
+      ]);
+      await queue.resolve(opId, 'dietary', 'theirs');
+
+      expect(queue.conflicts()).toEqual([]);
+      expect(queue.ops()).toEqual([]);
+      expect((await db.open('device-1')).conflicts).toEqual([]);
+    });
+
+    it('waits for every clashing field, then resends the kept ones with the fields that did not clash', async () => {
+      const { queue, opId } = await withConflict({ dietary: 'Vegetarian', phone: '000', notes: 'Window seat' }, [
+        clash('dietary', 'Vegetarian', 'Gluten free'),
+        clash('phone', '000', '111'),
+      ]);
+
+      await queue.resolve(opId, 'dietary', 'theirs');
+      expect(queue.conflicts()[0].choices).toEqual({ dietary: 'theirs' });
+      expect(queue.ops()).toEqual([]);
+
+      await queue.resolve(opId, 'phone', 'mine');
+      expect(queue.conflicts()).toEqual([]);
+      expect(queue.ops()[0].op.fields).toEqual({ phone: '000', notes: 'Window seat' });
+    });
+
+    it('ignores a field that is not in the conflict', async () => {
+      const { queue, opId } = await withConflict({ dietary: 'Vegetarian' }, [
+        clash('dietary', 'Vegetarian', 'Gluten free'),
+      ]);
+      await queue.resolve(opId, 'phone', 'mine');
+      expect(queue.conflicts()).toHaveLength(1);
+    });
+  });
+
+  it('forgets everything on reset, and work queued before it does not land', async () => {
+    const { queue } = await setup();
+    await queue.enqueue(patch('g1', { rsvp: 'confirmed' }));
+    const late = queue.take(10);
+    queue.reset();
+    await late;
+    expect(queue.ops()).toEqual([]);
+    expect(queue.conflicts()).toEqual([]);
+  });
+});
