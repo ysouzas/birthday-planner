@@ -27,11 +27,11 @@ export class Progress {
     { label: 'stepDeploy', done: true },
     { label: 'stepI18n', done: true },
     { label: 'stepAuth', done: true },
-    { label: 'stepRules', done: false },
+    { label: 'stepRules', done: true },
     { label: 'stepGuests', done: false },
     { label: 'stepBudgets', done: false },
-    { label: 'stepTasksTables', done: false },
-    { label: 'stepOffline', done: false },
+    { label: 'stepTasksTables', done: true },
+    { label: 'stepOffline', done: true },
   ];
 
   protected readonly doneCount = this.steps.filter(step => step.done).length;
