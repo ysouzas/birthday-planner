@@ -1,0 +1,71 @@
+<section class="flex flex-col gap-2" [attr.aria-label]="t('region')">
+  <p class="sr-only" role="status" aria-live="polite" data-testid="sync-announcement">{{ announcement() }}</p>
+
+  <div class="flex flex-wrap items-center justify-end gap-2" aria-hidden="true">
+    <span [class]="pill().tone" data-testid="sync-pill">{{ pill().text }}</span>
+  </div>
+
+  @if (troubled()) {
+    <div class="rounded-[10px] bg-warn-bg px-3 py-2.5 text-[13px] leading-snug text-warn" data-testid="sync-banner">
+      @if (status() === 'offline') {
+        <strong>{{ t('offlineTitle') }}</strong> {{ t('offlineText') }}
+      } @else {
+        <strong>{{ t('errorTitle') }}</strong> {{ t('errorText') }}
+      }
+    </div>
+  }
+
+  @if (troubled() || pending() > 0) {
+    <div class="card flex items-center justify-between gap-2" data-testid="sync-queue">
+      <div>
+        <p class="text-[15px] font-semibold">{{ waiting() }}</p>
+        <p class="text-xs text-muted">{{ lastSynced() }}</p>
+      </div>
+      @if (pending() > 0) {
+        <span class="pill-warn">{{ t('queue') }}</span>
+      }
+    </div>
+  }
+
+  @if (!persistent()) {
+    <p class="rounded-[10px] bg-warn-bg px-3 py-2.5 text-[13px] leading-snug text-warn" data-testid="sync-memory-only">
+      {{ t('memoryOnly') }}
+    </p>
+  }
+
+  @for (item of refused(); track item.opId) {
+    <div
+      class="flex items-center justify-between gap-2 rounded-[10px] bg-bad-bg px-3 py-2 text-[13px] text-bad"
+      role="alert">
+      <span>{{ item.text }}</span>
+      <button
+        type="button"
+        class="min-h-11 shrink-0 px-2 font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+        (click)="dismiss(item.opId)">
+        {{ t('dismiss') }}
+      </button>
+    </div>
+  }
+
+  @if (conflicts().length) {
+    <button
+      type="button"
+      class="pill-bad min-h-11 self-end focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      [attr.aria-controls]="conflictsOpen() ? 'sync-conflicts' : null"
+      [attr.aria-expanded]="conflictsOpen()"
+      (click)="toggleConflicts()"
+      data-testid="sync-conflicts-toggle">
+      {{ conflictsText() }}
+    </button>
+    @if (conflictsOpen()) {
+      <div id="sync-conflicts" class="flex flex-col gap-2">
+        @for (record of conflicts(); track record.opId) {
+          @for (conflict of record.conflicts; track conflict.field) {
+            <app-conflict-card [record]="record" [conflict]="conflict" />
+          }
+        }
+        <p class="text-xs text-muted">{{ t('conflictsFootnote') }}</p>
+      </div>
+    }
+  }
+</section>
