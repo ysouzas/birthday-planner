@@ -32,7 +32,12 @@ describe('GuestsState', () => {
   it('pairs with one op on the edited guest and shows both sides, former partners unpaired', async () => {
     const state = TestBed.inject(GuestsState);
     expect(await state.setPartner('a', 'd')).toEqual([]);
-    expect(queued()).toEqual([{ docId: 'a', action: 'patch', fields: { partnerId: 'd' } }]);
+    expect(queued()).toEqual([
+      { docId: 'a', action: 'patch', fields: { partnerId: 'd' } },
+      // The new couple shares the union of their levels.
+      { docId: 'a', action: 'patch', fields: { affinityLevels: [1, 2] } },
+      { docId: 'd', action: 'patch', fields: { affinityLevels: [1, 2] } },
+    ]);
     expect(state.get('a')?.partnerId).toBe('d');
     expect(state.get('d')?.partnerId).toBe('a');
     expect(state.get('b')?.partnerId).toBeUndefined();
@@ -88,5 +93,49 @@ describe('GuestsState', () => {
   it('a change to the same age group writes nothing', async () => {
     await TestBed.inject(GuestsState).changeAgeGroup('c', 'child');
     expect(queued()).toEqual([]);
+  });
+
+  it('levels change on both sides of a couple, one op per doc', async () => {
+    const state = TestBed.inject(GuestsState);
+    await state.setLevels('a', [2, 1, 2]);
+    expect(queued()).toEqual([
+      { docId: 'a', action: 'patch', fields: { affinityLevels: [1, 2] } },
+      { docId: 'b', action: 'patch', fields: { affinityLevels: [1, 2] } },
+    ]);
+  });
+
+  it('levels of someone alone change only them, and an unchanged side is skipped', async () => {
+    const state = TestBed.inject(GuestsState);
+    await state.setLevels('g', [3]);
+    await state.setLevels('e', [2]);
+    expect(queued()).toEqual([
+      { docId: 'g', action: 'patch', fields: { affinityLevels: [3] } },
+      { docId: 'e', action: 'patch', fields: { affinityLevels: [2] } },
+    ]);
+  });
+
+  it('the host mark goes on and off for both sides of a couple', async () => {
+    const state = TestBed.inject(GuestsState);
+    await state.setHost('a', true);
+    expect(state.get('b')?.host).toBe(true);
+    await state.setHost('b', false);
+    expect(queued()).toEqual([
+      { docId: 'a', action: 'patch', fields: { host: true } },
+      // Unmarking from the partner's side: the waiting patch of the same field coalesces.
+      { docId: 'b', action: 'patch', fields: { host: null } },
+      { docId: 'a', action: 'patch', fields: { host: null } },
+    ]);
+  });
+
+  it('pairing gives both the union of levels and the host mark', async () => {
+    const state = TestBed.inject(GuestsState);
+    await state.setHost('g', true);
+    await state.clearPartner('e');
+    await state.setPartner('e', 'g');
+    expect(queued().slice(1)).toEqual([
+      { docId: 'e', action: 'patch', fields: { partnerId: 'g' } },
+      { docId: 'e', action: 'patch', fields: { affinityLevels: [1, 2] } },
+      { docId: 'e', action: 'patch', fields: { host: true } },
+    ]);
   });
 });

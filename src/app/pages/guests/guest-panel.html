@@ -12,6 +12,9 @@
         @if (status(); as status) {
           <app-status-pill [label]="statusText(status)" [tone]="statusTone(status)" data-testid="panel-status" />
         }
+        @if (guest.host) {
+          <app-status-pill tone="info" [label]="t('hostPill')" data-testid="host-pill" />
+        }
         <span>{{ ageText(guest) }}</span>
         @if (pending()) {
           <span data-testid="pending">· {{ t('pending') }}</span>

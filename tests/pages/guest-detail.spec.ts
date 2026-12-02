@@ -146,6 +146,12 @@ describe('GuestPanel', () => {
     expect(TestBed.inject(MutationQueue).ops()).toEqual([]);
   });
 
+  it('shows the host pill for a host', async () => {
+    await TestBed.inject(GuestsState).setHost('g', true);
+    const { el } = await renderPanel('g');
+    expect(textOf(el.querySelector('[data-testid="host-pill"]'))).toBe('Dono da festa');
+  });
+
   it('says when the guest is gone', async () => {
     const { el } = await renderPanel('nobody');
     expect(textOf(el.querySelector('[data-testid="not-found"]'))).toContain('Convidado não encontrado');

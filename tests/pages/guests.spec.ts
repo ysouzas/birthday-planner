@@ -8,7 +8,7 @@ import { Store } from '@core/store';
 import { Guests } from '@pages/guests/guests';
 
 import { textOf } from '../helpers/dom';
-import { seedGuests, useDesktop } from '../helpers/guests';
+import { guestList, seedGuests, useDesktop } from '../helpers/guests';
 import { useDeviceLanguage } from '../helpers/language';
 import { until, useFakeIndexedDb } from '../helpers/sync';
 
@@ -246,6 +246,22 @@ describe('Guests', () => {
 
     await click(fixture, panel()?.querySelector<HTMLButtonElement>('button[aria-label="Fechar"]') as HTMLButtonElement);
     expect(textOf(panel())).toBe('Escolha alguém na tabela para ver e editar.');
+  });
+
+  const withHost = () => guestList().map(g => (g.id === 'g' ? { ...g, host: true } : g));
+
+  it('marks a host with the "Dono da festa" pill on the card', async () => {
+    await seedGuests(withHost());
+    const { el } = await render();
+    expect(text(el.querySelector('[data-guest="g"] [data-testid="host-pill"]'))).toBe('Dono da festa');
+    expect(el.querySelector('[data-guest="a"] [data-testid="host-pill"]')).toBeNull();
+  });
+
+  it('marks a host with the pill in the desktop table', async () => {
+    useDesktop();
+    await seedGuests(withHost());
+    const { el } = await render('en-US');
+    expect(text(el.querySelector('tr[data-guest="g"] [data-testid="host-pill"]'))).toBe('Host');
   });
 
   it('shows a placeholder while the copy is not loaded yet', async () => {

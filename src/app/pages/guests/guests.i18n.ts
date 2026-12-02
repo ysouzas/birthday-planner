@@ -144,4 +144,13 @@ export const GUESTS_TEXT = {
     en: 'Delete {name}? It stays in the trash for 7 days, and the partner and children are unlinked from them.',
   },
   deleteAction: { pt: 'Excluir', en: 'Delete' },
+  fieldHost: { pt: 'Dono(a) da festa', en: 'Party host' },
+  hostHint: {
+    pt: 'Afinidade com todos; senta na Mesa dos donos com a família. Vale para o casal.',
+    en: 'Close to everyone; sits at the hosts table with the family. Applies to the couple.',
+  },
+  hostPill: { pt: 'Dono da festa', en: 'Host' },
+  levelsAll: { pt: 'Todos (dono da festa)', en: 'Everyone (host)' },
+  levelsFollowParents: { pt: 'Segue os pais: {levels}', en: 'Follows the parents: {levels}' },
+  levelsShared: { pt: 'Vale também para {name}.', en: 'Also applies to {name}.' },
 } satisfies Messages;
