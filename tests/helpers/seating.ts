@@ -1,6 +1,6 @@
-import { eventDoc, guest, T0 } from './sync';
+import { affinityGroup, eventDoc, guest, T0 } from './sync';
 
-import type { EventDoc, Guest, PartyTable } from '@shared/models';
+import type { AffinityGroup, EventDoc, Guest, PartyTable } from '@shared/models';
 
 /** A fictitious stored table. */
 export function partyTable(id: string, overrides: Partial<PartyTable> = {}): PartyTable {
@@ -16,27 +16,35 @@ export function partyTable(id: string, overrides: Partial<PartyTable> = {}): Par
   };
 }
 
+export interface SmallParty {
+  guests: Guest[];
+  groups: AffinityGroup[];
+  tables: PartyTable[];
+  event: EventDoc;
+}
+
 /**
- * A small party: a couple of level 1 with a child and a baby, a pending level 1 guest, a level 2 guest, a pending
- * guest without a level and a staff member (never seated). One stored table of 4 for level 1; level 3 has a label
- * (never shown: levels are numbers only) and nobody.
+ * A small party: a couple in "Família A" with a child and a baby, a pending guest in the same box, a guest in
+ * "Família B" (acquaintances of A), a pending guest in no box and a staff member in no box (the staff table). One
+ * stored table of 4.
  */
-export function smallParty(): { guests: Guest[]; tables: PartyTable[]; event: EventDoc } {
+export function smallParty(): SmallParty {
   return {
     guests: [
-      guest('a1', { name: 'Guest A', order: 1, rsvp: 'confirmed', partnerId: 'a2', affinityLevels: [1] }),
-      guest('a2', { name: 'Guest B', order: 2, rsvp: 'confirmed', partnerId: 'a1', affinityLevels: [1] }),
+      guest('a1', { name: 'Guest A', order: 1, rsvp: 'confirmed', partnerId: 'a2', groupId: 'f1' }),
+      guest('a2', { name: 'Guest B', order: 2, rsvp: 'confirmed', partnerId: 'a1', groupId: 'f1' }),
       guest('c1', { name: 'Child C', order: 3, rsvp: 'confirmed', ageGroup: 'child', parentIds: ['a1'] }),
       guest('i1', { name: 'Baby D', order: 4, rsvp: 'confirmed', ageGroup: 'infant', parentIds: ['a1'] }),
-      guest('s1', { name: 'Staff E', order: 5, rsvp: 'confirmed', ageGroup: 'staff', affinityLevels: [1] }),
-      guest('p1', { name: 'Guest F', order: 6, rsvp: 'pending', affinityLevels: [1] }),
-      guest('f1', { name: 'Guest G', order: 7, rsvp: 'confirmed', affinityLevels: [2] }),
+      guest('s1', { name: 'Staff E', order: 5, rsvp: 'confirmed', ageGroup: 'staff' }),
+      guest('p1', { name: 'Guest F', order: 6, rsvp: 'pending', groupId: 'f1' }),
+      guest('f1', { name: 'Guest G', order: 7, rsvp: 'confirmed', groupId: 'f2' }),
       guest('n1', { name: 'Guest H', order: 8, rsvp: 'pending' }),
     ],
-    tables: [partyTable('t1', { name: 'Table 1', capacity: 4, affinityLevel: 1, order: 1 })],
-    event: eventDoc({
-      defaultTableCapacity: 4,
-      affinityLabels: ['Close family', 'Family', 'Friends'],
-    }),
+    groups: [
+      affinityGroup('f1', { name: 'Família A', order: 1, links: [{ groupId: 'f2', kind: 'acquaintances' }] }),
+      affinityGroup('f2', { name: 'Família B', order: 2, links: [{ groupId: 'f1', kind: 'acquaintances' }] }),
+    ],
+    tables: [partyTable('t1', { name: 'Table 1', capacity: 4, order: 1 })],
+    event: eventDoc({ defaultTableCapacity: 4 }),
   };
 }

@@ -1,17 +1,21 @@
 /**
  * Automatic table seating (docs/SPEC.md sections 7.4, 17 and 20): derived, never stored, recomputed whenever RSVPs,
- * family links, levels, capacities, the layout, the wildcard mode or the basis change. Only manual pins are stored
- * (`tableId` + `tableLocked: true`). Layout `rows` (one long table) has no seating at all: people sit where they like.
- * Also the table patch whitelist.
+ * family links, family boxes and their lines, capacities, the layout, the wildcard mode or the basis change. Only
+ * manual pins are stored (`tableId` + `tableLocked: true`). Layout `rows` (free seating) has no seating at all: people
+ * sit where they like. Also the table patch whitelist.
+ *
+ * Affinity is a soft score, not a strict clique: each family unit goes to the table where its box has the most direct
+ * lines to the boxes already seated there (same box > friends > acquaintances), as long as it fits. A unit with no
+ * line to anyone only fills leftover seats (`wildcardMode`) or opens its own table.
  *
  * Pure and deterministic: same input, same output (ties by guest `order`, then id; then the previous assignment).
  *
  * This file imports only shared code: it is compiled by both the API and the app (`@shared/seating`).
  */
+import { affinityGraph, boxOfGuests, familyUnits, groupsById, hostBoxIds } from './groups.js';
 import {
   attendingGuests,
   byOrder,
-  families,
   integerIn,
   flag,
   isActive,
@@ -24,8 +28,9 @@ import {
   sanitizePatch,
   takesSeat,
 } from './guests.js';
+import type { AffinityGraph, Closeness } from './groups.js';
 import type { FieldReaders, PatchResult } from './guests.js';
-import type { BaseDoc, EventDoc, Guest, Id, PartyTable, WildcardMode } from './models.js';
+import type { AffinityGroup, BaseDoc, EventDoc, Guest, Id, PartyTable, WildcardMode } from './models.js';
 
 /** The event settings seating depends on. */
 export type SeatingSettings = Pick<
@@ -40,11 +45,9 @@ export interface SeatedTable {
   tableId: Id;
   /** false = a stored table; true = opened by the algorithm (not stored: the UI names it, e.g. "Table 4"). */
   opened: boolean;
-  /** The affinity level the table serves; null = no level ("Sem nível"). */
-  level: number | null;
   /** The hosts table: only the hosts' families sit here automatically (others only by a pin). */
   forHosts: boolean;
-  /** The staff table: only the vendor crew sits here automatically, together. */
+  /** The staff table: only the vendor crew without a family box sits here automatically, together. */
   forStaff: boolean;
   /** Seats: the table's own capacity, else the event default. */
   capacity: number;
@@ -52,6 +55,10 @@ export interface SeatedTable {
   guestIds: Id[];
   /** Seats taken; a baby takes one only with their own chair (`needsSeat`). */
   seatsTaken: number;
+  /** The family boxes of the people seated here, distinct, in seat order ([] = nobody with a box). */
+  boxIds: Id[];
+  /** At a guest table: people whose family has no box or line in common with any other family there. */
+  unlinkedIds: Id[];
 }
 
 export type SeatingWarning =
@@ -61,7 +68,7 @@ export type SeatingWarning =
   | { code: 'groupLargerThanTable'; guestIds: Id[]; seats: number; capacity: number }
   /** The venue's table limit is reached: these guests stay unseated. */
   | { code: 'maxTablesReached'; guestIds: Id[]; maxTables: number }
-  /** `fill-only`: no open table had room for this no-level family. */
+  /** `fill-only`: no open table had room for this family without a line to anyone. */
   | { code: 'noRoomForWildcard'; guestIds: Id[] }
   /** Pinned to a table that no longer exists: seated automatically instead. */
   | { code: 'pinnedTableMissing'; guestId: Id; tableId: Id };
@@ -75,7 +82,7 @@ export interface SeatMove {
 
 /**
  * The seating. `tables` lists stored tables by `order` (empty ones included), then the tables the algorithm opened,
- * in opening order. Guests who do not count for the basis never appear anywhere; staff sit only at staff tables.
+ * in opening order. Guests who do not count for the basis never appear anywhere.
  */
 export interface SeatingResult {
   tables: SeatedTable[];
@@ -88,36 +95,43 @@ export interface SeatingResult {
   moves: SeatMove[];
 }
 
-/** A family seated together: its attending, unpinned members. */
-interface SeatingGroup {
-  /** Adults then children, by list order. */
+/** A family unit seated together: its attending, unpinned members. */
+interface SeatingUnit {
+  /** Adults then children, by list order (a crew member alone). */
   members: Guest[];
-  /** Union of the members' levels, ascending; [] = wildcard. */
-  levels: number[];
   seats: number;
+  /** The unit's family box; null = none ("sem família"). */
+  box: Id | null;
   /** Tables where a pinned member of the same family sits: tried first, to keep the family together. */
   pinnedTableIds: Id[];
-  /** A host is in the family: it sits at the hosts table, whatever the levels. */
+  /** A host is in the family: it sits at the hosts table, whatever the boxes. */
   hosts: boolean;
+  /** A crew member without a box: together with the crew at the staff table, last. */
+  crew: boolean;
+  /** How many other families at guest tables (pinned ones included) share its box or a line with it. */
+  ties: number;
 }
 
 type TablePredicate = (table: SeatedTable) => boolean;
 
 const OPENED_TABLE_PREFIX = 'auto';
-const NO_LEVEL_KEY = 'none';
-const HOSTS_KEY = 'hosts';
-const STAFF_KEY = 'staff';
 
-/** Who a table is for: everyone (by levels), the hosts' families, or the vendor crew. */
-type TableKind = 'guests' | 'hosts' | 'staff';
-const OPENED_KEY: Record<Exclude<TableKind, 'guests'>, string> = { hosts: HOSTS_KEY, staff: STAFF_KEY };
-const MULTI_LEVEL = 2;
+/** Who a table is opened for: families with lines, families without, the hosts' families or the vendor crew. */
+type TableKind = 'guests' | 'none' | 'hosts' | 'staff';
+
+/**
+ * After the first placement each unit may move to a table where it has strictly more lines, until nothing moves:
+ * this many rounds at most (a handful always settles a party).
+ */
+const MAX_IMPROVEMENT_ROUNDS = 5;
 
 /** The working state of one run. */
 class SeatingPlan {
   readonly tables: SeatedTable[];
   readonly tableOf = new Map<Id, Id>();
   readonly warnings: SeatingWarning[] = [];
+  /** Tables of the families without lines (`wildcardMode` builds and fills these). */
+  readonly wildcardTables = new Set<Id>();
   private readonly unseatedGuests: Guest[] = [];
   private readonly settings: SeatingSettings;
   private openedCount = 0;
@@ -127,12 +141,13 @@ class SeatingPlan {
     this.tables = stored.map(table => ({
       tableId: table.id,
       opened: false,
-      level: table.affinityLevel ?? null,
       forHosts: table.forHosts === true,
       forStaff: table.forStaff === true,
       capacity: table.capacity > 0 ? table.capacity : settings.defaultTableCapacity,
       guestIds: [],
       seatsTaken: 0,
+      boxIds: [],
+      unlinkedIds: [],
     }));
   }
 
@@ -164,41 +179,49 @@ class SeatingPlan {
     }
   }
 
-  /** A new table at `level` with the default capacity, or undefined (and the guests unseated) when it cannot be. */
-  openFor(guests: readonly Guest[], level: number | null, kind: TableKind = 'guests'): SeatedTable | undefined {
+  /** Takes the guests off their table again (a unit moving to a closer table). */
+  unseat(table: SeatedTable, guests: readonly Guest[]): void {
+    const leaving = new Set(ids(guests));
+    table.guestIds = table.guestIds.filter(id => !leaving.has(id));
+    table.seatsTaken -= this.seatsOfAll(guests);
+    guests.forEach(guest => this.tableOf.delete(guest.id));
+  }
+
+  /** A new table of `kind` with the default capacity, or undefined (and the guests unseated) when it cannot be. */
+  openFor(guests: readonly Guest[], kind: TableKind): SeatedTable | undefined {
     const seats = this.seatsOfAll(guests);
     const capacity = this.settings.defaultTableCapacity;
-    const { maxTables } = this;
+    const { maxTables } = this.settings;
     if (seats > capacity) {
       return this.leaveUnseated(guests, { code: 'groupLargerThanTable', guestIds: ids(guests), seats, capacity });
     }
     if (maxTables !== undefined && !this.canOpen()) {
       return this.leaveUnseated(guests, { code: 'maxTablesReached', guestIds: ids(guests), maxTables });
     }
-    return this.openTable(level, kind);
-  }
-
-  get maxTables(): number | undefined {
-    return this.settings.maxTables;
+    return this.openTable(kind);
   }
 
   /** false once the venue's table limit is reached (stored tables count, empty or not). */
   canOpen(): boolean {
-    return this.maxTables === undefined || this.tables.length < this.maxTables;
+    return this.settings.maxTables === undefined || this.tables.length < this.settings.maxTables;
   }
 
-  openTable(level: number | null, kind: TableKind = 'guests'): SeatedTable {
+  openTable(kind: TableKind): SeatedTable {
     const table: SeatedTable = {
-      tableId: this.nextOpenedId(kind === 'guests' ? (level ?? NO_LEVEL_KEY) : OPENED_KEY[kind]),
+      tableId: this.nextOpenedId(kind),
       opened: true,
-      level,
       forHosts: kind === 'hosts',
       forStaff: kind === 'staff',
       capacity: this.settings.defaultTableCapacity,
       guestIds: [],
       seatsTaken: 0,
+      boxIds: [],
+      unlinkedIds: [],
     };
     this.tables.push(table);
+    if (kind === 'none') {
+      this.wildcardTables.add(table.tableId);
+    }
     return table;
   }
 
@@ -226,12 +249,12 @@ class SeatingPlan {
     };
   }
 
-  /** `auto-<level|none|hosts|staff>-<n>`, skipping ids of stored tables. */
-  private nextOpenedId(key: number | string): Id {
+  /** `auto-<guests|none|hosts|staff>-<n>`, skipping ids of stored tables. */
+  private nextOpenedId(kind: TableKind): Id {
     let id: Id;
     do {
       this.openedCount += 1;
-      id = `${OPENED_TABLE_PREFIX}-${key}-${this.openedCount}`;
+      id = `${OPENED_TABLE_PREFIX}-${kind}-${this.openedCount}`;
     } while (this.tableById(id));
     return id;
   }
@@ -243,18 +266,27 @@ const ids = (guests: readonly Guest[]): Id[] => guests.map(guest => guest.id);
 const FREE_SEATING: SeatingResult = { tables: [], tableOf: new Map(), unseated: [], warnings: [], moves: [] };
 const isHost = (guest: Guest): boolean => guest.host === true;
 
+/** Who sits where by affinity: each attending guest's box, their family, and how close two boxes are. */
+interface Affinity {
+  boxOf: ReadonlyMap<Id, Id>;
+  /** Guest id → index of their family unit (pinned members included). */
+  familyOf: ReadonlyMap<Id, number>;
+  graph: AffinityGraph;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
  * Seats every guest who counts for the basis (effective `declined` left out, including children whose parents do
- * not go). Pinned guests stay at their table; families sit together; spec 20 (hosts first, least flexible first,
- * levels ascending, wildcards, the vendor crew together at the staff table last). Layout `rows` (spec 20.1) seats
- * nobody: people sit where they like.
+ * not go). Pinned guests stay at their table; families sit together; spec 20: the hosts first, then the families by
+ * their boxes and lines, then the families without a line to anyone (`wildcardMode`), the crew without a box together
+ * at the staff table last. Layout `rows` (spec 20.1) seats nobody: people sit where they like.
  */
 export function autoSeat(
   guests: readonly Guest[],
+  groups: readonly AffinityGroup[],
   tables: readonly PartyTable[],
   settings: SeatingSettings,
   previous?: SeatAssignment
@@ -264,18 +296,40 @@ export function autoSeat(
   }
   const plan = new SeatingPlan(tables.filter(isActive).sort(byOrder), settings);
   const coming = attendingGuests(guests, settings.headcountBasis);
+  const affinity = affinityOf(guests, coming, groups);
   const pinned = seatPinnedGuests(plan, coming);
-  const groups = seatingGroups(
+  const units = seatingUnits(plan, coming, pinned, affinity);
+  const kept = previous ?? new Map<Id, Id>();
+  units.filter(unit => unit.hosts).forEach(unit => seatHostUnit(plan, unit, kept));
+  const others = units.filter(unit => !unit.hosts && !unit.crew);
+  seatByAffinity(
     plan,
-    coming.filter(guest => !isStaff(guest)),
-    pinned
+    others.filter(unit => unit.ties > 0),
+    affinity,
+    kept
   );
-  seatAtSeparateTables(plan, groups, settings.wildcardMode, previous ?? new Map());
+  others
+    .filter(unit => unit.ties === 0)
+    .sort(biggerFirst)
+    .forEach(unit => seatWildcardUnit(plan, unit, settings.wildcardMode, kept));
   seatStaff(
     plan,
-    coming.filter(guest => isStaff(guest) && !pinned.has(guest.id))
+    units.filter(unit => unit.crew).flatMap(unit => unit.members)
   );
+  markLinks(plan, affinity);
   return plan.result(guests, previous);
+}
+
+/** Boxes of the attending families; the hosts' box (a host inside) is close to every box. */
+function affinityOf(guests: readonly Guest[], coming: readonly Guest[], groups: readonly AffinityGroup[]): Affinity {
+  const byId = groupsById(groups);
+  const familyOf = new Map<Id, number>();
+  familyUnits(coming).forEach((members, index) => members.forEach(member => familyOf.set(member.id, index)));
+  return {
+    boxOf: boxOfGuests(coming, byId),
+    familyOf,
+    graph: affinityGraph(byId, hostBoxIds(guests, boxOfGuests(guests, byId))),
+  };
 }
 
 function seatPinnedGuests(plan: SeatingPlan, attending: readonly Guest[]): Set<Id> {
@@ -295,31 +349,64 @@ function seatPinnedGuests(plan: SeatingPlan, attending: readonly Guest[]): Set<I
   return pinned;
 }
 
-/** Families (couple + attending children) without their pinned members. */
-function seatingGroups(plan: SeatingPlan, attending: readonly Guest[], pinned: ReadonlySet<Id>): SeatingGroup[] {
-  return families(attending).flatMap(family => {
-    const everyone = [...family.adults, ...family.children];
+/** Family units (couple + attending children, or a crew member alone) without their pinned members. */
+function seatingUnits(
+  plan: SeatingPlan,
+  attending: readonly Guest[],
+  pinned: ReadonlySet<Id>,
+  affinity: Affinity
+): SeatingUnit[] {
+  const units = familyUnits(attending).flatMap((everyone): SeatingUnit[] => {
     const members = everyone.filter(guest => !pinned.has(guest.id));
-    if (members.length === 0) {
+    const [first] = everyone;
+    if (members.length === 0 || !first) {
       return [];
     }
+    const box = affinity.boxOf.get(first.id) ?? null;
     return [
       {
         members,
-        levels: [...new Set(members.flatMap(member => member.affinityLevels))].sort((a, b) => a - b),
         seats: plan.seatsOfAll(members),
+        box,
         pinnedTableIds: everyone.flatMap(guest => (pinned.has(guest.id) ? (plan.tableOf.get(guest.id) ?? []) : [])),
         hosts: everyone.some(isHost),
+        crew: box === null && everyone.every(isStaff),
+        ties: 0,
       },
     ];
   });
+  // The hosts' families sit at the hosts table: a line to them never brings anyone to a guest table.
+  const guestFamilies = familyUnits(attending)
+    .filter(family => !family.some(isHost))
+    .map(family => ({ ids: new Set(ids(family)), box: affinity.boxOf.get(family[0]?.id ?? '') ?? null }));
+  for (const unit of units) {
+    const [first] = unit.members;
+    unit.ties = guestFamilies.filter(
+      family => !(first && family.ids.has(first.id)) && affinity.graph.closeness(unit.box, family.box) !== 'none'
+    ).length;
+  }
+  return units;
 }
 
-/** Deterministic tie-break between families: their first member's list order, then id. */
-const byFirstMember = (a: SeatingGroup, b: SeatingGroup): number => byOrder(a.members[0], b.members[0]);
+/** Deterministic tie-break between units: their first member's list order, then id. */
+const byFirstMember = (a: SeatingUnit, b: SeatingUnit): number => byOrder(a.members[0], b.members[0]);
+
+const biggerFirst = (a: SeatingUnit, b: SeatingUnit): number => b.seats - a.seats || byFirstMember(a, b);
+
+/**
+ * Who opens a table: the biggest box first (it fills a table of its own), then the least connected (the well
+ * connected can still join any table later), then the bigger unit, then list order. Also breaks ties between
+ * placements that score the same.
+ */
+function seedOrder(units: readonly SeatingUnit[]): (a: SeatingUnit, b: SeatingUnit) => number {
+  const boxSeats = new Map<Id | null, number>();
+  units.forEach(unit => boxSeats.set(unit.box, (boxSeats.get(unit.box) ?? 0) + unit.seats));
+  const seatsOfBox = (unit: SeatingUnit): number => boxSeats.get(unit.box) ?? 0;
+  return (a, b) => seatsOfBox(b) - seatsOfBox(a) || a.ties - b.ties || biggerFirst(a, b);
+}
 
 // ---------------------------------------------------------------------------------------------------------------
-// Layout `separate`
+// Hosts and staff
 // ---------------------------------------------------------------------------------------------------------------
 
 const isHostsTable: TablePredicate = table => table.forHosts;
@@ -327,156 +414,321 @@ const isStaffTable: TablePredicate = table => table.forStaff;
 /** Any table but the hosts and staff tables: where the automatic seating may put a family without a host. */
 const isGuestTable: TablePredicate = table => !table.forHosts && !table.forStaff;
 
+function previousTableOf(plan: SeatingPlan, unit: SeatingUnit, previous: SeatAssignment): SeatedTable | undefined {
+  const previousId = unit.members.map(member => previous.get(member.id)).find(id => id !== undefined);
+  return previousId === undefined ? undefined : plan.tableById(previousId);
+}
+
+/** Where a pinned relative sits, when the whole unit fits there. */
+function besidePinnedRelatives(plan: SeatingPlan, unit: SeatingUnit): SeatedTable | undefined {
+  return unit.pinnedTableIds.flatMap(id => plan.tableById(id) ?? []).find(table => plan.fits(table, unit.seats));
+}
+
+/**
+ * The table a unit keeps: beside a pinned relative, else the previous table of its first member when `allowed`
+ * still holds; only with room for the whole unit.
+ */
+function keptTable(
+  plan: SeatingPlan,
+  unit: SeatingUnit,
+  previous: SeatAssignment,
+  allowed: TablePredicate
+): SeatedTable | undefined {
+  const previousTable = previousTableOf(plan, unit, previous);
+  const stillValid = previousTable && allowed(previousTable) && plan.fits(previousTable, unit.seats);
+  return besidePinnedRelatives(plan, unit) ?? (stillValid ? previousTable : undefined);
+}
+
 /** A hosts table with room (a stored one first), else a new one: the hosts never sit elsewhere automatically. */
-function seatHostGroup(plan: SeatingPlan, group: SeatingGroup, previous: SeatAssignment): void {
+function seatHostUnit(plan: SeatingPlan, unit: SeatingUnit, previous: SeatAssignment): void {
   const table =
-    keptTable(plan, group, previous, isHostsTable) ??
-    plan.tables.find(candidate => isHostsTable(candidate) && plan.fits(candidate, group.seats)) ??
-    plan.openFor(group.members, null, 'hosts');
+    keptTable(plan, unit, previous, isHostsTable) ??
+    plan.tables.find(candidate => isHostsTable(candidate) && plan.fits(candidate, unit.seats)) ??
+    plan.openFor(unit.members, 'hosts');
   if (table) {
-    plan.seat(table, group.members);
+    plan.seat(table, unit.members);
   }
 }
 
 /**
- * The vendor crew sits together, last (guests come first when tables are limited): one by one into the staff
- * tables, a stored one first, opening another only when the open ones are full.
+ * The vendor crew without a family box sits together, last (guests come first when tables are limited): one by one
+ * into the staff tables, a stored one first, opening another only when the open ones are full.
  */
 function seatStaff(plan: SeatingPlan, crew: readonly Guest[]): void {
   for (const member of [...crew].sort(byOrder)) {
     const table =
       plan.tables.find(candidate => isStaffTable(candidate) && plan.fits(candidate, plan.seatsOf(member))) ??
-      plan.openFor([member], null, 'staff');
+      plan.openFor([member], 'staff');
     if (table) {
       plan.seat(table, [member]);
     }
   }
 }
 
-/** One level first, then several levels; bigger families first inside each band. */
-const leastFlexibleFirst = (a: SeatingGroup, b: SeatingGroup): number =>
-  Math.min(a.levels.length, MULTI_LEVEL) - Math.min(b.levels.length, MULTI_LEVEL) ||
-  b.seats - a.seats ||
-  byFirstMember(a, b);
+// ---------------------------------------------------------------------------------------------------------------
+// By affinity
+// ---------------------------------------------------------------------------------------------------------------
 
-const biggerFirst = (a: SeatingGroup, b: SeatingGroup): number => b.seats - a.seats || byFirstMember(a, b);
+/** How close a unit is to a table: how many boxes there are its own, friends, acquaintances (compared in order). */
+type Score = readonly [same: number, friends: number, acquaintances: number];
 
-function seatAtSeparateTables(
-  plan: SeatingPlan,
-  groups: readonly SeatingGroup[],
-  mode: WildcardMode,
-  previous: SeatAssignment
-): void {
-  // The hosts first: their table is fixed, whoever else comes.
-  groups.filter(group => group.hosts).forEach(group => seatHostGroup(plan, group, previous));
-  const others = groups.filter(group => !group.hosts);
-  const leveled = others.filter(group => group.levels.length > 0).sort(leastFlexibleFirst);
-  leveled.forEach((group, index) => seatLeveledGroup(plan, group, leveled.slice(index + 1), previous));
-  const wildcards = others.filter(group => group.levels.length === 0).sort(biggerFirst);
-  wildcards.forEach(group => seatWildcardGroup(plan, group, mode, previous));
+const SCORED: readonly Closeness[] = ['same', 'friends', 'acquaintances'];
+
+/** Lexicographic: the same box beats any number of friends lines, a friends line any number of acquaintances. */
+const compareScores = (a: Score, b: Score): number => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+
+const isPositive = (score: Score): boolean => score.some(count => count > 0);
+
+/** The distinct boxes of the people at a table, leaving `except` out (a unit scoring its own table). */
+function boxesAt(table: SeatedTable, affinity: Affinity, except: ReadonlySet<Id> = new Set()): Set<Id> {
+  return new Set(table.guestIds.flatMap(id => (except.has(id) ? [] : (affinity.boxOf.get(id) ?? []))));
+}
+
+function scoreAt(unit: SeatingUnit, boxes: ReadonlySet<Id>, graph: AffinityGraph): Score {
+  const counts: [number, number, number] = [0, 0, 0];
+  for (const box of boxes) {
+    const index = SCORED.indexOf(graph.closeness(unit.box, box));
+    if (index >= 0) {
+      counts[index as 0 | 1 | 2] += 1;
+    }
+  }
+  return counts;
+}
+
+interface Placement {
+  unit: SeatingUnit;
+  table: SeatedTable;
+  score: Score;
+  /** The unit's previous table (stability wins a tie). */
+  kept: boolean;
+}
+
+/** Higher score first; on a tie the previous table, then the unit's seed order (then the table order: first found). */
+function isBetter(a: Placement, b: Placement | null, rank: ReadonlyMap<SeatingUnit, number>): boolean {
+  if (!b) {
+    return true;
+  }
+  const byScore = compareScores(a.score, b.score);
+  if (byScore !== 0) {
+    return byScore > 0;
+  }
+  if (a.kept !== b.kept) {
+    return a.kept;
+  }
+  return (rank.get(a.unit) ?? 0) < (rank.get(b.unit) ?? 0);
 }
 
 /**
- * The table a family keeps: where a pinned relative sits, else the previous table of its first member when `allowed`
- * still holds; only with room for the whole family.
+ * Units with a box and someone close to them. Units beside a pinned relative sit there first. Then, repeatedly, the
+ * closest unit-table pair that fits is seated; when no waiting unit has a line to any table, the next unit by
+ * `seedOrder` opens one. Last, units move to a table where they have strictly more lines (or as many, back at their
+ * previous table), so someone linked to just one person at a table sits there only when no other table is closer.
  */
-function keptTable(
+function seatByAffinity(
   plan: SeatingPlan,
-  group: SeatingGroup,
-  previous: SeatAssignment,
-  allowed: TablePredicate
-): SeatedTable | undefined {
-  const besideRelatives = group.pinnedTableIds.flatMap(id => plan.tableById(id) ?? []);
-  const previousId = group.members.map(member => previous.get(member.id)).find(id => id !== undefined);
-  const previousTable = previousId === undefined ? undefined : plan.tableById(previousId);
-  const stillValid = previousTable && allowed(previousTable) ? [previousTable] : [];
-  return [...besideRelatives, ...stillValid].find(table => plan.fits(table, group.seats));
-}
-
-/** The first table of the group's levels, lowest level first, with room for the whole group. */
-function firstTableOfLevels(plan: SeatingPlan, group: SeatingGroup): SeatedTable | undefined {
-  for (const level of group.levels) {
-    const table = plan.tables.find(
-      candidate => isGuestTable(candidate) && candidate.level === level && plan.fits(candidate, group.seats)
-    );
-    if (table) {
-      return table;
-    }
-  }
-  return undefined;
-}
-
-/** Where to open a table: the group's first level that families still waiting share, else its lowest level. */
-function levelToOpen(group: SeatingGroup, waiting: readonly SeatingGroup[]): number {
-  return group.levels.find(level => waiting.some(other => other.levels.includes(level))) ?? group.levels[0];
-}
-
-function seatLeveledGroup(
-  plan: SeatingPlan,
-  group: SeatingGroup,
-  waiting: readonly SeatingGroup[],
+  units: readonly SeatingUnit[],
+  affinity: Affinity,
   previous: SeatAssignment
 ): void {
-  const servesGroup: TablePredicate = table =>
-    isGuestTable(table) && table.level !== null && group.levels.includes(table.level);
-  const table =
-    keptTable(plan, group, previous, servesGroup) ??
-    firstTableOfLevels(plan, group) ??
-    plan.openFor(group.members, levelToOpen(group, waiting));
-  if (table) {
-    plan.seat(table, group.members);
+  const order = seedOrder(units);
+  const pending = [...units].sort(order);
+  const rank = new Map(pending.map((unit, index) => [unit, index]));
+  for (const unit of [...pending]) {
+    const table = besidePinnedRelatives(plan, unit);
+    if (table) {
+      plan.seat(table, unit.members);
+      pending.splice(pending.indexOf(unit), 1);
+    }
+  }
+  while (pending.length > 0) {
+    const best = closestPlacement(plan, pending, affinity, previous, rank);
+    const unit = best?.unit ?? pending[0];
+    if (!unit) {
+      return;
+    }
+    pending.splice(pending.indexOf(unit), 1);
+    const table = best?.table ?? seedTable(plan, unit, previous);
+    if (table) {
+      plan.seat(table, unit.members);
+    }
+  }
+  improve(plan, units.filter(unit => unit.pinnedTableIds.length === 0).sort(order), affinity, previous);
+}
+
+function closestPlacement(
+  plan: SeatingPlan,
+  pending: readonly SeatingUnit[],
+  affinity: Affinity,
+  previous: SeatAssignment,
+  rank: ReadonlyMap<SeatingUnit, number>
+): Placement | null {
+  const tables = plan.tables.filter(isGuestTable).map(table => ({ table, boxes: boxesAt(table, affinity) }));
+  let best: Placement | null = null;
+  for (const unit of pending) {
+    const previousTable = previousTableOf(plan, unit, previous);
+    for (const { table, boxes } of tables) {
+      if (!plan.fits(table, unit.seats)) {
+        continue;
+      }
+      const placement = { unit, table, score: scoreAt(unit, boxes, affinity.graph), kept: table === previousTable };
+      if (isPositive(placement.score) && isBetter(placement, best, rank)) {
+        best = placement;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Where a unit with nobody close seated yet starts: its previous table when still empty, an empty stored table, else
+ * a new one; at the venue's table limit it fills leftover seats before staying unseated.
+ */
+function seedTable(plan: SeatingPlan, unit: SeatingUnit, previous: SeatAssignment): SeatedTable | undefined {
+  const isEmptyGuestTable: TablePredicate = table =>
+    isGuestTable(table) && table.guestIds.length === 0 && plan.fits(table, unit.seats);
+  const previousTable = previousTableOf(plan, unit, previous);
+  if (previousTable && isEmptyGuestTable(previousTable)) {
+    return previousTable;
+  }
+  const empty = plan.tables.find(isEmptyGuestTable);
+  if (empty) {
+    return empty;
+  }
+  return (plan.canOpen() ? undefined : tableToComplete(plan, unit)) ?? plan.openFor(unit.members, 'guests');
+}
+
+/** Each unit in turn moves to a table with room where it has strictly more lines, until nothing moves. */
+function improve(
+  plan: SeatingPlan,
+  movable: readonly SeatingUnit[],
+  affinity: Affinity,
+  previous: SeatAssignment
+): void {
+  for (let round = 0; round < MAX_IMPROVEMENT_ROUNDS; round++) {
+    let moved = false;
+    for (const unit of movable) {
+      moved = moveCloser(plan, unit, affinity, previousTableOf(plan, unit, previous)) || moved;
+    }
+    if (!moved) {
+      return;
+    }
   }
 }
 
-// Wildcards (no level) -----------------------------------------------------------------------------------------
+/** Moves the unit to the closest other table with room: strictly closer, or as close and its previous table. */
+function moveCloser(
+  plan: SeatingPlan,
+  unit: SeatingUnit,
+  affinity: Affinity,
+  previousTable: SeatedTable | undefined
+): boolean {
+  const [first] = unit.members;
+  const currentId = first ? plan.tableOf.get(first.id) : undefined;
+  const current = currentId === undefined ? undefined : plan.tableById(currentId);
+  if (!current) {
+    return false;
+  }
+  let bestScore = scoreAt(unit, boxesAt(current, affinity, new Set(ids(unit.members))), affinity.graph);
+  let target: SeatedTable | undefined;
+  for (const table of plan.tables.filter(isGuestTable)) {
+    if (table === current || !plan.fits(table, unit.seats)) {
+      continue;
+    }
+    const score = scoreAt(unit, boxesAt(table, affinity), affinity.graph);
+    const byScore = compareScores(score, bestScore);
+    if (byScore > 0 || (byScore === 0 && table === previousTable && !target)) {
+      bestScore = score;
+      target = table;
+    }
+  }
+  if (!target) {
+    return false;
+  }
+  plan.unseat(current, unit.members);
+  plan.seat(target, unit.members);
+  return true;
+}
 
-/** A guest table someone already sits at (the hosts table is never "completed"). */
+// ---------------------------------------------------------------------------------------------------------------
+// Without a line to anyone (wildcards)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** A guest table someone already sits at (the hosts and staff tables are never "completed"). */
 const isOpenTable: TablePredicate = table => isGuestTable(table) && table.seatsTaken > 0;
-const isNoLevelTable: TablePredicate = table => isGuestTable(table) && table.level === null;
 
-/** "Close" tables: the open table with the fewest free seats that still takes the whole family. */
-function tableToComplete(plan: SeatingPlan, group: SeatingGroup): SeatedTable | undefined {
+/** "Close" tables: the open table with the fewest free seats that still takes the whole unit. */
+function tableToComplete(plan: SeatingPlan, unit: SeatingUnit): SeatedTable | undefined {
   return plan.tables
-    .filter(table => isOpenTable(table) && plan.fits(table, group.seats))
+    .filter(table => isOpenTable(table) && plan.fits(table, unit.seats))
     .sort((a, b) => plan.freeSeats(a) - plan.freeSeats(b))[0];
 }
 
-/** A no-level table with room, else a new one. */
-function noLevelTable(plan: SeatingPlan, group: SeatingGroup): SeatedTable | undefined {
-  return (
-    plan.tables.find(table => isNoLevelTable(table) && plan.fits(table, group.seats)) ??
-    plan.openFor(group.members, null)
-  );
+/** A table of the families without lines with room, an empty stored table, else a new one. */
+function wildcardTable(plan: SeatingPlan, unit: SeatingUnit): SeatedTable | undefined {
+  const table =
+    plan.tables.find(candidate => plan.wildcardTables.has(candidate.tableId) && plan.fits(candidate, unit.seats)) ??
+    plan.tables.find(
+      candidate => isGuestTable(candidate) && candidate.guestIds.length === 0 && plan.fits(candidate, unit.seats)
+    );
+  if (!table) {
+    return plan.openFor(unit.members, 'none');
+  }
+  plan.wildcardTables.add(table.tableId);
+  return table;
 }
 
 interface WildcardStrategy {
-  /** Tables a family may keep from the previous run. */
-  allowed: TablePredicate;
-  find: (plan: SeatingPlan, group: SeatingGroup) => SeatedTable | undefined;
+  /** Tables a unit may keep from the previous run. */
+  allowed: (plan: SeatingPlan) => TablePredicate;
+  find: (plan: SeatingPlan, unit: SeatingUnit) => SeatedTable | undefined;
 }
 
 const WILDCARD_STRATEGIES: Record<WildcardMode, WildcardStrategy> = {
   'fill-then-group': {
-    allowed: table => isOpenTable(table) || isNoLevelTable(table),
-    find: (plan, group) => tableToComplete(plan, group) ?? noLevelTable(plan, group),
+    allowed: plan => table => isOpenTable(table) || plan.wildcardTables.has(table.tableId),
+    find: (plan, unit) => tableToComplete(plan, unit) ?? wildcardTable(plan, unit),
   },
   'group-only': {
-    allowed: isNoLevelTable,
-    find: noLevelTable,
+    allowed: plan => table => plan.wildcardTables.has(table.tableId),
+    find: wildcardTable,
   },
   'fill-only': {
-    allowed: isOpenTable,
-    find: (plan, group) =>
-      tableToComplete(plan, group) ??
-      plan.leaveUnseated(group.members, { code: 'noRoomForWildcard', guestIds: ids(group.members) }),
+    allowed: () => isOpenTable,
+    find: (plan, unit) =>
+      tableToComplete(plan, unit) ??
+      plan.leaveUnseated(unit.members, { code: 'noRoomForWildcard', guestIds: ids(unit.members) }),
   },
 };
 
-function seatWildcardGroup(plan: SeatingPlan, group: SeatingGroup, mode: WildcardMode, previous: SeatAssignment) {
+function seatWildcardUnit(plan: SeatingPlan, unit: SeatingUnit, mode: WildcardMode, previous: SeatAssignment) {
   const strategy = WILDCARD_STRATEGIES[mode];
-  const table = keptTable(plan, group, previous, strategy.allowed) ?? strategy.find(plan, group);
+  const table = keptTable(plan, unit, previous, strategy.allowed(plan)) ?? strategy.find(plan, unit);
   if (table) {
-    plan.seat(table, group.members);
+    plan.seat(table, unit.members);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// What the screen shows per table
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Each table's boxes and, at guest tables, the people whose family has no box or line in common with any other family
+ * there ("sem ligação"). A family alone at its table is never flagged; a pinned guest counts with their family.
+ */
+function markLinks(plan: SeatingPlan, affinity: Affinity): void {
+  for (const table of plan.tables) {
+    table.boxIds = [...new Set(table.guestIds.flatMap(id => affinity.boxOf.get(id) ?? []))];
+    if (!isGuestTable(table)) {
+      continue;
+    }
+    const familyKey = (id: Id): string => String(affinity.familyOf.get(id) ?? id);
+    const boxOfFamily = new Map(table.guestIds.map(id => [familyKey(id), affinity.boxOf.get(id) ?? null]));
+    const isLinked = (family: string): boolean =>
+      [...boxOfFamily].some(
+        ([other, box]) => other !== family && affinity.graph.closeness(boxOfFamily.get(family) ?? null, box) !== 'none'
+      );
+    table.unlinkedIds = boxOfFamily.size < 2 ? [] : table.guestIds.filter(id => !isLinked(familyKey(id)));
   }
 }
 
@@ -504,6 +756,7 @@ export type TableFields = Omit<PartyTable, keyof BaseDoc>;
 export const TABLE_FIELD_READERS: FieldReaders<TableFields> = {
   name: requiredText(MAX_TABLE_NAME),
   capacity: integerIn(1, MAX_TABLE_CAPACITY),
+  // Still read (older files, stored tables), no longer used: the seating goes by family boxes and lines.
   affinityLevel: optional(integerIn(1, MAX_AFFINITY_LEVEL)),
   forHosts: optional(flag),
   forStaff: optional(flag),

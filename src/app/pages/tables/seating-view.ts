@@ -1,7 +1,8 @@
-import { attendingGuests, effectiveRsvp, families, guestsById, isStaff, takesSeat } from '@shared/guests';
+import { boxOfGuests, familyUnits, groupsById } from '@shared/groups';
+import { attendingGuests, effectiveRsvp, guestsById, isStaff, takesSeat } from '@shared/guests';
 import { autoSeat } from '@shared/seating';
 
-import type { EventDoc, Guest, Id, PartyTable } from '@shared/models';
+import type { AffinityGroup, EventDoc, Guest, Id, PartyTable } from '@shared/models';
 import type { SeatedTable, SeatingResult, SeatingWarning } from '@shared/seating';
 
 const PERCENT = 100;
@@ -20,6 +21,8 @@ export interface SeatChip {
   locked: boolean;
   /** The table the seating gives this person now; null = none. */
   tableId: Id | null;
+  /** At a guest table: their family has no box or line in common with anyone else there. */
+  unlinked: boolean;
 }
 
 export interface TableView {
@@ -30,7 +33,8 @@ export interface TableView {
   position: number;
   /** The stored name; null for a table the algorithm opened. */
   name: string | null;
-  level: number | null;
+  /** Names of the family boxes seated here, in seat order. */
+  families: string[];
   /** The hosts table ("Mesa dos donos"). */
   forHosts: boolean;
   /** The staff table ("Mesa da equipe"). */
@@ -50,18 +54,18 @@ export type SeatingBlock =
   | { kind: 'hosts'; tables: TableView[] }
   /** The vendor crew's table(s), last (layout `separate`). */
   | { kind: 'staff'; tables: TableView[] }
-  /** One affinity level: its tables and how many attending people have that level. */
-  | { kind: 'level'; level: number; tables: TableView[]; people: number }
-  /** Tables for people without a level. */
-  | { kind: 'noLevel'; tables: TableView[] };
+  /** Tables with someone in a family box, and the empty stored ones. */
+  | { kind: 'guests'; tables: TableView[] }
+  /** Tables where nobody seated is in a family box. */
+  | { kind: 'noFamily'; tables: TableView[] };
 
 export interface SeatingView {
   blocks: SeatingBlock[];
   /** Every table in seating order (the pin picker's options). */
   tables: TableView[];
   unseated: SeatChip[];
-  /** Attending families where nobody has a level, listed apart (they may still fill a level's table). */
-  noLevel: SeatChip[];
+  /** Attending families in no box, listed apart (they fill the seats left over); the crew without one is not. */
+  noFamily: SeatChip[];
   seated: number;
   /** Attending people who sit at tables (staff never do), seated or not. */
   people: number;
@@ -80,17 +84,24 @@ function toneOf(table: SeatedTable, chips: readonly SeatChip[]): SeatTone {
 }
 
 /**
- * What the Mesas screen shows, straight from `autoSeat` (derived, never stored): tables grouped by affinity level
- * with their people, the unseated, the no-level people and the warnings. Only grouping and naming happen here.
+ * What the Mesas screen shows, straight from `autoSeat` (derived, never stored): the tables with their families and
+ * people, the unseated, the people in no family box and the warnings. Only grouping and naming happen here.
  */
-export function seatingView(guests: readonly Guest[], tables: readonly PartyTable[], event: EventDoc): SeatingView {
+export function seatingView(
+  guests: readonly Guest[],
+  groups: readonly AffinityGroup[],
+  tables: readonly PartyTable[],
+  event: EventDoc
+): SeatingView {
   const attending = attendingGuests(guests, event.headcountBasis).filter(guest => !isStaff(guest));
   if (event.tableLayout === 'rows') {
     // The crew needs seats along the rows too.
     return freeSeatingView(attendingGuests(guests, event.headcountBasis));
   }
-  const seating = autoSeat(guests, tables, event);
+  const seating = autoSeat(guests, groups, tables, event);
   const byId = guestsById(guests);
+  const boxes = groupsById(groups);
+  const unlinked = new Set(seating.tables.flatMap(table => table.unlinkedIds));
 
   const chipOf = (id: Id): SeatChip[] => {
     const guest = byId.get(id);
@@ -105,6 +116,7 @@ export function seatingView(guests: readonly Guest[], tables: readonly PartyTabl
         infant: guest.ageGroup === 'infant',
         locked: guest.tableLocked === true && seating.tableOf.get(id) === guest.tableId,
         tableId: seating.tableOf.get(id) ?? null,
+        unlinked: unlinked.has(id),
       },
     ];
   };
@@ -116,7 +128,7 @@ export function seatingView(guests: readonly Guest[], tables: readonly PartyTabl
       stored: !table.opened,
       position: index + 1,
       name: table.opened ? null : (tables.find(stored => stored.id === table.tableId)?.name ?? null),
-      level: table.level,
+      families: table.boxIds.flatMap(boxId => boxes.get(boxId)?.name ?? []),
       forHosts: table.forHosts,
       forStaff: table.forStaff,
       capacity: table.capacity,
@@ -129,10 +141,10 @@ export function seatingView(guests: readonly Guest[], tables: readonly PartyTabl
   });
 
   return {
-    blocks: separateBlocks(views, attending),
+    blocks: separateBlocks(views),
     tables: views,
     unseated: seating.unseated.flatMap(chipOf),
-    noLevel: noLevelFamilies(attending).flatMap(guest => chipOf(guest.id)),
+    noFamily: familiesWithoutBox(attending, groups).flatMap(guest => chipOf(guest.id)),
     seated: seating.tableOf.size,
     people: seatedPeople(seating),
     usedTables: seating.tables.filter(table => table.guestIds.length > 0).length,
@@ -141,15 +153,13 @@ export function seatingView(guests: readonly Guest[], tables: readonly PartyTabl
   };
 }
 
-/**
- * A child without levels sits with leveled parents, so only whole families without any level are listed. The hosts'
- * family is not: it has its own table.
- */
-const noLevelFamilies = (attending: readonly Guest[]): Guest[] =>
-  families(attending)
-    .map(family => [...family.adults, ...family.children])
-    .filter(members => members.every(member => member.affinityLevels.length === 0 && member.host !== true))
+/** Families in no box (a box shared by the whole unit). The hosts' family is not listed: it has its own table. */
+function familiesWithoutBox(attending: readonly Guest[], groups: readonly AffinityGroup[]): Guest[] {
+  const boxOf = boxOfGuests(attending, groupsById(groups));
+  return familyUnits(attending)
+    .filter(members => members.every(member => !boxOf.has(member.id) && member.host !== true))
     .flat();
+}
 
 const seatedPeople = (seating: SeatingResult): number => seating.tableOf.size + seating.unseated.length;
 
@@ -159,7 +169,7 @@ function freeSeatingView(attending: readonly Guest[]): SeatingView {
     blocks: [],
     tables: [],
     unseated: [],
-    noLevel: [],
+    noFamily: [],
     seated: 0,
     people: attending.length,
     usedTables: 0,
@@ -168,31 +178,16 @@ function freeSeatingView(attending: readonly Guest[]): SeatingView {
   };
 }
 
-/**
- * The hosts table, one block per level in use by people or tables (lowest first), the no-level tables, the staff
- * table.
- */
-function separateBlocks(allViews: readonly TableView[], attending: readonly Guest[]): SeatingBlock[] {
-  const hostsTables = allViews.filter(view => view.forHosts);
-  const staffTables = allViews.filter(view => view.forStaff);
-  const views = allViews.filter(view => !view.forHosts && !view.forStaff);
-  const levels = [
-    ...attending.flatMap(guest => guest.affinityLevels),
-    ...views.flatMap(view => (view.level === null ? [] : [view.level])),
+/** The hosts table, the tables of the families, the tables of people in no family, the staff table. */
+function separateBlocks(views: readonly TableView[]): SeatingBlock[] {
+  const guestTables = views.filter(view => !view.forHosts && !view.forStaff);
+  const noFamily = (view: TableView): boolean => view.chips.length > 0 && view.families.length === 0;
+  const blocks: SeatingBlock[] = [
+    { kind: 'hosts', tables: views.filter(view => view.forHosts) },
+    // Always shown: it holds the "create a table" action.
+    { kind: 'guests', tables: guestTables.filter(view => !noFamily(view)) },
+    { kind: 'noFamily', tables: guestTables.filter(noFamily) },
+    { kind: 'staff', tables: views.filter(view => view.forStaff) },
   ];
-  const blocks: SeatingBlock[] = [...new Set(levels)]
-    .sort((a, b) => a - b)
-    .map(level => ({
-      kind: 'level',
-      level,
-      tables: views.filter(view => view.level === level),
-      people: attending.filter(guest => guest.affinityLevels.includes(level)).length,
-    }));
-  const noLevelTables = views.filter(view => view.level === null);
-  return [
-    ...(hostsTables.length > 0 ? [{ kind: 'hosts' as const, tables: hostsTables }] : []),
-    ...blocks,
-    ...(noLevelTables.length > 0 ? [{ kind: 'noLevel' as const, tables: noLevelTables }] : []),
-    ...(staffTables.length > 0 ? [{ kind: 'staff' as const, tables: staffTables }] : []),
-  ];
+  return blocks.filter(block => block.kind === 'guests' || block.tables.length > 0);
 }

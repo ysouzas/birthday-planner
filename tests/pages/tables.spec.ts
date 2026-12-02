@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
 import { EventState } from '@core/event-state';
+import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { Identity } from '@core/identity';
 import { TablesState } from '@core/tables-state';
@@ -13,7 +14,7 @@ import { smallParty } from '../helpers/seating';
 import { guest } from '../helpers/sync';
 
 import type { ComponentFixture } from '@angular/core/testing';
-import type { EventDoc, Guest, PartyTable } from '@shared/models';
+import type { AffinityGroup, EventDoc, Guest, PartyTable } from '@shared/models';
 
 function setup(party = smallParty(), event: EventDoc | null = party.event) {
   const guests = signal<readonly Guest[]>(party.guests);
@@ -23,11 +24,13 @@ function setup(party = smallParty(), event: EventDoc | null = party.event) {
     patch: vi.fn(async () => undefined),
   };
   const tablesState = { tables: signal<readonly PartyTable[]>(party.tables), put: vi.fn(async () => 'new-table') };
+  const groupsState = { groups: signal<readonly AffinityGroup[]>(party.groups) };
   const eventState = { event: signal(event), patch: vi.fn(async () => undefined) };
   const identity = { isAdmin: signal(true) };
   TestBed.configureTestingModule({
     providers: [
       { provide: GuestsState, useValue: guestsState },
+      { provide: GroupsState, useValue: groupsState },
       { provide: TablesState, useValue: tablesState },
       { provide: EventState, useValue: eventState },
       { provide: Identity, useValue: identity },
@@ -75,8 +78,8 @@ describe('Tables', () => {
     expect(summary).toContain('8 com mesa · 0 sem mesa');
     expect(summary).toContain('Estimativa: 3 mesas de 4 para 8 pessoas');
     const titles = [...el.querySelectorAll('section h2')].map(h => h.textContent?.trim());
-    // Levels are numbers only: the event's labels are not shown.
-    expect(titles).toEqual(['Nível 1', 'Nível 2', 'Equipe', 'Sem nível · 1']);
+    expect(titles).toEqual(['Famílias', 'Equipe', 'Sem família · 1']);
+    expect(q(el, '[data-testid="table-t1"] [data-testid="table-families"]').textContent).toContain('Família A');
   });
 
   it('shows English on any other device', () => {
@@ -88,7 +91,10 @@ describe('Tables', () => {
     expect(q(el, '[data-testid="table-t1"] [data-testid="table-pill"]').textContent).toContain(
       '4 of 4, some to confirm'
     );
-    expect(q(el, '[data-testid="table-auto-2-1"] h3').textContent).toContain('Table 2');
+    expect(q(el, '[data-testid="table-auto-guests-1"] h3').textContent).toContain('Table 2');
+    expect(q(el, '[data-testid="table-auto-guests-1"] [data-testid="table-unlinked"]').textContent).toContain(
+      'Guest G and Guest H: no family or line in common with anyone else at this table.'
+    );
   });
 
   it('seats the family together with the baby marked, and the crew at the staff table', () => {
@@ -111,7 +117,7 @@ describe('Tables', () => {
   it('shows a table over capacity in bad', () => {
     const party = smallParty();
     party.guests = ['x1', 'x2', 'x3', 'x4', 'x5'].map((id, index) =>
-      guest(id, { order: index + 1, rsvp: 'confirmed', affinityLevels: [1], tableId: 't1', tableLocked: true })
+      guest(id, { order: index + 1, rsvp: 'confirmed', tableId: 't1', tableLocked: true })
     );
     setup(party);
     const { el } = render('pt-BR');
@@ -205,7 +211,7 @@ describe('Tables', () => {
   it('pins a guest to a stored table', async () => {
     const { guestsState, tablesState } = setup();
     const { fixture, el } = render('pt-BR');
-    await click(fixture, q(el, '[data-testid="table-auto-2-1"] [data-testid="chip-f1"]'));
+    await click(fixture, q(el, '[data-testid="table-auto-guests-1"] [data-testid="chip-f1"]'));
     const picker = q(el, '[data-testid="pin-picker"]');
     expect(q(picker, 'label').textContent).toContain('Mesa de Guest G');
     choose(q<HTMLSelectElement>(picker, '[data-testid="pin-select"]'), 't1');
@@ -219,10 +225,10 @@ describe('Tables', () => {
     const { guestsState, tablesState } = setup();
     const { fixture, el } = render('pt-BR');
     await click(fixture, q(el, '[data-testid="table-t1"] [data-testid="chip-p1"]'));
-    choose(q<HTMLSelectElement>(el, '[data-testid="pin-select"]'), 'auto-2-1');
+    choose(q<HTMLSelectElement>(el, '[data-testid="pin-select"]'), 'auto-guests-1');
     await click(fixture, q(el, '[data-testid="pin-apply"]'));
     await vi.waitFor(() => expect(guestsState.patch).toHaveBeenCalled());
-    expect(tablesState.put).toHaveBeenCalledWith({ name: 'Mesa 2', capacity: 4, order: 2, affinityLevel: 2 });
+    expect(tablesState.put).toHaveBeenCalledWith({ name: 'Mesa 2', capacity: 4, order: 2 });
     expect(guestsState.patch).toHaveBeenCalledWith('p1', { tableId: 'new-table', tableLocked: true });
   });
 
@@ -236,7 +242,7 @@ describe('Tables', () => {
     const hosts = q(el, '[data-testid="block-0"]');
     expect(hosts.textContent).toContain('Mesa dos donos');
     expect(hosts.textContent).toContain('Guest A');
-    expect(el.querySelector('[data-testid="tables-no-level"]')?.textContent ?? '').not.toContain('Guest A');
+    expect(el.querySelector('[data-testid="tables-no-family"]')?.textContent ?? '').not.toContain('Guest A');
 
     await click(fixture, q(el, '[data-testid="chip-f1"]'));
     choose(q<HTMLSelectElement>(el, '[data-testid="pin-select"]'), 'auto-hosts-1');
@@ -257,16 +263,23 @@ describe('Tables', () => {
     expect(guestsState.patch).toHaveBeenCalledWith('f1', { tableId: null, tableLocked: null });
   });
 
-  it('offers to create a table for a level without one', async () => {
-    // One table at most: the level 2 guest waits with no table of the level.
-    const party = smallParty();
-    const { tablesState } = setup(party, { ...party.event, maxTables: 1 });
+  it('creates an empty table with the default seats, with no level', async () => {
+    const { tablesState } = setup();
     const { fixture, el } = render('pt-BR');
-    const empty = q(el, '[data-testid="level-empty"]');
-    expect(empty.textContent).toContain('Nenhuma mesa');
-    expect(empty.textContent).toContain('1 pessoa deste nível.');
-    await click(fixture, q(empty, '[data-testid="create-table"]'));
-    expect(tablesState.put).toHaveBeenCalledWith({ name: 'Mesa 2', capacity: 4, order: 2, affinityLevel: 2 });
+    expect(el.querySelector('[data-testid="guests-empty"]')).toBeNull();
+    await click(fixture, q(el, '[data-testid="create-table"]'));
+    expect(tablesState.put).toHaveBeenCalledWith({ name: 'Mesa 2', capacity: 4, order: 2 });
+  });
+
+  it('marks in Portuguese who has no line to anyone at their table', () => {
+    setup();
+    const { el } = render('pt-BR');
+    const table = q(el, '[data-testid="table-auto-guests-1"]');
+    expect(q(table, '[data-testid="chip-n1"]').textContent).toContain('· sem ligação');
+    expect(q(table, '[data-testid="table-unlinked"]').textContent).toContain(
+      'Guest G e Guest H: sem família ou ligação com mais ninguém nesta mesa.'
+    );
+    expect(q(el, '[data-testid="tables-no-family"]').textContent).toContain('Guest H');
   });
 
   it('lists the unseated with the translated warning', () => {

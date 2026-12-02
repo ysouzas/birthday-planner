@@ -1,14 +1,14 @@
 import { seatingView } from '@pages/tables/seating-view';
 import { autoSeat } from '@shared/seating';
 
-import { partyTable, smallParty } from '../helpers/seating';
+import { smallParty } from '../helpers/seating';
 import { guest } from '../helpers/sync';
 
 describe('seatingView', () => {
   it('shows exactly the tables and people autoSeat gives', () => {
-    const { guests, tables, event } = smallParty();
-    const seating = autoSeat(guests, tables, event);
-    const view = seatingView(guests, tables, event);
+    const { guests, groups, tables, event } = smallParty();
+    const seating = autoSeat(guests, groups, tables, event);
+    const view = seatingView(guests, groups, tables, event);
 
     expect(view.tables.map(table => [table.id, table.chips.map(chip => chip.id)])).toEqual(
       seating.tables.map(table => [table.tableId, table.guestIds])
@@ -18,11 +18,11 @@ describe('seatingView', () => {
   });
 
   it('seats the couple with their children, the crew at its own table, and marks pending and babies', () => {
-    const { guests, tables, event } = smallParty();
-    const view = seatingView(guests, tables, event);
+    const { guests, groups, tables, event } = smallParty();
+    const view = seatingView(guests, groups, tables, event);
     const [first] = view.tables;
 
-    expect(first).toMatchObject({ id: 't1', stored: true, name: 'Table 1', level: 1, capacity: 4, seatsTaken: 4 });
+    expect(first).toMatchObject({ id: 't1', stored: true, name: 'Table 1', capacity: 4, seatsTaken: 4 });
     expect(first.chips.map(chip => chip.name)).toEqual(['Guest A', 'Guest B', 'Child C', 'Baby D', 'Guest F']);
     expect(first.chips.find(chip => chip.id === 'i1')).toMatchObject({ infant: true, pending: false });
     expect(first.chips.find(chip => chip.id === 'p1')).toMatchObject({ pending: true });
@@ -32,57 +32,71 @@ describe('seatingView', () => {
     expect(view.people).toBe(8);
   });
 
-  it('a table of a level nobody has still gets its block', () => {
-    const { guests, tables, event } = smallParty();
-    const view = seatingView(guests, [...tables, partyTable('t5', { affinityLevel: 5, order: 5 })], event);
-    expect(view.blocks.flatMap(block => (block.kind === 'level' ? [block.level] : []))).toEqual([1, 2, 5]);
+  it('names the families at each table and flags who has no line to anyone else there', () => {
+    const { guests, groups, tables, event } = smallParty();
+    const view = seatingView(guests, groups, tables, event);
+    expect(view.tables.map(table => [table.id, table.families])).toEqual([
+      ['t1', ['Família A']],
+      ['auto-guests-1', ['Família B']],
+      ['auto-staff-2', []],
+    ]);
+    const unlinked = view.tables.flatMap(table => table.chips.filter(chip => chip.unlinked).map(chip => chip.id));
+    expect(unlinked).toEqual(['f1', 'n1']);
+    expect(view.noFamily.map(chip => chip.id)).toEqual(['n1']);
   });
 
-  it('groups by the levels in use (numbers only), with people per level and the no-level list', () => {
-    const { guests, tables, event } = smallParty();
-    const view = seatingView(guests, tables, event);
-
-    // Level 3 has a label on the event but nobody and no table: no block. The crew's table comes last.
-    expect(view.blocks.map(block => (block.kind === 'level' ? [block.level, block.people] : block.kind))).toEqual([
-      [1, 3],
-      [2, 1],
-      'staff',
+  it('groups the tables: the families, then the staff; tables where nobody is in a family apart', () => {
+    const { guests, groups, tables, event } = smallParty();
+    const blocks = (view: ReturnType<typeof seatingView>) =>
+      view.blocks.map(block => [block.kind, block.tables.map(table => table.id)]);
+    expect(blocks(seatingView(guests, groups, tables, event))).toEqual([
+      ['guests', ['t1', 'auto-guests-1']],
+      ['staff', ['auto-staff-2']],
     ]);
-    const level2 = view.blocks[1];
-    expect(level2.tables.map(table => table.stored)).toEqual([false]);
-    expect(level2.tables[0].chips.map(chip => chip.id)).toEqual(['f1', 'n1']);
-    expect(view.noLevel.map(chip => chip.id)).toEqual(['n1']);
+    expect(blocks(seatingView(guests, [], tables, event))).toEqual([
+      ['guests', []],
+      ['noFamily', ['t1', 'auto-none-1']],
+      ['staff', ['auto-staff-2']],
+    ]);
+  });
+
+  it('the hosts’ family has its own block first and is never listed as in no family', () => {
+    const party = smallParty();
+    const guests = party.guests.map(g => (g.id === 'n1' ? { ...g, host: true } : g));
+    const view = seatingView(guests, party.groups, party.tables, party.event);
+    expect(view.blocks[0]).toMatchObject({ kind: 'hosts' });
+    expect(view.noFamily).toEqual([]);
   });
 
   it('is bad over capacity, and ok when everyone fits and confirmed', () => {
     const { tables, event } = smallParty();
     const pinned = ['x1', 'x2', 'x3', 'x4', 'x5'].map((id, index) =>
-      guest(id, { order: index + 1, rsvp: 'confirmed', affinityLevels: [1], tableId: 't1', tableLocked: true })
+      guest(id, { order: index + 1, rsvp: 'confirmed', tableId: 't1', tableLocked: true })
     );
-    const [over] = seatingView(pinned, tables, event).tables;
+    const [over] = seatingView(pinned, [], tables, event).tables;
     expect(over).toMatchObject({ tone: 'bad', over: 1, fill: 100 });
     expect(over.chips.every(chip => chip.locked)).toBe(true);
 
-    const [fits] = seatingView(pinned.slice(0, 2), tables, event).tables;
+    const [fits] = seatingView(pinned.slice(0, 2), [], tables, event).tables;
     expect(fits).toMatchObject({ tone: 'ok', over: 0, fill: 50 });
   });
 
   it('free seating: no tables or seats, only the people who come and the chairs they need', () => {
-    const { guests, tables, event } = smallParty();
-    const view = seatingView(guests, tables, { ...event, tableLayout: 'rows' });
-    expect(view).toMatchObject({ blocks: [], tables: [], unseated: [], noLevel: [], seated: 0, warnings: [] });
+    const { guests, groups, tables, event } = smallParty();
+    const view = seatingView(guests, groups, tables, { ...event, tableLayout: 'rows' });
+    expect(view).toMatchObject({ blocks: [], tables: [], unseated: [], noFamily: [], seated: 0, warnings: [] });
     expect(view).toMatchObject({ people: 8, seats: 7, usedTables: 0 });
   });
 
   it('free seating: a baby needs a chair only with needsSeat', () => {
-    const { guests, tables, event } = smallParty();
+    const { guests, groups, tables, event } = smallParty();
     const withChair = guests.map(member => (member.id === 'i1' ? { ...member, needsSeat: true } : member));
-    expect(seatingView(withChair, tables, { ...event, tableLayout: 'rows' }).seats).toBe(8);
+    expect(seatingView(withChair, groups, tables, { ...event, tableLayout: 'rows' }).seats).toBe(8);
   });
 
   it('assigned seats: the chairs taken at the tables', () => {
-    const { guests, tables, event } = smallParty();
-    const view = seatingView(guests, tables, event);
+    const { guests, groups, tables, event } = smallParty();
+    const view = seatingView(guests, groups, tables, event);
     expect(view.seats).toBe(view.tables.reduce((sum, table) => sum + table.seatsTaken, 0));
   });
 });
