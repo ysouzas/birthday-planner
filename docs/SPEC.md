@@ -344,8 +344,14 @@ at }` vai para a fila **antes** da chamada à API; a tela já mostra o resultado
     lados ou de nenhum.
 - **Indicador** no topo: Sincronizado / Salvando / Offline · N alterações / N conflitos / última sincronização.
 - Um 401 para o envio sem apagar a fila; como o token cai, o aparelho sai da conta, e sair da conta apaga a cópia,
-  a fila e os conflitos daquela pessoa (aparelho compartilhado). "Atualizar dados" limpa a
-  cópia local, nunca a fila.
+  a fila e os conflitos daquela pessoa (aparelho compartilhado).
+- **Atualizar dados** (Mais › Este aparelho, qualquer aparelho aprovado; `core/data-refresh.ts` sobre
+  `Sync.reload`): apaga a cópia local do evento e baixa tudo de novo (`GET /api/sync` sem cursor, `full: true`). Pede
+  confirmação. Mantém o token e a identidade (sem nova aprovação), a fila e os conflitos. Antes envia a fila; se ainda
+  sobrar alteração aguardando (offline ou falha), **não apaga nada** e diz quantas faltam. Offline o botão fica
+  desabilitado com o motivo; nunca apaga offline. A cópia antiga só sai na mesma transação em que a nova entra, então
+  uma falha no download deixa a cópia como estava. Mostra o andamento (enviando / baixando) e o resultado; as telas
+  leem o `Store` e já mostram os dados novos.
 - iPhone: o PWA instalado tem armazenamento separado do Safari. A tela de acesso orienta a instalar primeiro
   (Compartilhar → Adicionar à Tela de Início) e só então pedir acesso.
 
@@ -438,8 +444,8 @@ depois de anonimizados.
    Exportar, Importar, CSV.
 9. **Importar:** escolher arquivo, resumo do que entra (novos / atualizados por tipo), avisos "a conferir", modo
    Juntar / Substituir, confirmar.
-10. **Configurações:** dados do evento (nome, data, teto, base da contagem, mesas), "Atualizar
-    dados" (limpa a cópia local, nunca a fila). Sem tema nem idioma (seguem o aparelho).
+10. **Configurações:** dados do evento (nome, data, teto, base da contagem, mesas). Sem tema nem idioma (seguem o
+    aparelho). "Atualizar dados" fica em Mais › Este aparelho, para todo aparelho aprovado (seção 8).
 
 ---
 
