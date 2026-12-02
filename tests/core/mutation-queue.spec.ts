@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { emptySnapshot, LocalDb } from '@core/local-db';
 import { MutationQueue } from '@core/mutation-queue';
+import { EVENT_DOC_ID } from '@shared/sync';
 
 import { guest, T0, T1, T2, useFakeIndexedDb } from '../helpers/sync';
 
@@ -150,6 +151,30 @@ describe('MutationQueue', () => {
     expect(settled.settled).toBe(0);
     expect(queue.refused()).toEqual([]);
     expect((await queue.take(1)).map(e => e.op.opId)).toEqual([sent.op.opId]);
+  });
+
+  it('drops an event change refused as admin only, for good, and keeps the rest of the queue', async () => {
+    const { db, queue } = await setup();
+    await queue.enqueue({
+      target: 'event',
+      docId: EVENT_DOC_ID,
+      action: 'patch',
+      fields: { tableLayout: 'rows' },
+      baseUpdatedAt: T0,
+    });
+    await queue.enqueue(patch('a', { rsvp: 'confirmed' }));
+    const [sent] = await queue.take(1);
+
+    const settled = await queue.settle([
+      { opId: sent.op.opId, status: 'refused', error: { code: 'event-admin-only' } },
+    ]);
+
+    expect(settled.settled).toBe(1);
+    expect(queue.refused()).toEqual([
+      { opId: sent.op.opId, target: 'event', docId: EVENT_DOC_ID, issue: { code: 'event-admin-only' } },
+    ]);
+    expect((await queue.take(5)).map(e => e.op.docId)).toEqual(['a']);
+    expect((await db.open('device-1')).queue.map(e => e.op.target)).toEqual(['guest']);
   });
 
   it('rebases later ops on the same doc onto the version the server just stored', async () => {

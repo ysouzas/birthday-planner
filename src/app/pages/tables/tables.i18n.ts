@@ -42,6 +42,10 @@ export const TABLES_TEXT = {
   capacityLabel: { pt: 'Lugares por mesa (padrão)', en: 'Seats per table (default)' },
   capacityLabel_rows: { pt: 'Lugares por fila', en: 'Seats per row' },
   capacityInvalid: { pt: 'Use um número de 1 a {max}.', en: 'Use a number from 1 to {max}.' },
+  settingsAdminOnly: {
+    pt: 'Só um administrador muda o layout e os lugares.',
+    en: 'Only an administrator changes the layout and the seats.',
+  },
 
   level: { pt: 'Nível {n}', en: 'Level {n}' },
   noLevelTables: { pt: 'Sem nível', en: 'No level' },
