@@ -319,12 +319,12 @@ Detalhes do lado do app: skill `festa-sync`; do lado da API: skill `festa-api`.
   Abre sempre a partir da cópia e atualiza em segundo plano; sem spinner quando já há cópia.
 - **Leitura incremental:** `GET /api/sync?since=<cursor>` devolve todos os docs do evento com `updatedAt` maior que o
   cursor (por tabela, dentro da partição, com os docs excluídos — `deletedAt`) e o novo cursor (maior `updatedAt`
-  devolvido, relógio do servidor). Chamado na abertura, ao voltar para o app, ao voltar a internet e a cada 60 s com
+  devolvido, relógio do servidor). Chamado na abertura, ao voltar para o app, ao voltar a internet e a cada 30 s com
   o app visível.
 - **Fila de mutações** (`core/mutation-queue.ts`): cada operação `{ opId (UUID), kind, docId, patch, baseUpdatedAt,
 at }` vai para a fila **antes** da chamada à API; a tela já mostra o resultado (otimista). Replay em ordem, numa
-  fila única, via `POST /api/mutations/bulk` (até 200 ops), na abertura, no `online`, no foco, depois de cada
-  alteração (500 ms) e com backoff (30 s até 5 min). Upsert por id: reenviar nunca duplica; um `opId` já aplicado é
+  fila única, via `POST /api/mutations` (até 200 ops), na abertura, no `online`, no foco, depois de cada
+  alteração (500 ms) e com backoff (2 s dobrando até 60 s). Upsert por id: reenviar nunca duplica; um `opId` já aplicado é
   ignorado.
 - **Concorrência (servidor):** toda escrita é read-modify-write com ETag (`If-Match`) e até 3 tentativas. O cliente
   manda só os **campos alterados** (`patch`) e o `baseUpdatedAt` que tinha.
@@ -334,7 +334,8 @@ at }` vai para a fila **antes** da chamada à API; a tela já mostra o resultado
   - Escritas de vários docs (casal, escolher orçamento, import) usam um ETag por doc; um casal é gravado dos dois
     lados ou de nenhum.
 - **Indicador** no topo: Sincronizado / Salvando / Offline · N alterações / N conflitos / última sincronização.
-- Um 401 **nunca** apaga a fila: volta para a tela de acesso e reenvia depois da aprovação. "Atualizar dados" limpa a
+- Um 401 para o envio sem apagar a fila; como o token cai, o aparelho sai da conta, e sair da conta apaga a cópia,
+  a fila e os conflitos daquela pessoa (aparelho compartilhado). "Atualizar dados" limpa a
   cópia local, nunca a fila.
 - iPhone: o PWA instalado tem armazenamento separado do Safari. A tela de acesso orienta a instalar primeiro
   (Compartilhar → Adicionar à Tela de Início) e só então pedir acesso.
@@ -367,7 +368,7 @@ Mesma origem do app (API gerenciada do Static Web App), sem CORS. Token no heade
 | `POST budgets/{id}/choose`                                     | todos                               | Escolhe (rebaixa a anterior da categoria)                                      |
 | `PUT/PATCH/DELETE tasks/{id}`                                  | todos                               | Tarefas                                                                        |
 | `PUT/PATCH/DELETE tables/{id}`                                 | todos                               | Mesas                                                                          |
-| `POST mutations/bulk`                                          | todos                               | Replay da fila, em ordem; resultado por op: `applied`, `conflict` ou `refused` |
+| `POST mutations`                                               | todos                               | Replay da fila, em ordem; resultado por op: `applied`, `conflict` ou `refused` |
 | `GET trash` / `DELETE trash`                                   | admin                               | Lista / esvazia a lixeira                                                      |
 | `POST trash/{id}/restore`                                      | todos                               | Restaura (desfazer)                                                            |
 | `GET export`                                                   | admin                               | JSON completo (formato da seção 12)                                            |

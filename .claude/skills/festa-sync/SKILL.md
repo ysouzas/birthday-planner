@@ -16,12 +16,14 @@ queue ordering, 401 never drops work, `{ instant }` reads).
 3. Every created doc gets a **client UUID** (`crypto.randomUUID()`); every op an `opId`. Resending is always safe.
 4. Ops send **only the changed fields** (`patch`) plus the `baseUpdatedAt` the device had. Never a full doc.
 5. Replay is **in order**, one queue for everything (a confirm after an edit must stay after it).
-6. A 401 **never** drops the queue: show the access screen, keep everything, replay after approval.
+6. A 401 stops sending and never drops the queue by itself. The interceptor then drops the token, which is a
+   sign-out: the copy, queue and conflicts of that identity are cleared (a shared device never shows them to the
+   next person), and a different identity's copy is wiped on open before anything is read.
 7. "Atualizar dados" (Settings) clears the cached copy, **never** the queue.
 8. Business numbers (counts, totals, seating) are recomputed from the copy with `api/src/shared/*`; never stored.
 
 ## Storage (`core/local-db.ts`, IndexedDB via `idb`)
-Stores: `docs` (key `<kind>:<id>`, value the doc incl. tombstones), `meta` (`cursor`, `syncedAt`, `event`),
+Stores: `docs` (key `<kind>:<id>`, value the doc incl. tombstones), `meta` (`cursor`, `syncedAt`, `event`, `owner`),
 `queue` (ops, ordered by an autoincrement key), `conflicts`. One DB name per app (`festa`). Wrap every call in
 try/catch: private mode or a full disk must degrade to "online only", never a blank screen.
 
@@ -43,25 +45,28 @@ Creating = `mutate` with every field and `baseUpdatedAt: null` (PUT). Delete = o
 the shell shows "Excluído · Desfazer" for 10 s (`core/undo.ts`, calls `trash/{undoId}/restore`).
 
 ## Sync (`core/sync.ts`)
-- Pull: `GET /api/sync?since=<cursor>` on open, on `online`, on `visibilitychange` → visible, and every 60 s while
-  visible. Merge docs by `updatedAt` (newer wins), keep tombstones, store the new cursor.
-- Push: replay the queue with `POST /api/mutations/bulk` (≤ 200 ops). Triggers: open, `online`, focus, after each
-  mutate (debounced 500 ms), and backoff 30 s doubling to 5 min while anything waits. One replay at a time
-  (`exhaustMap`-like guard). Timeout 30 s per call.
+- Contract: `api/src/shared/sync.ts`. One cycle = push the queue, then pull. One cycle at a time.
+- Pull: `GET /api/sync?since=<cursor>` (no `since` = full copy; `full: true` replaces the copy, queued ops stay on
+  top). Merge docs by `updatedAt` (newer wins), keep tombstones, store the new cursor.
+- Push: `POST /api/mutations` in chunks of `MAX_MUTATION_OPS` (200), in order.
+- Triggers: start after sign-in, `online`, visible again, focus, 500 ms after a change, and every 30 s only while
+  visible (no timer while hidden). Failure (status 0, timeout, 404 "not deployed yet", 429, 5xx): keep everything,
+  retry after 2 s doubling to 60 s (minus up to 20 % jitter). Timeout 30 s per call.
 - Results: `applied` → remove op, store the server doc; `conflict` → move to `conflicts` with mine/theirs per field;
-  `refused` (4xx) → move to a failed list with the translated reason, shown in a banner until dismissed, never resent.
-  Network error, 0, 502-504, timeout → keep and back off. 401 → keep, identity cleared, access screen.
+  `refused` → dropped (the server's version shows again), the translated reason shown in the sync bar until
+  dismissed, never resent. Consecutive patches to the same doc and fields coalesce, never into an op already sent.
 - Access request polling: `requests/status` every 3 s, backoff to 15 s, paused while hidden, resumed on focus.
 
 ## Conflict UI (mockup board `#Offline`)
 A card per conflicting field: "Guest D · restrição alimentar", "Sua versão" vs "Versão do <updatedBy>", buttons
-"Manter a minha" (re-send the patch with the server's `updatedAt` as base) / "Usar a dele/dela" (drop mine). Different
+"Manter a minha" (re-send the patch with the server's `updatedAt` as base) / "Usar a outra versão" (drop mine). Different
 fields never conflict (the server merges them).
 
 ## Indicator (`components/sync-bar`)
-Top of every screen: `Sincronizado` (ok pill) · `Salvando…` · `Offline · N alterações` (warn) · `N conflitos` (bad,
-tap opens the list) · last sync "há 12 min". Uses `core/network.ts` (online signal + a real failed call, since
-`navigator.onLine` lies on iOS).
+Top of every screen: `Sincronizado` (ok pill) · `Sincronizando` (info) · `Offline` / `Tentando de novo` /
+`N alterações aguardando` (warn) · `N conflitos` (bad, opens the conflict cards) · the offline banner and "Última
+sincronização há 12 minutos". Uses `core/connectivity.ts` (online/visible signals) plus the result of real calls,
+since `navigator.onLine` lies on iOS.
 
 ## Tests (`tests/core/*.spec.ts`, Vitest + jsdom, `fake-indexeddb`)
 Queue order across kinds; optimistic copy; replay applies/conflicts/refused; 401 keeps the queue; backoff timing with
