@@ -48,6 +48,8 @@ export const TABLES_TEXT = {
   noLevelTables: { pt: 'Sem nível', en: 'No level' },
   hostsTitle: { pt: 'Donos da festa', en: 'Hosts' },
   hostsTable: { pt: 'Mesa dos donos', en: 'Hosts table' },
+  staffTitle: { pt: 'Equipe', en: 'Staff' },
+  staffTable: { pt: 'Mesa da equipe', en: 'Staff table' },
   noTable: { pt: 'Nenhuma mesa', en: 'No table' },
   createTable: { pt: 'Criar mesa', en: 'Create a table' },
   levelWaitingOne: { pt: '1 pessoa deste nível.', en: '1 person of this level.' },
@@ -77,8 +79,8 @@ export const TABLES_TEXT = {
     en: 'People without a level fill the seats left over.',
   },
   footnote: {
-    pt: 'Cada pessoa ocupa um lugar só, mesmo com mais de um nível. A equipe não entra nas mesas.',
-    en: 'Each person takes one seat, even with more than one level. Staff never take a seat.',
+    pt: 'Cada pessoa ocupa um lugar só, mesmo com mais de um nível. A equipe senta junta, na mesa da equipe.',
+    en: 'Each person takes one seat, even with more than one level. Staff sit together at the staff table.',
   },
 
   pinGroup: { pt: 'Fixar {name}', en: 'Pin {name}' },

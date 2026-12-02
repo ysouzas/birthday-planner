@@ -143,8 +143,8 @@ Resumo:
   (`number[]`, 1-based, `[]` = sem nível), `host?` (dono da festa, seção 17), `tableId?` + `tableLocked?` (só
   quando fixado à mão), `phone?`, `dietary?`, `notes?`.
   - Faixas: `infant` = até 3 anos (não paga), `child` = 4 a 12 (menu infantil), `adult` = 13+, `staff` = equipe de
-    fornecedor (fotógrafos etc.): **não é convidado**, não entra em mínimos, faixas, mesas nem contagens de
-    convidados; tem preço próprio por orçamento (`staffPrice`).
+    fornecedor (fotógrafos etc.): **não é convidado**, não entra em mínimos, faixas nem contagens de convidados; tem
+    preço próprio por orçamento (`staffPrice`). Nas mesas, a equipe senta **junta**, na "Mesa da equipe" (seção 20).
 - `Budget`: `category` (`venue`, `catering`, `cake`, `decor`, `photo`, `entertainment`, `invitations`, `favors`,
   `other`), `vendor`, `title`, `status` (`requested` | `received` | `chosen` | `discarded`), `pricingMode`
   (`perPerson` | `fixed`), `priceTiers` (`{ fromAdults, adultPrice }`, ordenadas, pelo menos 1 em `perPerson`),
@@ -302,7 +302,7 @@ de teste: skill `festa-rules`.
   `defaultTableCapacity`, a confirmar com o espaço; `tableCapacityConfirmed: false` mostra aviso).
 - O convidado só grava `tableId` + `tableLocked: true` quando é **fixado** à mão; o resto é calculado no cliente.
 - Ocupação conta pessoas com status efetivo conforme a base de cálculo. Bebê ocupa lugar conforme
-  `infantTakesSeat` **[Em aberto]**. Equipe nunca entra nas mesas.
+  `infantTakesSeat` **[Em aberto]**. A equipe senta junta na "Mesa da equipe" (`PartyTable.forStaff`).
 - Tela: seletor do layout (Mesas separadas | Em fila; em fila só "lugares livres" e a estimativa de filas),
   indicador "Automático", mesas agrupadas por nível com ocupação
   (`9 de 10`), aviso de capacidade, lista "Sem mesa", ações fixar / soltar.
@@ -645,8 +645,8 @@ status com `-bg`, `neutral-pill`) e fontes (`font-sans` Inter, `font-display` Sp
 Função pura em `shared/tables.ts` (`autoSeat(guests, tables, settings, previous?)`), sem efeito colateral, com
 testes. Pessoas fixadas à mão (`tableLocked`) não são movidas.
 
-**Unidades:** o algoritmo coloca **grupos**, não pessoas soltas: casal + filhos que vão ficam juntos. Equipe e quem
-não vai (`declined` efetivo, incluindo criança sem pai ou mãe indo) ficam de fora. Lugares = adultos + crianças +
+**Unidades:** o algoritmo coloca **grupos**, não pessoas soltas: casal + filhos que vão ficam juntos. Quem não vai
+(`declined` efetivo, incluindo criança sem pai ou mãe indo) fica de fora; a equipe vai para a mesa dela (passo 5b). Lugares = adultos + crianças +
 bebês (quando `infantTakesSeat`).
 
 **Passos:**
@@ -664,6 +664,10 @@ bebês (quando `infantTakesSeat`).
      faltando**, só onde o grupo inteiro cabe; o que sobrar forma mesa(s) "Sem nível".
    - `group-only`: só monta mesas "Sem nível".
    - `fill-only`: só completa mesas; o que sobrar vai para "Sem mesa".
+     5b. **Equipe junta, por último:** quem é `staff` e vai senta na mesa marcada `forStaff` ("Mesa da equipe", uma
+     guardada, senão uma aberta); se não couber, abre outra mesa da equipe. Nenhum convidado senta nela
+     automaticamente, e a equipe nunca senta nas mesas dos convidados (só fixada à mão). Por último porque, com
+     `maxTables`, os convidados têm prioridade.
 6. Resultado: cada mesa com ocupação, avisos (passou da capacidade só por fixação manual, grupo maior que a mesa),
    lista "Sem mesa" e "o que mudou" (quem trocou de mesa).
 
@@ -675,7 +679,7 @@ abriria uma nova mesa do nível 1.
 Sem aleatoriedade.
 
 **Testes obrigatórios:** exemplo do Convidado D; casal que não cabe junto vai para a mesa seguinte do nível; criança
-vai com os pais; criança sem pai nem mãe indo não é alocada; equipe ignorada; sem nível preenche sobras; fixado não
+vai com os pais; criança sem pai nem mãe indo não é alocada; equipe junta na mesa da equipe; sem nível preenche sobras; fixado não
 se move; capacidade padrão vs. por mesa; mesma entrada → mesma saída.
 
 ### 20.1 Layout do espaço: mesas separadas ou em fila
@@ -687,7 +691,8 @@ se move; capacidade padrão vs. por mesa; mesma entrada → mesma saída.
   ou não tem nada: o algoritmo não aloca ninguém (nem donos, nem fixados), não há "Sem mesa" nem avisos. A tela só
   mostra quantas pessoas vão e a estimativa de filas (`capacidade` = lugares por fila; bebê ocupa lugar só com
   `infantTakesSeat`).
-- `wildcardMode`, níveis por mesa, Mesa dos donos e fixação só se aplicam a `separate`.
+- `wildcardMode`, níveis por mesa, Mesa dos donos, Mesa da equipe e fixação só se aplicam a `separate`. Em fila a
+  equipe conta na estimativa de lugares.
 
 ### 20.2 Organização sempre automática
 

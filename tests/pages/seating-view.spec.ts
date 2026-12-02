@@ -17,7 +17,7 @@ describe('seatingView', () => {
     expect(view.seated).toBe(seating.tableOf.size);
   });
 
-  it('seats the couple with their children, leaves staff out and marks pending and babies', () => {
+  it('seats the couple with their children, the crew at its own table, and marks pending and babies', () => {
     const { guests, tables, event } = smallParty();
     const view = seatingView(guests, tables, event);
     const [first] = view.tables;
@@ -27,8 +27,9 @@ describe('seatingView', () => {
     expect(first.chips.find(chip => chip.id === 'i1')).toMatchObject({ infant: true, pending: false });
     expect(first.chips.find(chip => chip.id === 'p1')).toMatchObject({ pending: true });
     expect(first.tone).toBe('warn');
-    expect(view.tables.flatMap(table => table.chips).some(chip => chip.id === 's1')).toBe(false);
-    expect(view.people).toBe(7);
+    const staff = view.tables.filter(table => table.chips.some(chip => chip.id === 's1'));
+    expect(staff.map(table => [table.forStaff, table.chips.length])).toEqual([[true, 1]]);
+    expect(view.people).toBe(8);
   });
 
   it('groups by level, with labels, people per level and the no-level list', () => {
@@ -37,11 +38,7 @@ describe('seatingView', () => {
 
     expect(
       view.blocks.map(block => (block.kind === 'level' ? [block.level, block.label, block.people] : block.kind))
-    ).toEqual([
-      [1, 'Close family', 3],
-      [2, 'Family', 1],
-      [3, 'Friends', 0],
-    ]);
+    ).toEqual([[1, 'Close family', 3], [2, 'Family', 1], [3, 'Friends', 0], 'staff']);
     const level2 = view.blocks[1];
     expect(level2.tables.map(table => table.stored)).toEqual([false]);
     expect(level2.tables[0].chips.map(chip => chip.id)).toEqual(['f1', 'n1']);
@@ -65,14 +62,16 @@ describe('seatingView', () => {
     const { guests, tables, event } = smallParty();
     const view = seatingView(guests, tables, { ...event, tableLayout: 'rows' });
     expect(view).toMatchObject({ blocks: [], tables: [], unseated: [], noLevel: [], seated: 0, warnings: [] });
-    expect(view.people).toBe(7);
+    expect(view.people).toBe(8);
     expect(view.usedTables).toBe(2);
   });
 
   it('rows: an infant needs a seat only when infants take a seat', () => {
     const { guests, tables, event } = smallParty();
     const rows = { ...event, tableLayout: 'rows' as const, defaultTableCapacity: 3 };
-    expect(seatingView(guests, tables, rows).usedTables).toBe(2);
-    expect(seatingView(guests, tables, { ...rows, infantTakesSeat: true }).usedTables).toBe(3);
+    expect(seatingView(guests, tables, rows).usedTables).toBe(3);
+    expect(seatingView(guests, tables, { ...rows, infantTakesSeat: true, defaultTableCapacity: 4 }).usedTables).toBe(2);
+    expect(seatingView(guests, tables, { ...rows, defaultTableCapacity: 7 }).usedTables).toBe(1);
+    expect(seatingView(guests, tables, { ...rows, infantTakesSeat: true, defaultTableCapacity: 7 }).usedTables).toBe(2);
   });
 });

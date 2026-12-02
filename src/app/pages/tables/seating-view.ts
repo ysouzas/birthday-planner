@@ -33,6 +33,8 @@ export interface TableView {
   level: number | null;
   /** The hosts table ("Mesa dos donos"). */
   forHosts: boolean;
+  /** The staff table ("Mesa da equipe"). */
+  forStaff: boolean;
   capacity: number;
   seatsTaken: number;
   /** Seats taken above the capacity (only manual pins cause it). */
@@ -46,6 +48,8 @@ export interface TableView {
 export type SeatingBlock =
   /** The hosts table(s), first (layout `separate`). */
   | { kind: 'hosts'; tables: TableView[] }
+  /** The vendor crew's table(s), last (layout `separate`). */
+  | { kind: 'staff'; tables: TableView[] }
   /** One affinity level: its tables and how many attending people have that level. */
   | { kind: 'level'; level: number; label: string; tables: TableView[]; people: number }
   /** Tables for people without a level. */
@@ -80,7 +84,8 @@ function toneOf(table: SeatedTable, chips: readonly SeatChip[]): SeatTone {
 export function seatingView(guests: readonly Guest[], tables: readonly PartyTable[], event: EventDoc): SeatingView {
   const attending = attendingGuests(guests, event.headcountBasis).filter(guest => !isStaff(guest));
   if (event.tableLayout === 'rows') {
-    return freeSeatingView(attending, event);
+    // The crew needs seats along the rows too.
+    return freeSeatingView(attendingGuests(guests, event.headcountBasis), event);
   }
   const seating = autoSeat(guests, tables, event);
   const byId = guestsById(guests);
@@ -111,6 +116,7 @@ export function seatingView(guests: readonly Guest[], tables: readonly PartyTabl
       name: table.opened ? null : (tables.find(stored => stored.id === table.tableId)?.name ?? null),
       level: table.level,
       forHosts: table.forHosts,
+      forStaff: table.forStaff,
       capacity: table.capacity,
       seatsTaken: table.seatsTaken,
       over: Math.max(0, table.seatsTaken - table.capacity),
@@ -160,10 +166,14 @@ function freeSeatingView(attending: readonly Guest[], event: EventDoc): SeatingV
   };
 }
 
-/** The hosts table, one block per level that has a label, people or tables (lowest first), the no-level tables. */
+/**
+ * The hosts table, one block per level that has a label, people or tables (lowest first), the no-level tables, the
+ * staff table.
+ */
 function separateBlocks(allViews: readonly TableView[], attending: readonly Guest[], event: EventDoc): SeatingBlock[] {
   const hostsTables = allViews.filter(view => view.forHosts);
-  const views = allViews.filter(view => !view.forHosts);
+  const staffTables = allViews.filter(view => view.forStaff);
+  const views = allViews.filter(view => !view.forHosts && !view.forStaff);
   const levels = [
     ...event.affinityLabels.map((_, index) => index + 1),
     ...attending.flatMap(guest => guest.affinityLevels),
@@ -183,5 +193,6 @@ function separateBlocks(allViews: readonly TableView[], attending: readonly Gues
     ...(hostsTables.length > 0 ? [{ kind: 'hosts' as const, tables: hostsTables }] : []),
     ...blocks,
     ...(noLevelTables.length > 0 ? [{ kind: 'noLevel' as const, tables: noLevelTables }] : []),
+    ...(staffTables.length > 0 ? [{ kind: 'staff' as const, tables: staffTables }] : []),
   ];
 }

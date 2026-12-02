@@ -69,10 +69,16 @@ describe('Tables', () => {
     expect(q(el, '[data-testid="capacity-note"]').textContent).toContain('ainda não foi confirmada');
     expect(q(el, '[data-testid="layout-separate"]').textContent).toContain('Mesas separadas');
     const summary = q(el, '[data-testid="tables-summary"]').textContent ?? '';
-    expect(summary).toContain('7 com mesa · 0 sem mesa');
-    expect(summary).toContain('Estimativa: 2 mesas de 4 para 7 pessoas');
+    expect(summary).toContain('8 com mesa · 0 sem mesa');
+    expect(summary).toContain('Estimativa: 3 mesas de 4 para 8 pessoas');
     const titles = [...el.querySelectorAll('section h2')].map(h => h.textContent?.trim());
-    expect(titles).toEqual(['Nível 1 · Close family', 'Nível 2 · Family', 'Nível 3 · Friends', 'Sem nível · 1']);
+    expect(titles).toEqual([
+      'Nível 1 · Close family',
+      'Nível 2 · Family',
+      'Nível 3 · Friends',
+      'Equipe',
+      'Sem nível · 1',
+    ]);
   });
 
   it('shows English on any other device', () => {
@@ -80,14 +86,14 @@ describe('Tables', () => {
     const { el } = render('en-US');
     expect(q(el, 'h1').textContent).toContain('Tables');
     expect(q(el, '.pill-info').textContent).toContain('Automatic');
-    expect(q(el, '[data-testid="tables-summary"]').textContent).toContain('7 seated · 0 without a table');
+    expect(q(el, '[data-testid="tables-summary"]').textContent).toContain('8 seated · 0 without a table');
     expect(q(el, '[data-testid="table-t1"] [data-testid="table-pill"]').textContent).toContain(
       '4 of 4, some to confirm'
     );
     expect(q(el, '[data-testid="table-auto-2-1"] h3').textContent).toContain('Table 2');
   });
 
-  it('seats the family together with the baby marked and leaves staff out', () => {
+  it('seats the family together with the baby marked, and the crew at the staff table', () => {
     setup();
     const { el } = render('pt-BR');
     const table = q(el, '[data-testid="table-t1"]');
@@ -98,7 +104,10 @@ describe('Tables', () => {
     expect(q(table, '[data-testid="chip-i1"]').textContent).toContain('Baby D · bebê');
     expect(q(table, '[data-testid="chip-p1"]').className).toContain('border-dashed');
     expect(q(table, '[data-testid="chip-a1"]').className).not.toContain('border-dashed');
-    expect(el.textContent).not.toContain('Staff E');
+    expect(table.textContent).not.toContain('Staff E');
+    const crew = q(el, '[data-testid="table-auto-staff-2"]');
+    expect(q(crew, 'h3').textContent).toContain('Mesa da equipe');
+    expect(crew.textContent).toContain('Staff E');
   });
 
   it('shows a table over capacity in bad', () => {
@@ -146,8 +155,8 @@ describe('Tables', () => {
     expect(el.querySelector('.pill-info')).toBeNull();
     expect(el.textContent).toContain('cada um senta onde quiser');
     const summary = q(el, '[data-testid="tables-summary"]').textContent ?? '';
-    expect(summary).toContain('7 pessoas · lugares livres');
-    expect(summary).toContain('Estimativa: 2 filas de 4 para 7 pessoas');
+    expect(summary).toContain('8 pessoas · lugares livres');
+    expect(summary).toContain('Estimativa: 2 filas de 4 para 8 pessoas');
     expect(summary).toContain('Lugares por fila');
     expect(el.querySelectorAll('section h2')).toHaveLength(0);
     expect(el.querySelector('[data-testid^="chip-"]')).toBeNull();
@@ -241,7 +250,8 @@ describe('Tables', () => {
     setup(party, { ...party.event, maxTables: 1 });
     const { el } = render('pt-BR');
     const unseated = q(el, '[data-testid="tables-unseated"]');
-    expect(unseated.textContent).toContain('Sem mesa · 2');
+    expect(unseated.textContent).toContain('Sem mesa · 3');
+    expect(q(unseated, '[data-testid="chip-s1"]').textContent).toContain('Staff E');
     expect(q(unseated, '[data-testid="chip-f1"]').textContent).toContain('Guest G');
     expect(q(el, '[data-testid="tables-warnings"]').textContent).toContain(
       'Limite de mesas do espaço (1) atingido: Guest G sem mesa.'

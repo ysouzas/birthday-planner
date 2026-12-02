@@ -77,6 +77,9 @@ export class Tables {
     if (table.forHosts) {
       return this.t('hostsTable');
     }
+    if (table.forStaff) {
+      return this.t('staffTable');
+    }
     return this.t('tableName', { n: table.position });
   }
 
@@ -174,20 +177,26 @@ export class Tables {
     }
   }
 
-  private async storeTable(name: string, level: number | null, capacity: number, forHosts = false): Promise<Id> {
+  private async storeTable(
+    name: string,
+    level: number | null,
+    capacity: number,
+    marks: Pick<TableView, 'forHosts' | 'forStaff'> = { forHosts: false, forStaff: false }
+  ): Promise<Id> {
     const order = Math.max(0, ...this.tables.tables().map(table => table.order)) + 1;
     return this.tables.put({
       name,
       capacity,
       order,
       ...(level !== null && { affinityLevel: level }),
-      ...(forHosts && { forHosts }),
+      ...(marks.forHosts && { forHosts: true }),
+      ...(marks.forStaff && { forStaff: true }),
     });
   }
 
-  /** A table the algorithm opened, stored as it is shown (the hosts table keeps its mark). */
+  /** A table the algorithm opened, stored as it is shown (the hosts and staff tables keep their mark). */
   private storeOpened(table: TableView): Promise<Id> {
-    return this.storeTable(this.tableLabel(table), table.level, table.capacity, table.forHosts);
+    return this.storeTable(this.tableLabel(table), table.level, table.capacity, table);
   }
 
   private warningText(warning: SeatingWarning): string | null {
