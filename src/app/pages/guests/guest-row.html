@@ -9,7 +9,7 @@
       @if (row().guest.host) {
         <app-status-pill tone="info" [label]="t('hostPill')" data-testid="host-pill" />
       }
-      <app-guest-levels [affinity]="row().affinity" />
+      <app-guest-box [name]="row().box" />
     </span>
     @if (row().line; as line) {
       <span class="text-xs text-muted">{{ line }}</span>

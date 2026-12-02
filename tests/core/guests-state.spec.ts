@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { GuestsState } from '@core/guests-state';
 import { MutationQueue } from '@core/mutation-queue';
 
-import { seedGuests } from '../helpers/guests';
+import { guestList, seedGuests } from '../helpers/guests';
 import { useFakeIndexedDb } from '../helpers/sync';
 
 /** The ops waiting in the queue, as `docId action fields`. */
@@ -34,9 +34,8 @@ describe('GuestsState', () => {
     expect(await state.setPartner('a', 'd')).toEqual([]);
     expect(queued()).toEqual([
       { docId: 'a', action: 'patch', fields: { partnerId: 'd' } },
-      // The new couple shares the union of their levels.
-      { docId: 'a', action: 'patch', fields: { affinityLevels: [1, 2] } },
-      { docId: 'd', action: 'patch', fields: { affinityLevels: [1, 2] } },
+      // The new family goes to the box of its first member in one (Guest A's); the others already follow it.
+      { docId: 'd', action: 'patch', fields: { groupId: 'f1' } },
     ]);
     expect(state.get('a')?.partnerId).toBe('d');
     expect(state.get('d')?.partnerId).toBe('a');
@@ -100,23 +99,32 @@ describe('GuestsState', () => {
     expect(queued()).toEqual([]);
   });
 
-  it('levels change on both sides of a couple, one op per doc', async () => {
+  it('a family box applies to the whole family unit, one op per doc, skipping who is already there', async () => {
     const state = TestBed.inject(GuestsState);
-    await state.setLevels('a', [2, 1, 2]);
+    await state.setGroup('c', 'f2');
     expect(queued()).toEqual([
-      { docId: 'a', action: 'patch', fields: { affinityLevels: [1, 2] } },
-      { docId: 'b', action: 'patch', fields: { affinityLevels: [1, 2] } },
+      { docId: 'a', action: 'patch', fields: { groupId: 'f2' } },
+      { docId: 'b', action: 'patch', fields: { groupId: 'f2' } },
+      { docId: 'c', action: 'patch', fields: { groupId: 'f2' } },
     ]);
   });
 
-  it('levels of someone alone change only them, and an unchanged side is skipped', async () => {
+  it('leaving the box clears it on everyone who had it; someone in no box writes nothing', async () => {
     const state = TestBed.inject(GuestsState);
-    await state.setLevels('g', [3]);
-    await state.setLevels('e', [2]);
+    await state.setGroup('g', null);
+    await state.setGroup('a', null);
     expect(queued()).toEqual([
-      { docId: 'g', action: 'patch', fields: { affinityLevels: [3] } },
-      { docId: 'e', action: 'patch', fields: { affinityLevels: [2] } },
+      { docId: 'a', action: 'patch', fields: { groupId: null } },
+      { docId: 'b', action: 'patch', fields: { groupId: null } },
     ]);
+  });
+
+  it('aligns who points at another box to the box of the first member in one; a family in no box stays', async () => {
+    await seedGuests(guestList().map(g => (g.id === 'e' ? { ...g, groupId: 'f1' } : g)));
+    const state = TestBed.inject(GuestsState);
+    await state.alignGroup('f');
+    await state.alignGroup('g');
+    expect(queued()).toEqual([{ docId: 'e', action: 'patch', fields: { groupId: 'f2' } }]);
   });
 
   it('the host mark goes on and off for both sides of a couple', async () => {
@@ -132,14 +140,13 @@ describe('GuestsState', () => {
     ]);
   });
 
-  it('pairing gives both the union of levels and the host mark', async () => {
+  it('pairing gives both the host mark', async () => {
     const state = TestBed.inject(GuestsState);
     await state.setHost('g', true);
     await state.clearPartner('e');
     await state.setPartner('e', 'g');
     expect(queued().slice(1)).toEqual([
       { docId: 'e', action: 'patch', fields: { partnerId: 'g' } },
-      { docId: 'e', action: 'patch', fields: { affinityLevels: [1, 2] } },
       { docId: 'e', action: 'patch', fields: { host: true } },
     ]);
   });

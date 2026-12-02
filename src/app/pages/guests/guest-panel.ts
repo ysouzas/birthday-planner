@@ -44,7 +44,7 @@ const RSVP_OPTIONS: readonly RsvpOption[] = [
 let nextId = 0;
 
 /**
- * One guest, to see and change: the RSVP as a segmented control, then the family, levels, dietary restriction,
+ * One guest, to see and change: the RSVP as a segmented control, then the family links and box, dietary restriction,
  * phone, notes and table. The phone route shows it full screen; the desktop list shows it as a side panel.
  * Every change goes through `GuestsState` (queue first, on screen at once).
  */

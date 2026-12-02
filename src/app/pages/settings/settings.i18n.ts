@@ -44,12 +44,12 @@ export const SETTINGS_TEXT = {
   capacityConfirmed: { pt: 'Lugares confirmados com o espaço', en: 'Seats confirmed with the venue' },
   maxTables: { pt: 'Máximo de mesas', en: 'Maximum tables' },
   maxTablesHint: { pt: 'Vazio = sem limite.', en: 'Empty = no limit.' },
-  wildcardLabel: { pt: 'Quem não tem nível', en: 'Guests without a level' },
+  wildcardLabel: { pt: 'Quem não tem ligação com ninguém', en: 'Families with no line to anyone' },
   wildcard_fillThenGroup: {
-    pt: 'Completa as mesas abertas, o resto forma mesas sem nível',
-    en: 'Fill open tables, the rest form no-level tables',
+    pt: 'Completa as mesas abertas, o resto forma mesas próprias',
+    en: 'Fill open tables, the rest form tables of their own',
   },
-  wildcard_groupOnly: { pt: 'Só em mesas sem nível', en: 'Only at no-level tables' },
+  wildcard_groupOnly: { pt: 'Só em mesas próprias', en: 'Only at tables of their own' },
   wildcard_fillOnly: { pt: 'Só completa mesas abertas', en: 'Only fill open tables' },
 
   error_name: { pt: 'Informe o nome, com até 100 caracteres.', en: 'Enter the name, up to 100 characters.' },

@@ -1,13 +1,12 @@
+import { boxOfGuests, groupsById } from '@shared/groups';
 import { effectiveRsvp, guestsById } from '@shared/guests';
 
-import type { AgeGroup, Guest, Rsvp } from '@shared/models';
+import type { AffinityGroup, AgeGroup, Guest, Rsvp } from '@shared/models';
 
 /** Excel reads `;` as the column separator in pt/European locales, and finds UTF-8 by the byte order mark. */
 export const CSV_SEPARATOR = ';';
 export const CSV_BOM = '\uFEFF';
 const CSV_LINE_END = '\r\n';
-/** Inside one cell: several levels. */
-const LIST_SEPARATOR = ', ';
 
 /**
  * A cell starting with one of these is a formula in Excel, LibreOffice and Sheets (CSV injection, OWASP): a guest
@@ -23,7 +22,7 @@ export interface GuestsCsvText {
     name: string;
     type: string;
     rsvp: string;
-    levels: string;
+    family: string;
     partner: string;
     phone: string;
     dietary: string;
@@ -31,8 +30,6 @@ export interface GuestsCsvText {
   };
   ageGroup: Record<AgeGroup, string>;
   rsvp: Record<Rsvp, string>;
-  /** An affinity level by its number: "Nível 2" (levels have no names). */
-  level: (level: number) => string;
 }
 
 /** One cell, safe to open in a spreadsheet: a formula start is neutralised with `'`, then quoted when needed. */
@@ -45,18 +42,20 @@ const csvRow = (cells: readonly string[]): string => cells.map(csvCell).join(CSV
 
 /**
  * The guest list as CSV for Excel: one row per guest (staff included, typed as such) in list order, with the
- * effective RSVP (a child follows its parents), the levels ("Nível 1", numbers only) and the partner's name. Starts with the BOM, `;`
- * between columns, CRLF between rows.
+ * effective RSVP (a child follows its parents), the family box (shared by the whole family unit) and the partner's
+ * name. Starts with the BOM, `;` between columns, CRLF between rows.
  */
-export function guestsCsv(guests: readonly Guest[], text: GuestsCsvText): string {
+export function guestsCsv(guests: readonly Guest[], groups: readonly AffinityGroup[], text: GuestsCsvText): string {
   const byId = guestsById(guests);
+  const boxes = groupsById(groups);
+  const boxName = new Map([...boxOfGuests(guests, boxes)].map(([id, groupId]) => [id, boxes.get(groupId)?.name]));
   const header = csvRow(Object.values(text.headers));
   const rows = guests.map(guest =>
     csvRow([
       guest.name,
       text.ageGroup[guest.ageGroup],
       text.rsvp[effectiveRsvp(guest, byId)],
-      guest.affinityLevels.map(level => text.level(level)).join(LIST_SEPARATOR),
+      boxName.get(guest.id) ?? '',
       (guest.partnerId && byId.get(guest.partnerId)?.name) ?? '',
       guest.phone ?? '',
       guest.dietary ?? '',

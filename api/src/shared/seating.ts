@@ -12,12 +12,14 @@
  *
  * This file imports only shared code: it is compiled by both the API and the app (`@shared/seating`).
  */
+import type { AffinityGraph, Closeness } from './groups.js';
 import { affinityGraph, boxOfGuests, familyUnits, groupsById, hostBoxIds } from './groups.js';
+import type { FieldReaders, PatchResult } from './guests.js';
 import {
   attendingGuests,
   byOrder,
-  integerIn,
   flag,
+  integerIn,
   isActive,
   isStaff,
   MAX_AFFINITY_LEVEL,
@@ -28,8 +30,6 @@ import {
   sanitizePatch,
   takesSeat,
 } from './guests.js';
-import type { AffinityGraph, Closeness } from './groups.js';
-import type { FieldReaders, PatchResult } from './guests.js';
 import type { AffinityGroup, BaseDoc, EventDoc, Guest, Id, PartyTable, WildcardMode } from './models.js';
 
 /** The event settings seating depends on. */

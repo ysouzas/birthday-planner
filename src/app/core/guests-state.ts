@@ -1,16 +1,13 @@
-import { computed, Service } from '@angular/core';
+import { computed, inject, Service } from '@angular/core';
 
+import { familyOf, unitGroupId } from '@shared/groups';
 import { canHaveParents, guestsById, setPartner } from '@shared/guests';
 
 import { byOrder, DocState } from './doc-state';
+import { GroupsState } from './groups-state';
 
 import type { Issue } from '@shared/errors';
 import type { AgeGroup, Guest, Id, Rsvp } from '@shared/models';
-
-const sortedLevels = (levels: readonly number[]): number[] => [...new Set(levels)].sort((a, b) => a - b);
-
-const sameLevels = (a: readonly number[], b: readonly number[]): boolean =>
-  a.length === b.length && a.every((level, index) => level === b[index]);
 
 const isHost = (guest: Guest): boolean => guest.host === true;
 
@@ -21,12 +18,13 @@ const isHost = (guest: Guest): boolean => guest.host === true;
  * and clears the links to a deleted guest in one write. Until it answers, `Store` shows the other sides with the same
  * shared rules (`core/guest-links.ts`).
  *
- * A couple shares its levels and the host mark (spec 17): changing them on one adult writes the same patch to the
- * partner, one op per doc, and pairing two adults gives both the union.
+ * A couple shares the host mark, and a whole family unit (couple, children, adult children) shares its family box
+ * (spec 17): changing them on one person writes the same patch to the others, one op per doc.
  */
 @Service()
 export class GuestsState extends DocState<'guest'> {
   readonly guests = computed(() => [...this.all()].sort(byOrder));
+  private readonly groups = inject(GroupsState);
 
   constructor() {
     super('guest');
@@ -46,17 +44,31 @@ export class GuestsState extends DocState<'guest'> {
     const { issues } = setPartner(guestId, partnerId, guestsById(this.guests()));
     if (issues.length === 0) {
       await this.patch(guestId, { partnerId });
-      await this.shareAffinity(guestId, partnerId);
+      await this.shareHost(guestId, partnerId);
+      await this.alignGroup(guestId);
     }
     return issues;
   }
 
-  /** Sets the affinity levels of a guest and of their partner. */
-  async setLevels(guestId: Id, levels: readonly number[]): Promise<void> {
-    const wanted = sortedLevels(levels);
-    for (const member of this.couple(guestId)) {
-      if (!sameLevels(member.affinityLevels, wanted)) {
-        await this.patch(member.id, { affinityLevels: wanted });
+  /** Puts a guest's whole family unit in a family box, or in none (null). */
+  async setGroup(guestId: Id, groupId: Id | null): Promise<void> {
+    for (const member of familyOf(guestId, this.guests())) {
+      if ((member.groupId ?? null) !== groupId) {
+        await this.patch(member.id, { groupId });
+      }
+    }
+  }
+
+  /**
+   * After the family unit changed (a new partner, a parent): whoever still points at another box moves to the unit's
+   * box, the one of its first member in a box. Members in no box already follow it; nobody in a box changes nothing.
+   */
+  async alignGroup(guestId: Id): Promise<void> {
+    const unit = familyOf(guestId, this.guests());
+    const groupId = unitGroupId(unit, this.groups.byId());
+    for (const member of unit) {
+      if (groupId !== null && member.groupId !== undefined && member.groupId !== groupId) {
+        await this.patch(member.id, { groupId });
       }
     }
   }
@@ -85,15 +97,11 @@ export class GuestsState extends DocState<'guest'> {
     return partner?.partnerId === guest.id ? [guest, partner] : [guest];
   }
 
-  /** A new couple: both get the union of their levels, and both are hosts when one is. */
-  private async shareAffinity(guestId: Id, partnerId: Id): Promise<void> {
+  /** A new couple: both are hosts when one is. */
+  private async shareHost(guestId: Id, partnerId: Id): Promise<void> {
     const pair = [this.get(guestId), this.get(partnerId)].filter((member): member is Guest => member !== undefined);
-    const levels = sortedLevels(pair.flatMap(member => member.affinityLevels));
     const host = pair.some(isHost);
     for (const member of pair) {
-      if (!sameLevels(member.affinityLevels, levels)) {
-        await this.patch(member.id, { affinityLevels: levels });
-      }
       if (host && !isHost(member)) {
         await this.patch(member.id, { host: true });
       }

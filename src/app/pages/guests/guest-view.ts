@@ -2,21 +2,19 @@ import { effectiveRsvp, isChildAge } from '@shared/guests';
 
 import type { GUESTS_TEXT } from './guests.i18n';
 import type { PillTone } from '@components/status-pill/status-pill';
-import type { Affinity, GuestsById } from '@shared/guests';
+import type { GuestsById } from '@shared/guests';
 import type { AgeGroup, Guest, Rsvp } from '@shared/models';
 
 /**
  * What the list can be narrowed to. Several chips combine with "any" (docs/ui.md "Chips"); no filter = everyone.
  * The totals on top set a single one.
  */
-export type GuestFilter = 'adults' | 'children' | 'confirmed' | 'pending' | 'declined' | 'noLevel' | `level-${number}`;
-
-export const levelFilter = (level: number): GuestFilter => `level-${level}`;
+export type GuestFilter = 'adults' | 'children' | 'confirmed' | 'pending' | 'declined' | 'noFamily';
 
 /** Why a child's line says what it says, read from the shared effective RSVP (spec 7.1). */
 export type ChildHint = 'parentsDeclined' | 'waitsForParent' | 'withParent' | 'alone';
 
-/** Lowercase without accents, so "nivel" finds "Nível" and "sem gluten" finds "sem glúten". */
+/** Lowercase without accents, so "familia" finds "Família" and "sem gluten" finds "sem glúten". */
 export function normalize(text: string): string {
   return text
     .normalize('NFD')
@@ -25,13 +23,16 @@ export function normalize(text: string): string {
     .trim();
 }
 
-/** What a guest is filtered by: the effective RSVP and the effective levels (children follow their parents). */
+/** What a guest is filtered by: the effective RSVP (children follow their parents) and the family box. */
 export interface GuestFacts {
   rsvp: Rsvp;
-  affinity: Affinity;
+  /** The name of the box the guest's family unit is in; null = none. */
+  box: string | null;
+  /** In a family unit with a host: sits at the hosts table, never "Sem família". */
+  hostFamily: boolean;
 }
 
-function matchesFilter(guest: Guest, { rsvp, affinity }: GuestFacts, filter: GuestFilter): boolean {
+function matchesFilter(guest: Guest, { rsvp, box, hostFamily }: GuestFacts, filter: GuestFilter): boolean {
   switch (filter) {
     case 'adults':
       return guest.ageGroup === 'adult';
@@ -41,11 +42,9 @@ function matchesFilter(guest: Guest, { rsvp, affinity }: GuestFacts, filter: Gue
     case 'pending':
     case 'declined':
       return rsvp === filter;
-    // A host is close to everyone: every level chip finds them and they are never "Sem nível" (spec 17).
-    case 'noLevel':
-      return !affinity.everyone && affinity.levels.length === 0;
-    default:
-      return affinity.everyone || affinity.levels.some(level => levelFilter(level) === filter);
+    // The hosts' family sits at its own table: it never waits for a box (spec 17).
+    case 'noFamily':
+      return box === null && !hostFamily;
   }
 }
 
@@ -54,21 +53,12 @@ export function matchesFilters(guest: Guest, facts: GuestFacts, filters: Readonl
   return filters.size === 0 || [...filters].some(filter => matchesFilter(guest, facts, filter));
 }
 
-/**
- * Search over name, dietary restriction, notes and level names (spec 7.1). `query` is already normalized;
- * `levels` are the levels the guest is found by, and `levelNames` answers every name a level goes by ("Nível 1",
- * its label).
- */
-export function matchesSearch(
-  guest: Guest,
-  levels: readonly number[],
-  query: string,
-  levelNames: (level: number) => string[]
-): boolean {
+/** Search over name, dietary restriction, notes and the family box name (spec 7.1). `query` is already normalized. */
+export function matchesSearch(guest: Guest, box: string | null, query: string): boolean {
   if (!query) {
     return true;
   }
-  const haystack = [guest.name, guest.dietary ?? '', guest.notes ?? '', ...levels.flatMap(levelNames)];
+  const haystack = [guest.name, guest.dietary ?? '', guest.notes ?? '', box ?? ''];
   return haystack.some(text => normalize(text).includes(query));
 }
 
@@ -89,11 +79,6 @@ export function parentNames(guest: Guest, byId: GuestsById): string[] {
   return (guest.parentIds ?? []).flatMap(id => byId.get(id)?.name ?? []);
 }
 
-/** The levels a guest is found by: all of them for a host (or a host's child), otherwise their effective ones. */
-export function searchLevels(affinity: Affinity, known: readonly number[]): readonly number[] {
-  return affinity.everyone ? known : affinity.levels;
-}
-
 type TextKey = keyof typeof GUESTS_TEXT;
 
 /** The pill of a row: the effective RSVP, or "Equipe" for the crew. */
@@ -103,8 +88,8 @@ export type RowStatus = Rsvp | 'staff';
 export interface GuestRow {
   guest: Guest;
   status: RowStatus;
-  /** The levels shown: a child's come from its parents, a host's are everyone. */
-  affinity: Affinity;
+  /** The family box name, shared by the whole family unit; null = none. */
+  box: string | null;
   /** A child shown under its family's adults. */
   indent: boolean;
   /** Phone card subline: "Casal com Guest B · 2 filhos", "Criança · só vale com um dos pais". */
@@ -135,8 +120,8 @@ export const AGE_TEXT: Record<AgeGroup, TextKey> = {
   staff: 'ageGroup_staff',
 };
 
-/** Affinity level chip, as on the mockups (info tone, small radius). */
-export const LEVEL_CLASS = 'rounded-md bg-info-bg px-1.5 py-0.5 text-[11px] font-medium text-info';
+/** Family box chip, as the old level chip on the mockups (info tone, small radius). */
+export const BOX_CLASS = 'rounded-md bg-info-bg px-1.5 py-0.5 text-[11px] font-medium text-info';
 
 /** What a phone may look like: digits with spaces, dots, dashes or brackets, and an optional leading +. */
 const PHONE_PATTERN = /^\+?[\d\s().-]+$/;

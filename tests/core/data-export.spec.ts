@@ -54,7 +54,7 @@ describe('DataExport', () => {
     const bytes = new Uint8Array(await blob.arrayBuffer());
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const text = await savedText();
-    expect(text).toContain('Name;Type;RSVP;Affinity;Partner;Phone;Dietary needs;Notes');
-    expect(text).toContain('Guest A;Adult;Confirmed;Level 1;Guest B;;Sem glúten;');
+    expect(text).toContain('Name;Type;RSVP;Family;Partner;Phone;Dietary needs;Notes');
+    expect(text).toContain('Guest A;Adult;Confirmed;Família A;Guest B;;Sem glúten;');
   });
 });
