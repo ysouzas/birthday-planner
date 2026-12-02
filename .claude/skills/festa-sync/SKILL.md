@@ -56,8 +56,8 @@ family box are different: the couple (and, for the box, the whole family unit) s
 whose value differs.
 Lines between family boxes work like couples: `GroupsState.link(id, otherId, kind | null)` queues ONE op on the
 edited box with the special field `{ link: { groupId, kind } }`; the server writes both boxes, and until it answers
-the `Store` overlay shows both ends (`core/group-links.ts`, `groupLinkEffects`). `create` / `rename` / `move`
-(the drag on the Afinidade canvas, `{ position }`) are plain patches.
+the `Store` overlay shows both ends (`core/group-links.ts`, `groupLinkEffects`). `create` / `rename` are plain
+puts and patches; nothing saves where a box sits (the drawing arranges itself).
 
 ## Sync (`core/sync.ts`)
 - Contract: `api/src/shared/sync.ts`. One cycle = push the queue, then pull. One cycle at a time.

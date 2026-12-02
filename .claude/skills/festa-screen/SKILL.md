@@ -148,9 +148,10 @@ export const GUESTS_TEXT = {
 - **SVG drawings** (the Afinidade canvas, `pages/affinity/affinity-canvas`): colours through `fill-*` / `stroke-*`
   token classes (`fill-surface`, `stroke-ink`), geometry as attributes; a meaning carried by a line style (solid vs
   dashed) also has a legend in words. The `svg` is `role="img"` with an i18n `aria-label`, and an equivalent list
-  view does everything the drawing does from the keyboard. Drags use pointer events (`pointerdown` / `move` / `up` /
-  `cancel`, `setPointerCapture`, `touch-action: none` through `touch-none`), a small threshold before a press counts
-  as a drag, and save once on release.
+  view does everything the drawing does from the keyboard. The boxes are placed by `affinity-layout.ts` (automatic,
+  deterministic), never by hand. Pulling a line uses pointer events (`pointerdown` / `move` / `up` / `cancel`,
+  `setPointerCapture`, `touch-action: none` through `touch-none`), a small threshold before a press counts as a
+  pull, and writes nothing until the kind is chosen.
 
 ## 7. Phone and desktop
 

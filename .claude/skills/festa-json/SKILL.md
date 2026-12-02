@@ -155,7 +155,7 @@ Always the full envelope, even for one budget:
 ```
 
 - One doc per family box: `id`, `order` (1-based), `name` (≤ 60 chars), `links`; optional `position` (`{ x, y }`,
-  integers within ±100000; leave it out and the app places the box). Optional array: missing = no families.
+  integers within ±100000) is still accepted but ignored: leave it out, the app arranges the boxes. Optional array: missing = no families.
 - **Lines are symmetric:** if f01 lists f02 as `friends`, f02 lists f01 as `friends` too (same kind); at most one line
   per pair, never to itself. `friends` = close (they would happily share a table), `acquaintances` = they know each
   other. No line = they do not know each other. Ask when the list does not say.

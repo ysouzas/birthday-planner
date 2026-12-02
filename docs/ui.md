@@ -165,12 +165,16 @@ conhecem: as mesas juntam quem tem mais ligações."), **+ Família** (creates "
 **Desenho | Lista**, and "N pessoas sem família.".
 
 - **Desenho** (`affinity-canvas`, SVG, `role="img"` with a label that counts boxes and lines and points to the
-  list): each box is a `card`-like rect with the name (cut at 24 characters on the canvas only) and its people; the
-  hosts' box carries "liga a todos". Lines go between box centres: **solid = Amigos**, **dashed = Conhecidos**, in
-  `stroke-ink`, never by colour alone; a legend in words under it. Tap (or click) a box to open it; drag
-  (touch or mouse, pointer events, 6 px before it counts as a drag) moves the box and its lines and saves
-  `position` on release (`GroupsState.move`); a cancelled drag saves nothing. Boxes without a saved place sit on a
-  3-column grid. The selected box has a thick outline; the box a line starts from is filled.
+  list): each box is a `card`-like rect with the name (cut at 22 characters on the canvas only) and its people; the
+  hosts' box carries "liga a todos". **Nobody places a box**: `affinity-layout.ts` arranges them (linked boxes close,
+  none overlapping, deterministic), the drawing keeps the screen width (one canvas unit = one CSS pixel, at least two
+  boxes across, a phone scales that down a little) and grows downwards as families are added; a saved `position` is
+  ignored. Lines run from the edge of one box to the edge of the other: **solid = Amigos**, **dashed = Conhecidos**,
+  in `stroke-ink`, never by colour alone; a legend in words under it. Tap (or click) a box to open it. Press a box
+  and pull (touch or mouse, pointer events, 6 px before it counts as a pull): a dotted line follows the pointer, the
+  box under it is outlined, and letting go on another box opens a chooser right there (Amigos / Conhecidos, Desligar
+  when already linked, Cancelar; Esc closes it). Let go anywhere else and nothing happens. The selected box has a
+  thick outline; the box a line starts from is filled.
 - **Lista:** one card per box with its units and its lines ("Família B (Amigos)"), the same panel for editing: the
   keyboard and screen-reader way to do everything the drawing does.
 - **Panel** (`group-panel`; phone: under the drawing, desktop: a side panel): name (saved on leave, 1 to 60
