@@ -10,7 +10,7 @@ import { resetClock, setClock } from '../../src/lib/clock.js';
 import { seedDevice } from '../support/devices.js';
 import { eventDoc, guest, IMPORTED_AT, seedEvent, seedGuest } from '../support/docs.js';
 import { call } from '../support/fake-functions.js';
-import { resetStore } from '../support/fake-tables.js';
+import { resetStore, rows } from '../support/fake-tables.js';
 
 describe('functions/sync', () => {
   beforeEach(() => {
@@ -45,6 +45,68 @@ describe('functions/sync', () => {
       full: false,
       event: null,
       docs: { guest: [], budget: [], task: [], table: [] },
+    });
+  });
+
+  describe('applyMutations', () => {
+    const patch = (opId: string, fields: Record<string, unknown>) => ({
+      opId,
+      target: 'guest',
+      docId: 'g01',
+      action: 'patch',
+      baseUpdatedAt: IMPORTED_AT,
+      fields,
+    });
+
+    it('answers 401 without a token', async () => {
+      expect((await call('applyMutations', { method: 'POST', body: { ops: [] } })).status).toBe(401);
+    });
+
+    it('applies the ops in order with one result each, the author from the token', async () => {
+      const user = seedDevice('Guest A', 'user');
+      seedGuest(guest('g01'));
+      const res = await call('applyMutations', {
+        method: 'POST',
+        headers: user.headers,
+        body: { ops: [patch('op-1', { rsvp: 'confirmed', updatedBy: 'Guest Z' }), patch('op-2', { rsvp: 'nope' })] },
+      });
+      expect(res.status).toBe(200);
+      expect(res.body.now).toBe('2026-12-02T10:00:00.000Z');
+      expect(res.body.results.map((result: { status: string }) => result.status)).toEqual(['applied', 'refused']);
+      expect(res.body.results[0].doc).toMatchObject({ rsvp: 'confirmed', updatedBy: 'Guest A' });
+    });
+
+    it('refuses a body over the op limit or without an op list, before applying anything', async () => {
+      const user = seedDevice('Guest A', 'user');
+      seedGuest(guest('g01'));
+      const ops = Array.from({ length: 201 }, (_, i) => patch(`op-${i}`, { order: i }));
+      const tooMany = await call('applyMutations', { method: 'POST', headers: user.headers, body: { ops } });
+      expect([tooMany.status, tooMany.body.code, tooMany.body.params]).toEqual([
+        400,
+        'field-too-many',
+        { field: 'ops', max: 200 },
+      ]);
+      const missing = await call('applyMutations', { method: 'POST', headers: user.headers, body: {} });
+      expect([missing.status, missing.body.code]).toEqual([400, 'field-invalid']);
+    });
+
+    it('logs a call only when it deletes something', async () => {
+      const user = seedDevice('Guest A', 'user');
+      seedGuest(guest('g01'));
+      await call('applyMutations', {
+        method: 'POST',
+        headers: user.headers,
+        body: { ops: [patch('op-1', { order: 2 })] },
+      });
+      await call('applyMutations', {
+        method: 'POST',
+        headers: user.headers,
+        body: { ops: [{ opId: 'op-2', target: 'guest', docId: 'g01', action: 'delete' }] },
+      });
+      const lines = rows('Auth').filter(row => row.partitionKey === 'log');
+      expect(lines.map(line => [line['action'], line['status'], line['name']])).toEqual([
+        ['applyMutations', 200, 'Guest A'],
+      ]);
     });
   });
 });

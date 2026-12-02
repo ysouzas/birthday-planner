@@ -6,13 +6,14 @@
  * - `DEVICE` take any approved device.
  * - `ADMIN_ONLY`, and any name in no set at all, answer 403 `admin-only` to a `user` device.
  * - `ADMIN_KEY_OK` also take `x-admin-key` instead of a token (recovery when every admin device is lost).
- * - `LOGGED` write an activity line, refused calls (401/403/429...) included.
+ * - `LOGGED` write an activity line, refused calls (401/403/429...) included. A handler can also ask for the line of
+ *   one call (`logThisCall`): `applyMutations` does when its body deletes something.
  *
  * A spec asserts every registered function name is in exactly one of PUBLIC / DEVICE / ADMIN_ONLY.
  */
 import { app } from '@azure/functions';
 
-import { recordActivity } from '../lib/activity.js';
+import { isMarkedForLog, recordActivity } from '../lib/activity.js';
 import { ADMIN_KEY_CALLER, authenticate, hasAdminKey, maybeCallerOf, rememberCaller } from '../lib/auth.js';
 import { clientIp, errorResponse, responseFor } from '../lib/http.js';
 import { allow } from '../lib/rate-limit.js';
@@ -28,7 +29,7 @@ export const PUBLIC: ReadonlySet<string> = new Set([
   'bootstrapAdmin',
 ]);
 
-export const DEVICE: ReadonlySet<string> = new Set(['getMe', 'getSync']);
+export const DEVICE: ReadonlySet<string> = new Set(['getMe', 'getSync', 'applyMutations']);
 
 export const ADMIN_ONLY: ReadonlySet<string> = new Set([
   'listAccessRequests',
@@ -65,7 +66,7 @@ const RATE_LIMITED = 429;
  * valid token are capped, so nobody can flood the log (and the storage bill) by repeating a refused call.
  */
 function worthLogging(name: string, request: HttpRequest, status: number, caller: Caller | undefined): boolean {
-  if (!LOGGED.has(name) || status === RATE_LIMITED) {
+  if (!(LOGGED.has(name) || isMarkedForLog(request)) || status === RATE_LIMITED) {
     return false;
   }
   return caller !== undefined || allow(['anonymousLogPerIp', clientIp(request)], ['anonymousLogTotal', '*']);
