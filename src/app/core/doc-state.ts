@@ -11,6 +11,12 @@ import type { DocByKind } from '@shared/sync';
 export const byOrder = (a: { order: number }, b: { order: number }): number => a.order - b.order;
 
 /**
+ * The fields a patch changes. An optional field may be sent as null: the server clears it, which undefined cannot
+ * do, since JSON drops it.
+ */
+export type DocPatch<T> = { [F in keyof T]?: undefined extends T[F] ? T[F] | null : T[F] };
+
+/**
  * Reads and writes of one kind of doc over the shared `Store`, base of the per-area state services. Every write
  * goes to the queue first and shows at once; the sync sends it.
  */
@@ -39,8 +45,8 @@ export abstract class DocState<K extends DocKind> {
     return id;
   }
 
-  /** Changes only the given fields. */
-  patch(id: Id, fields: Partial<DocFields<DocByKind[K]>>): Promise<void> {
+  /** Changes only the given fields; null clears an optional one. */
+  patch(id: Id, fields: DocPatch<DocFields<DocByKind[K]>>): Promise<void> {
     return this.store.mutate(this.kind, id, 'patch', fields);
   }
 
