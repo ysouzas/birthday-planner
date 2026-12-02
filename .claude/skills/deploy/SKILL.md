@@ -79,9 +79,9 @@ After a green deploy: the site loads with styles, `GET /api/auth/me` without a t
 
 ## First access (after the first deploy)
 1. On the iPhone: open the site in Safari, Share › Add to Home Screen, open the installed app.
-2. "Sou o administrador" › paste `AUTH_ADMIN_KEY` › `POST /api/auth/bootstrap` creates the first admin device. Works
-   only while no active admin exists (403 after), 5 tries/hour per IP, logged.
-3. Admin › Importar: the initial data file (`party-import.json`, never committed).
+2. "I am the administrator" › paste `AUTH_ADMIN_KEY` › `POST /api/auth/bootstrap` creates the first admin device.
+   Works only while no active admin exists (403 after), 5 tries/hour per IP, logged.
+3. Admin › Import a file: the initial data file (`party-import.json`, never committed).
 4. Other devices ask for access; approve them in Admin (desktop as `admin`, others as `user`).
 
 Recovery (every admin device lost): approve a pending request with the key, from PowerShell:
@@ -103,4 +103,4 @@ Invoke-RestMethod -Method Post -Uri "$api/auth/requests/<requestId>/approve" -He
 
 ## Rollback
 `git revert <bad-commit>` on a branch, PR, merge to `main` (with OK); the workflow redeploys. Deploys never restore
-data: deleted items stay 7 days in the trash; Admin › Exportar backup is the full JSON backup.
+data: deleted items stay 7 days in the trash; Admin › Export a backup is the full JSON backup.

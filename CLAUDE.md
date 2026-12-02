@@ -1,10 +1,10 @@
 # Birthday Planner
 
-PWA to plan a 1st birthday party ("Festa de 1 ano"): guests with RSVP, couples and children, vendor budgets with
+PWA to plan a 1st birthday party ("1st birthday"): guests with RSVP, couples and children, vendor budgets with
 price tiers and a simulator, tasks, automatic table seating, and an admin area that approves devices. Used on an
 iPhone and a desktop, synced through the cloud, and usable offline.
 
-`docs/SPEC.md` is the source of truth (Portuguese). Where it and the mockups disagree, the spec wins. UI rules:
+`docs/SPEC.md` is the source of truth. Where it and the mockups disagree, the spec wins. UI rules:
 `docs/ui.md`. Local run and deploy: `docs/local-and-deploy.md`.
 
 ## Stack
@@ -59,7 +59,8 @@ Run lint, format check, both test suites and the build before finishing any chan
 
 ## Conventions
 
-1. **English** in code, comments, docs (except `docs/SPEC.md`), commit messages and test names.
+1. **English** in code, comments, docs (all Markdown, the spec included), commit messages and test names. The only
+   Portuguese allowed is the `pt` column of the `*.i18n.ts` tables (and test assertions checking the Portuguese UI).
 2. **Angular 22:** services with `@Service()`, state in signals (`signal`, `computed`, `linkedSignal`, `resource`),
    built-in control flow (`@if`, `@for`, `@switch`), standalone components, `inject()`. Only APIs that exist in the
    installed versions.
@@ -69,9 +70,11 @@ Run lint, format check, both test suites and the build before finishing any chan
 5. **i18n:** every visible text lives in the screen's `*.i18n.ts` table with **pt and en** side by side (shared ones
    in `core/common.i18n.ts`), so a missing translation does not compile. Language and theme always follow the device:
    no in-app switch. API errors are codes from `shared/errors.ts`, translated in the app.
-6. **Tests:** one spec per service, component, use case and shared module, in `tests/` (app) or `api/tests/` (API).
+6. **English names:** routes, file names, stored defaults and static files (`index.html`, the manifest) are English;
+   visible text comes only from the i18n tables.
+7. **Tests:** one spec per service, component, use case and shared module, in `tests/` (app) or `api/tests/` (API).
    Table Storage and Functions are faked (`api/tests/support/`).
-7. Clean code: small functions with one job, domain names, no `any`, no `!`, no magic numbers, early returns, comments
+8. Clean code: small functions with one job, domain names, no `any`, no `!`, no magic numbers, early returns, comments
    explain _why_.
 
 ## Security (non-negotiable)
@@ -91,8 +94,8 @@ Run lint, format check, both test suites and the build before finishing any chan
 
 - **No real personal data anywhere in the repo**: no names of the child, guests, partners or vendors, no phones,
   emails or addresses. Not in code, fixtures, tests, docs, screenshots or commit messages.
-- Placeholders only: app "Birthday Planner" / "Festa de 1 ano", event `party-1`, guests "Guest A" / "Convidado A",
-  vendor "Venue A" / "Espaço A".
+- Placeholders only: app "Birthday Planner" / "1st birthday", event `party-1`, guests "Guest A", vendor "Venue A" (the
+  `pt` column and its tests use their Portuguese twins).
 - Real data lives only in the import file (`party-import.json`), kept outside the repo or gitignored, never committed.
 - Before every commit, grep the diff for real names you have seen in the sources and remove them.
 

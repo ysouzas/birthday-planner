@@ -65,7 +65,7 @@ asks for its line (`logThisCall`) when the body deletes something.
 Per-op role rule (the one role check below the guard, in the use case `app/docs/mutations.ts` `checkAllowed`): an op
 with `target: 'event'` (any action) from a `user` caller answers `refused` `event-admin-only` before any read or
 write; the other ops of the batch still apply. The role is `caller.role` from the token row, never the body. Hiding
-Configurações and the Mesas layout/seat controls in the app is only convenience.
+Party settings and the Tables layout/seat controls in the app is only convenience.
 
 ## Access flow (spec 6)
 - Request: client sends `{ name, deviceLabel, requestSecretHash }` (SHA-256 of 32 random bytes kept in IndexedDB).

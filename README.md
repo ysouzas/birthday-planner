@@ -1,6 +1,6 @@
 # Birthday Planner
 
-PWA to plan a 1st birthday party ("Festa de 1 ano"), used on a phone and a desktop by the hosts. Data lives in the
+PWA to plan a 1st birthday party ("1st birthday"), used on a phone and a desktop by the hosts. Data lives in the
 cloud, syncs between devices and keeps working offline. Portuguese and English, light and dark, always following the
 device.
 
@@ -63,4 +63,4 @@ App (src/)                       ── /api/... + x-device-token ──▶  API
 ## Privacy
 
 This repository is public. It never contains real guest, family or vendor data: fixtures and docs use placeholders
-(`Convidado A`, `Espaço A`). The real data is imported in the app from a file that is never committed.
+(`Guest A`, `Venue A`). The real data is imported in the app from a file that is never committed.

@@ -19,7 +19,7 @@ queue ordering, 401 never drops work, `{ instant }` reads).
 6. A 401 stops sending and never drops the queue by itself. The interceptor then drops the token, which is a
    sign-out: the copy, queue and conflicts of that identity are cleared (a shared device never shows them to the
    next person), and a different identity's copy is wiped on open before anything is read.
-7. "Atualizar dados" (Mais › Este aparelho, every device; `core/data-refresh.ts` → `Sync.reload()`) downloads the
+7. "Refresh data" (More › This device, every device; `core/data-refresh.ts` → `Sync.reload()`) downloads the
    whole copy again with no cursor and keeps the identity, the queue and the conflicts. It sends the queue first and
    pulls the full copy only once the queue is empty (else nothing is dropped and the count is shown); offline it is
    disabled. The full answer replaces the copy in one transaction, so a failed download keeps the old one.
@@ -47,7 +47,7 @@ async setRsvp(id: Id, rsvp: Rsvp): Promise<void> {
 ```
 `Store.mutate(kind, id, patch)` records `{ opId, kind, docId, patch, baseUpdatedAt: current?.updatedAt ?? null, at }`.
 Creating = `mutate` with every field and `baseUpdatedAt: null` (PUT). Delete = op `delete` → server soft delete;
-the shell shows "Excluído · Desfazer" for 10 s (`core/undo.ts`, calls `trash/{undoId}/restore`).
+the shell shows "Deleted · Undo" for 10 s (`core/undo.ts`, calls `trash/{undoId}/restore`).
 Couples and deletes are ONE op on the edited guest (`{ partnerId }`, null unpairs; `delete`): the server writes the
 other sides. Until it answers, `Store`'s overlay shows them with the shared rules (`core/guest-links.ts`,
 `LINK_EFFECTS` per kind); never queue a second op for the partner's doc to link or unlink. The host mark and the
@@ -81,17 +81,17 @@ puts and patches; nothing saves where a box sits (the drawing arranges itself).
 - Access request polling: `requests/status` every 3 s, backoff to 15 s, paused while hidden, resumed on focus.
 
 ## Conflict UI (mockup board `#Offline`)
-A card per conflicting field: "Guest D · restrição alimentar", "Sua versão" vs "Versão do <updatedBy>", buttons
-"Manter a minha" (re-send the patch with the server's `updatedAt` as base) / "Usar a outra versão" (drop mine). Different
+A card per conflicting field: "Guest D · dietary needs", "Your version" vs "Version by <updatedBy>", buttons
+"Keep mine" (re-send the patch with the server's `updatedAt` as base) / "Use the other version" (drop mine). Different
 fields never conflict (the server merges them).
 
 ## Indicator (`components/sync-bar`)
-Top of every screen: `Sincronizado` (ok pill) · `Sincronizando` (info) · `Offline` / `Tentando de novo` /
-`N alterações aguardando` (warn) · `N conflitos` (bad, opens the conflict cards) · the offline banner and "Última
-sincronização há 12 minutos". Uses `core/connectivity.ts` (online/visible signals) plus the result of real calls,
+Top of every screen: `Synced` (ok pill) · `Syncing` (info) · `Offline` / `Retrying` /
+`N changes waiting` (warn) · `N conflicts` (bad, opens the conflict cards) · the offline banner and "Last
+synced 12 minutes ago". Uses `core/connectivity.ts` (online/visible signals) plus the result of real calls,
 since `navigator.onLine` lies on iOS.
 
 ## Tests (`tests/core/*.spec.ts`, Vitest + jsdom, `fake-indexeddb`)
 Queue order across kinds; optimistic copy; replay applies/conflicts/refused; 401 keeps the queue; backoff timing with
-fake timers; pull merge with tombstones and cursor; "Atualizar dados" keeps the queue; storage failure falls back.
+fake timers; pull merge with tombstones and cursor; "Refresh data" keeps the queue; storage failure falls back.
 E2E (Playwright): offline edit → indicator → online → synced; two contexts editing the same field → conflict card.

@@ -38,24 +38,24 @@ npx --yes @azure/static-web-apps-cli start    # or: :4280, applies staticwebapp.
 Use `swa start` whenever a change touches headers, CSP, routes or the service worker.
 
 ## 4. First admin device (local)
-On the access screen: "Sou o administrador", paste the dev key from `local.settings.json`. Or by curl:
+On the access screen: "I am the administrator", paste the dev key from `local.settings.json`. Or by curl:
 ```bash
 curl -s -X POST http://localhost:7071/api/auth/bootstrap -H 'content-type: application/json' \
-  -d '{"name":"Exemplo","deviceLabel":"Desktop","adminKey":"dev-admin-key-local-0000000000000000"}'
+  -d '{"name":"Example","deviceLabel":"Desktop","adminKey":"dev-admin-key-local-0000000000000000"}'
 ```
 Then send the returned token as `x-device-token` (never `Authorization`). A second browser profile asks for access and
 is approved from Admin, which exercises the code flow.
 
 ## 5. Seed fictitious data
-Admin › Importar with a fixture JSON from `api/tests/support/fixtures.ts` (placeholder names: `Convidado A`,
-`Criança B`, `Fornecedor Exemplo`). Never import the real `party-import.json` into a local run whose
+Admin › Import a file with a fixture JSON from `api/tests/support/fixtures.ts` (placeholder names: `Guest A`,
+`Child B`, `Vendor Example`). Never import the real `party-import.json` into a local run whose
 screenshots you share.
 
 ## 6. Check it works
 1. Phone size (390×844 and the iPhone 16 Pro 402×874) and desktop (1440×900), light and dark.
-2. Convidados: totals, a family group, confirm a parent and see the child's effective status change.
-3. Orçamentos: a per-person budget with tiers; move the simulator and see the total follow `festa-rules`.
-4. Offline: DevTools offline, edit a guest, the indicator shows "Offline · 1 alteração"; back online it syncs.
+2. Guests: totals, a family group, confirm a parent and see the child's effective status change.
+3. Budgets: a per-person budget with tiers; move the simulator and see the total follow `festa-rules`.
+4. Offline: DevTools offline, edit a guest, the indicator shows "Offline · 1 change waiting"; back online it syncs.
 5. Reload: data shows at once from IndexedDB, then refreshes.
 With Playwright MCP tools available, drive these steps and take screenshots as evidence; compare against the
 matching board of `docs/mockups.html` (`#Main`, `#Orcamentos`, ...).

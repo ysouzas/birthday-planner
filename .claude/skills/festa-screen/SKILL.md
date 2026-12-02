@@ -1,11 +1,11 @@
 ---
 name: festa-screen
-description: Recipe to build or change a screen of the Birthday Planner app (Angular 22): the lazy route under the shell, the standalone page component with signals and control flow, its *.i18n.ts table in pt and en, Tailwind token classes only (pills, card), phone layout with the tab bar and safe areas plus the desktop sidebar/table/side panel from 1024 px, the accessibility checklist, where the data comes from (state services over the IndexedDB copy, @shared rules for numbers) and the specs in tests/pages. Use whenever you create or change anything in src/app/pages, src/app/components or src/app/shell, add a route, add visible text, or are asked to build a screen such as Convidados, Orçamentos, Comparar, Tarefas, Mesas, Admin, Importar, Acesso or Configurações.
+description: Recipe to build or change a screen of the Birthday Planner app (Angular 22): the lazy route under the shell, the standalone page component with signals and control flow, its *.i18n.ts table in pt and en, Tailwind token classes only (pills, card), phone layout with the tab bar and safe areas plus the desktop sidebar/table/side panel from 1024 px, the accessibility checklist, where the data comes from (state services over the IndexedDB copy, @shared rules for numbers) and the specs in tests/pages. Use whenever you create or change anything in src/app/pages, src/app/components or src/app/shell, add a route, add visible text, or are asked to build a screen such as Guests, Budgets, Compare, Tasks, Tables, Admin, Import a file, Access or Party settings.
 ---
 
 # Build a screen
 
-Sources, in this order: `docs/SPEC.md` (section 10 "Telas" plus the rules section the screen shows), `docs/ui.md`
+Sources, in this order: `docs/SPEC.md` (section 10 "Screens" plus the rules section the screen shows), `docs/ui.md`
 (tokens, layout and the description of that screen), `CLAUDE.md`. Data and writes: the `festa-sync` skill. Numbers:
 the `festa-rules` skill. Angular API doubts: the `angular-developer` skill. If the spec and `ui.md` disagree, the spec
 wins; fix `ui.md` in the same change.
@@ -37,9 +37,9 @@ Signed-in screens are lazy children of the shell; the access screens are outside
   path: '',
   loadComponent: () => import('./shell/shell').then(m => m.Shell),
   children: [
-    { path: '', pathMatch: 'full', redirectTo: 'convidados' },
-    { path: 'convidados', loadComponent: () => import('./pages/guests/guests').then(m => m.Guests) },
-    { path: 'convidados/:id', loadComponent: () => import('./pages/guest-detail/guest-detail').then(m => m.GuestDetail) },
+    { path: '', pathMatch: 'full', redirectTo: 'guests' },
+    { path: 'guests', loadComponent: () => import('./pages/guests/guests').then(m => m.Guests) },
+    { path: 'guests/:id', loadComponent: () => import('./pages/guests/guest-detail').then(m => m.GuestDetail) },
     // ...
   ],
 },
@@ -47,11 +47,11 @@ Signed-in screens are lazy children of the shell; the access screens are outside
 { path: '**', redirectTo: '' },
 ```
 
-- The URLs the person sees are Portuguese, like the tabs: `convidados`, `orcamentos`, `tarefas`, `mesas`, `mais`,
-  `progresso` (sub-screens follow: `convidados/:id`, `convidados/afinidade`, `orcamentos/:id`, `mais/importar`...; a
-  fixed sub-path goes **before** the `:id` route of the same parent). Folders, classes and code
-  stay English (`pages/guests`, `Guests`). `access` predates this and stays. Route params read with `input()`
-  (component input binding) or `ActivatedRoute` turned into a signal.
+- Routes are English, like folders, classes and code: `guests`, `budgets`, `tasks`, `tables`, `more`, `progress`,
+  `access` (sub-screens follow: `guests/:id`, `guests/affinity`, `budgets/new`, `budgets/:id`,
+  `budgets/compare/:category`, `more/import`, `more/settings`, `more/trash`; a fixed sub-path goes **before** the
+  `:id` route of the same parent). Only the visible labels are translated, from the i18n tables. Route params read
+  with `input()` (component input binding) or `ActivatedRoute` turned into a signal.
 - Add the tab or sidebar entry in `shell/shell.ts` (`items`, label key in `core/common.i18n.ts`, SVG path) with
   `routerLink` + `routerLinkActive` + `ariaCurrentWhenActive="page"` (active tab `text-accent font-semibold`, active
   sidebar item `bg-ink text-canvas`).
@@ -109,7 +109,7 @@ export class Guests {
   `headcount`, `computeBudget`, `partyTotals`, `autoSeat`, task sections). Never re-implement a rule or store a
   result.
 - **Write** only through the state service methods (`store.mutate(kind, id, patch)`): changed fields only, client
-  UUID for new docs. Never `fetch`/`HttpClient` from a page. Deletes show the "Excluído · Desfazer" toast.
+  UUID for new docs. Never `fetch`/`HttpClient` from a page. Deletes show the "Deleted · Undo" toast.
 - **Simulators** (budget detail, compare) are local signals initialised from the current headcount; they never write.
 - Admin data (requests, devices, activity, trash, import/export) goes through `core/api-client` methods, online only,
   with a clear offline message.
@@ -121,16 +121,17 @@ export class Guests {
 import type { Messages } from '@core/i18n';
 
 export const GUESTS_TEXT = {
-  title: { pt: 'Convidados', en: 'Guests' },
-  infantsNote: { pt: '{n} bebês até 3 anos não pagam.', en: '{n} babies up to 3 years old are free.' },
-  search: { pt: 'Buscar por nome, restrição ou família', en: 'Search by name, restriction or family' },
+  // Each `pt` holds the Brazilian Portuguese twin of `en` (left out here: Markdown stays English).
+  title: { pt: '…', en: 'Guests' },
+  infantsNote: { pt: '…', en: '{n} babies up to 3 years old are free.' },
+  search: { pt: '…', en: 'Search by name, restriction or family' },
 } satisfies Messages;
 ```
 
 - **Every** visible string, `aria-label`, `title`, placeholder and toast: pt (Brazilian Portuguese) and en, side by
-  side. Shared ones (app name, tabs, Salvar, Cancelar) in `core/common.i18n.ts`.
+  side. Shared ones (app name, tabs, Save, Cancel) in `core/common.i18n.ts`.
 - Enum labels keyed by the enum value (`ageGroup_child`, `rsvp_declined`, `category_venue`), never shown raw.
-- Plurals: separate keys (`guestOne` / `guestMany`) or a count-aware helper; never "convidado(s)".
+- Plurals: separate keys (`guestOne` / `guestMany`) or a count-aware helper; never "guest(s)".
 - Money, numbers and dates through `Intl` with `I18n.locale()`; money is EUR.
 - Short sentences, buttons with a verb. No real names in examples.
 
@@ -145,7 +146,7 @@ export const GUESTS_TEXT = {
 - Titles `font-display text-[26px] font-bold tracking-tight lg:text-[28px]`; body `text-[15px]`; secondary
   `text-xs text-muted`.
 - Long class strings repeated in a loop go in a `protected readonly xClass` on the component (as `shell.ts` does).
-- **SVG drawings** (the Afinidade canvas, `pages/affinity/affinity-canvas`): colours through `fill-*` / `stroke-*`
+- **SVG drawings** (the Affinity canvas, `pages/affinity/affinity-canvas`): colours through `fill-*` / `stroke-*`
   token classes (`fill-surface`, `stroke-ink`), geometry as attributes; a meaning carried by a line style (solid vs
   dashed) also has a legend in words. The `svg` is `role="img"` with an i18n `aria-label`, and an equivalent list
   view does everything the drawing does from the keyboard. The boxes are placed by `affinity-layout.ts` (automatic,
@@ -159,7 +160,7 @@ export const GUESTS_TEXT = {
   tab bar). Anything fixed to the bottom (a save bar) sits above the tab bar and adds
   `pb-[max(env(safe-area-inset-bottom),0.5rem)]`.
 - Desktop with `lg:` (≥ 1024 px, the shell shows the sidebar): lists become wide tables, the detail opens in a side
-  panel next to the list (Convidados), compare tables show every column.
+  panel next to the list (Guests), compare tables show every column.
 - Wide tables on phones: horizontal scroll inside the card with the first column sticky, never page-level overflow.
 - Check at 390 × 844, 402 × 874 (iPhone 16 Pro) and 1440 × 900, in light and dark.
 
@@ -173,7 +174,7 @@ export const GUESTS_TEXT = {
       `aria-checked`; filter tiles and chips are buttons with `aria-pressed`.
 - [ ] Visible focus (`focus-visible:` outline in `accent`), logical tab order, no positive `tabindex`.
 - [ ] Icons `aria-hidden="true"`; icon-only buttons have an `aria-label`.
-- [ ] Live updates that matter (sync state, "Aguardando aprovação" turning into approved, toasts) in an
+- [ ] Live updates that matter (sync state, "Waiting for approval" turning into approved, toasts) in an
       `aria-live="polite"` region.
 - [ ] Contrast ≥ 4.5:1 in both themes; inputs ≥ 16 px (global); `prefers-reduced-motion` respected.
 
@@ -193,7 +194,7 @@ function render(language: string): HTMLElement {
 Cover at least:
 
 - the main texts in **pt and en** (`pt-PT` / `pt-BR` → Portuguese, `en-US` → English);
-- the numbers the screen shows, from fixture data with placeholder names (`Convidado A`, `Criança B`, `Espaço A`),
+- the numbers the screen shows, from fixture data with placeholder names (`Guest A`, `Child B`, `Venue A`),
   matching the `festa-rules` worked examples where they apply;
 - each user action calls the right state method with the right patch (state service faked with
   `TestBed.overrideProvider` or a provider with signals);

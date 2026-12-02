@@ -91,7 +91,7 @@ On the access screen choose "Sou o administrador" / "I am the administrator" and
 
 ```bash
 curl -s -X POST http://localhost:7071/api/auth/bootstrap -H 'content-type: application/json' \
-  -d '{"name":"Exemplo","deviceLabel":"Desktop","adminKey":"dev-admin-key-local-0000000000000000"}'
+  -d '{"name":"Example","deviceLabel":"Desktop","adminKey":"dev-admin-key-local-0000000000000000"}'
 ```
 
 Send the returned token in the `x-device-token` header (never `Authorization`). A second browser profile can then ask
@@ -99,7 +99,7 @@ for access and be approved from Admin, which exercises the code flow.
 
 ### Fictitious data
 
-Import a fixture with placeholder names (`Convidado A`, `Criança B`, `Espaço A`) from Admin › Importar. Never import
+Import a fixture with placeholder names (`Guest A`, `Child B`, `Venue A`) from Admin › Import a file. Never import
 the real `party-import.json` into a local run whose screenshots you share.
 
 ## Tests and checks
@@ -186,21 +186,22 @@ password manager. It is never written to the repo, an issue, a log, a file on di
 
 1. On the iPhone, open the site in Safari, **Share › Add to Home Screen**, and open the installed app (the installed
    PWA has storage separate from Safari: asking for access in Safari would be lost).
-2. On the access screen tap **"Sou o administrador"**, type your name and paste `AUTH_ADMIN_KEY`. The app calls
+2. On the access screen tap **"I am the administrator"**, type your name and paste `AUTH_ADMIN_KEY`. The app calls
    `POST /api/auth/bootstrap` and this device becomes the first `admin`. This works only while no active admin exists
    (403 `bootstrap-closed` after that), 5 tries per hour per IP, and every try is in the activity log.
-3. **Admin › Importar**: import the initial data file (`party-import.json`, kept outside the repo, never committed).
-4. Every other device (desktop, partner's phone) opens the site, installs it, taps **"Pedir acesso"** and shows its
-   code. On the admin device, **Admin › Pedidos de acesso**: check that the code matches, pick the role (`admin` for
+3. **Admin › Import a file**: import the initial data file (`party-import.json`, kept outside the repo, never
+   committed).
+4. Every other device (desktop, partner's phone) opens the site, installs it, taps **"Ask for access"** and shows its
+   code. On the admin device, **Admin › Access requests**: check that the code matches, pick the role (`admin` for
    the hosts' own devices, `user` otherwise) and approve.
 
 ## Recovery (every admin device lost)
 
 The key still approves a pending request, from any computer with PowerShell:
 
-1. On a new device, install the app and tap **"Pedir acesso"**. Keep the waiting screen open (the request expires in
+1. On a new device, install the app and tap **"Ask for access"**. Keep the waiting screen open (the request expires in
    15 minutes) and note the request id it shows (open question: the waiting screen must show the `requestId`, for
-   example under a "Detalhes" toggle, because `GET auth/requests` is admin-only and accepts no admin key).
+   example under a "Details" toggle, because `GET auth/requests` is admin-only and accepts no admin key).
 2. Run, replacing `<requestId>`:
 
 ```powershell
@@ -217,7 +218,7 @@ try {
 }
 ```
 
-3. The waiting screen turns into the app within a few seconds, as an `admin`. Then, in Admin › Aparelhos, revoke the
+3. The waiting screen turns into the app within a few seconds, as an `admin`. Then, in Admin › Devices, revoke the
    lost devices.
 
 The key is typed at the prompt, so it never lands in the shell history. If the key itself may have leaked, rotate it:
@@ -240,8 +241,8 @@ existing device tokens keep working.
 
 - **Code:** `git revert <bad-commit>` on a branch, open a PR, merge to `main` with the owner's OK; the workflow
   redeploys the previous behaviour. There is no "redeploy an old run": the workflow always deploys `main`.
-- **Data:** a deploy never touches data. Deleted items stay 7 days in the trash (Admin › Lixeira › Restaurar). Admin ›
-  Exportar backup downloads the full JSON; import it with **Substituir tudo** to go back to that copy (what exists now
-  goes to the trash first).
-- **Access:** revoke a device in Admin › Aparelhos (effective within a minute). Lost every admin device: recovery
+- **Data:** a deploy never touches data. Deleted items stay 7 days in the trash (Admin › Trash › Restore). Admin ›
+  Export a backup downloads the full JSON; import it with **Replace everything** to go back to that copy (what exists
+  now goes to the trash first).
+- **Access:** revoke a device in Admin › Devices (effective within a minute). Lost every admin device: recovery
   above.
