@@ -57,14 +57,26 @@ export interface AdultPrice {
 
 const byFromAdults = (a: PriceTier, b: PriceTier): number => a.fromAdults - b.fromAdults;
 
+/** The tiers in `fromAdults` order (a copy). */
+export const sortTiers = (tiers: readonly PriceTier[]): PriceTier[] => [...tiers].sort(byFromAdults);
+
+/**
+ * Index, in sortTiers order, of the tier that prices `adults`: the highest with `fromAdults <= adults`, else the
+ * first one. -1 without tiers.
+ */
+export function tierIndexFor(tiers: readonly PriceTier[], adults: number): number {
+  const reached = sortTiers(tiers).filter(tier => tier.fromAdults <= adults).length - 1;
+  return reached >= 0 ? reached : tiers.length > 0 ? 0 : -1;
+}
+
 /** Price of the highest tier with `fromAdults <= adults`; below the first tier, the first one (`belowTiers`). */
 export function adultPriceFor(tiers: readonly PriceTier[], adults: number): AdultPrice {
-  const sorted = [...tiers].sort(byFromAdults);
-  const reached = sorted.filter(tier => tier.fromAdults <= adults).at(-1);
-  if (reached) {
-    return { adultPrice: reached.adultPrice, belowTiers: false };
+  const sorted = sortTiers(tiers);
+  const tier = sorted[tierIndexFor(sorted, adults)];
+  if (!tier) {
+    return { adultPrice: 0, belowTiers: false };
   }
-  return { adultPrice: sorted[0]?.adultPrice ?? 0, belowTiers: sorted.length > 0 };
+  return { adultPrice: tier.adultPrice, belowTiers: adults < tier.fromAdults };
 }
 
 export const PER_PERSON_LINE_KINDS = ['adults', 'children', 'infants', 'staff'] as const;
