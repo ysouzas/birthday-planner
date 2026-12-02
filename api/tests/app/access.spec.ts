@@ -247,6 +247,17 @@ describe('access use cases', () => {
       });
     });
 
+    it('drops control characters and bidi overrides from names', () => {
+      const parsed = parseAccessRequest({
+        name: 'Guest\u202e A\u0000',
+        deviceLabel: '\u200bTab\nlet',
+        requestSecretHash: hash,
+      });
+      expect([parsed.name, parsed.deviceLabel]).toEqual(['Guest A', 'Tab let']);
+      const onlyHidden = () => parseAccessRequest({ name: '\u202e', deviceLabel: 'T', requestSecretHash: hash });
+      expect(syncRefusal(onlyHidden).code).toBe('name-required');
+    });
+
     it('refuses missing, long or malformed fields', () => {
       const codeOf = (body: Record<string, unknown>) => syncRefusal(() => parseAccessRequest(body)).code;
       expect(codeOf({ name: ' ', deviceLabel: 'T', requestSecretHash: hash })).toBe('name-required');

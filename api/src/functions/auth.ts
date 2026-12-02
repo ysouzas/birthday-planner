@@ -63,7 +63,7 @@ app.http('bootstrapAdmin', {
   authLevel: 'anonymous',
   route: 'auth/bootstrap',
   handler: handle(async request => {
-    throttle(['bootstrapPerIp', clientIp(request)]);
+    throttle(['bootstrapPerIp', clientIp(request)], ['bootstrapTotal', '*']);
     const granted = await bootstrapAdmin(accessDeps(), parseBootstrap(await readBody(request)));
     const { token: _token, ...identity } = granted;
     rememberCaller(request, identity); // the activity line names the new device

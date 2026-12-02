@@ -121,6 +121,30 @@ describe('functions/guard', () => {
     );
   });
 
+  it('caps the lines written for calls without a valid token, and never logs throttled calls', async () => {
+    const anonymous = (ip: string) =>
+      call('revokeDevice', { method: 'DELETE', headers: { 'x-forwarded-for': ip }, params: { deviceId: 'x' } });
+    for (let i = 0; i < 25; i++) {
+      expect((await anonymous('192.0.2.1')).status).toBe(401);
+    }
+    expect(await listActivity(200)).toHaveLength(20);
+    for (let i = 0; i < 100; i++) {
+      await anonymous(`192.0.2.${i + 10}`);
+    }
+    expect(await listActivity(200)).toHaveLength(100);
+
+    const admin = seedDevice('Admin A', 'admin');
+    await call('revokeDevice', { method: 'DELETE', headers: admin.headers, params: { deviceId: 'x' } });
+    expect((await listActivity(1))[0]).toMatchObject({ name: 'Admin A', status: 404 });
+
+    resetThrottle();
+    resetStore();
+    for (let i = 0; i < 7; i++) {
+      await call('bootstrapAdmin', { method: 'POST', body: { name: 'X', deviceLabel: 'P', adminKey: 'wrong' } });
+    }
+    expect((await listActivity(200)).map(entry => entry.status)).toEqual([403, 403, 403, 403, 403]);
+  });
+
   it('turns a storage failure while checking the token into a bare 500', async () => {
     const ctx = context();
     const handler = vi.fn<HttpHandler>();

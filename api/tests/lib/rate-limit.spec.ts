@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { resetClock, setClock } from '../../src/lib/clock.js';
-import { resetThrottle, throttle } from '../../src/lib/rate-limit.js';
+import { allow, resetThrottle, throttle } from '../../src/lib/rate-limit.js';
 
 const MINUTE = 60_000;
 
@@ -64,5 +64,20 @@ describe('lib/rate-limit', () => {
       expect(attempt(['bootstrapPerIp', 'a'])).toBe('ok');
     }
     expect(attempt(['bootstrapPerIp', 'a'])).toMatchObject({ status: 429 });
+  });
+
+  it('caps bootstrap attempts from everyone together at 30 per hour', () => {
+    for (let i = 0; i < 30; i++) {
+      expect(attempt(['bootstrapPerIp', `ip-${i}`], ['bootstrapTotal', '*'])).toBe('ok');
+    }
+    expect(attempt(['bootstrapPerIp', 'fresh'], ['bootstrapTotal', '*'])).toMatchObject({ status: 429 });
+  });
+
+  it('answers allow() without throwing, counting only allowed calls', () => {
+    for (let i = 0; i < 20; i++) {
+      expect(allow(['anonymousLogPerIp', 'a'], ['anonymousLogTotal', '*'])).toBe(true);
+    }
+    expect(allow(['anonymousLogPerIp', 'a'], ['anonymousLogTotal', '*'])).toBe(false);
+    expect(allow(['anonymousLogPerIp', 'b'], ['anonymousLogTotal', '*'])).toBe(true);
   });
 });

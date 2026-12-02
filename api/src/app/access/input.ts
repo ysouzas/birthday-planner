@@ -9,11 +9,17 @@ const SHA256_HEX = /^[0-9a-f]{64}$/;
 /** 32 random bytes in base64url are 43 characters; a shorter secret could be guessed. */
 const SECRET_PATTERN = new RegExp(`^[A-Za-z0-9_-]{43,${MAX_SECRET_LENGTH}}$`);
 
+/**
+ * Control and format characters (zero-width, bidi overrides): names are shown to the admin next to the code to
+ * compare, so they must not reorder or hide what is displayed around them.
+ */
+const HIDDEN_CHARACTERS = /[\p{Cc}\p{Cf}]/gu;
+
 type Body = Record<string, unknown>;
 
 function requiredText(body: Body, field: string, max: number, missing: ApiErrorCode): string {
   const raw = body[field];
-  const value = typeof raw === 'string' ? cleanName(raw) : '';
+  const value = typeof raw === 'string' ? cleanName(raw.replace(HIDDEN_CHARACTERS, ' ')) : '';
   if (!value) {
     refuse('invalid', missing);
   }

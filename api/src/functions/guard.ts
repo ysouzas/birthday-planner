@@ -14,7 +14,8 @@ import { app } from '@azure/functions';
 
 import { recordActivity } from '../lib/activity.js';
 import { ADMIN_KEY_CALLER, authenticate, hasAdminKey, maybeCallerOf, rememberCaller } from '../lib/auth.js';
-import { errorResponse, responseFor } from '../lib/http.js';
+import { clientIp, errorResponse, responseFor } from '../lib/http.js';
+import { allow } from '../lib/rate-limit.js';
 
 import type { Caller } from '../app/access/ports.js';
 
@@ -57,13 +58,27 @@ type Result = HttpResponseInit | HttpResponse;
 
 const statusOf = (result: Result): number => result.status ?? 200;
 
+const RATE_LIMITED = 429;
+
+/**
+ * Whether this call gets a line. Throttled calls never do (the calls that filled the window did), and calls without a
+ * valid token are capped, so nobody can flood the log (and the storage bill) by repeating a refused call.
+ */
+function worthLogging(name: string, request: HttpRequest, status: number, caller: Caller | undefined): boolean {
+  if (!LOGGED.has(name) || status === RATE_LIMITED) {
+    return false;
+  }
+  return caller !== undefined || allow(['anonymousLogPerIp', clientIp(request)], ['anonymousLogTotal', '*']);
+}
+
 /** One line of the activity log; a failure to write it never changes the answer. */
 async function log(name: string, request: HttpRequest, status: number, context: InvocationContext): Promise<void> {
-  if (!LOGGED.has(name)) {
+  const caller = maybeCallerOf(request);
+  if (!worthLogging(name, request, status, caller)) {
     return;
   }
   try {
-    await recordActivity(name, request, status, maybeCallerOf(request));
+    await recordActivity(name, request, status, caller);
   } catch (err) {
     context.warn('Activity log write failed', err);
   }

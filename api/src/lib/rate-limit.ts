@@ -24,6 +24,14 @@ export const RULES = {
   requestStatus: { limit: 1, windowMs: SECOND_MS },
   /** Bootstrap attempts per client address. */
   bootstrapPerIp: { limit: 5, windowMs: HOUR_MS },
+  /** Bootstrap attempts from everyone together (addresses can be faked). */
+  bootstrapTotal: { limit: 30, windowMs: HOUR_MS },
+  /**
+   * Activity lines written for calls without a valid token (refused 401s, public routes): enough to see an attack,
+   * never an unbounded stream of writes from anyone on the internet.
+   */
+  anonymousLogPerIp: { limit: 20, windowMs: HOUR_MS },
+  anonymousLogTotal: { limit: 100, windowMs: HOUR_MS },
 } satisfies Record<string, Rule>;
 export type RuleName = keyof typeof RULES;
 
@@ -50,11 +58,13 @@ function sweep(at: number): void {
   }
 }
 
+type Check = [RuleName, string];
+
 /**
- * Counts one call against every `[rule, key]` given. When any of them is used up, nothing is counted and the call
- * ends with 429 `rate-limited` and `Retry-After` (seconds until the oldest call leaves the fullest window).
+ * Counts one call against every `[rule, key]` given, unless one of them is used up: then nothing is counted and the
+ * answer is the wait in ms until the oldest call leaves the fullest window. Null when the call was counted.
  */
-export function throttle(...checks: [RuleName, string][]): void {
+function take(checks: Check[]): number | null {
   const at = now();
   sweep(at);
   const slots = checks.map(([name, key]) => {
@@ -66,13 +76,25 @@ export function throttle(...checks: [RuleName, string][]): void {
     .filter(({ rule, times }) => times.length >= rule.limit)
     .map(({ rule, times }) => (times[0] ?? at) + rule.windowMs - at);
   if (waits.length) {
-    const seconds = Math.max(1, Math.ceil(Math.max(...waits) / SECOND_MS));
-    fail(429, 'rate-limited', { seconds }, { 'Retry-After': String(seconds) });
+    return Math.max(...waits);
   }
   for (const { slot, rule, times } of slots) {
     calls.set(slot, { windowMs: rule.windowMs, times: [...times, at] });
   }
+  return null;
 }
+
+/** Counts the call, or ends it with 429 `rate-limited` and `Retry-After` when a limit is used up. */
+export function throttle(...checks: Check[]): void {
+  const wait = take(checks);
+  if (wait !== null) {
+    const seconds = Math.max(1, Math.ceil(wait / SECOND_MS));
+    fail(429, 'rate-limited', { seconds }, { 'Retry-After': String(seconds) });
+  }
+}
+
+/** Counts the call and answers true, or answers false when a limit is used up (for work that may be skipped). */
+export const allow = (...checks: Check[]): boolean => take(checks) === null;
 
 /** Tests only: forgets every call. */
 export function resetThrottle(): void {
