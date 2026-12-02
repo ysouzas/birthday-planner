@@ -74,6 +74,27 @@ describe('AffinityCanvas', () => {
     expect(line(picked, 'f1|f2')?.getAttribute('class')).toBe('stroke-line-strong');
   });
 
+  it('draws a family line thicker, solid, and offers family first when a line is dropped', () => {
+    const groups = groupList().map(group => ({
+      ...group,
+      links: group.links.map(link => ({ ...link, kind: 'family' as const })),
+    }));
+    const { q, pull, middleOf, linked } = render(groups);
+    const line = q('[data-kind="family"]');
+    expect(line?.getAttribute('stroke-width')).toBe('3');
+    expect(line?.getAttribute('stroke-dasharray')).toBeNull();
+    const [from, to] = groups.map(group => group.id);
+    pull(from, middleOf(to));
+    const kinds = [...(q('[data-testid="link-chooser"]')?.querySelectorAll('[data-testid^="drop-as-"]') ?? [])];
+    expect(kinds.map(button => button.getAttribute('data-testid'))).toEqual([
+      'drop-as-family',
+      'drop-as-friends',
+      'drop-as-acquaintances',
+    ]);
+    q('[data-testid="drop-as-family"]')?.click();
+    expect(linked).toEqual([{ from, to, kind: 'family' }]);
+  });
+
   it('outlines the box being edited and the one a line starts from', () => {
     const { box } = render(groupList(), 'f1', 'f2');
     expect(box('f1').querySelector('rect')?.getAttribute('stroke-width')).toBe('3');

@@ -164,6 +164,7 @@ export const GUESTS_TEXT = {
     en: 'Linked to every family (the hosts’ family).',
   },
   groupLink: { pt: '{name} ({kind})', en: '{name} ({kind})' },
+  kind_family: { pt: 'família', en: 'family' },
   kind_friends: { pt: 'amigos', en: 'friends' },
   kind_acquaintances: { pt: 'conhecidos', en: 'acquaintances' },
 } satisfies Messages;

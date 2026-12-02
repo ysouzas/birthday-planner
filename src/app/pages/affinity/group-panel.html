@@ -100,7 +100,7 @@
         <p [id]="id('link-target')" class="text-sm font-semibold">
           {{ t('linkKindQuestion', { a: box().name, b: other }) }}
         </p>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           @for (kind of kinds; track kind) {
             <button
               type="button"

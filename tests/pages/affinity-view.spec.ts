@@ -1,4 +1,4 @@
-import { ACQUAINTANCES_WEIGHT, FRIENDS_WEIGHT } from '@pages/affinity/affinity-layout';
+import { ACQUAINTANCES_WEIGHT, FAMILY_WEIGHT, FRIENDS_WEIGHT } from '@pages/affinity/affinity-layout';
 import {
   BOX_WIDTH,
   boxViews,
@@ -45,6 +45,17 @@ describe('affinity view helpers', () => {
     const [line, ...others] = lineViews(boxes, groups);
     expect(others).toEqual([]);
     expect(line).toEqual({ key: 'f1|f2', from: 'f1', to: 'f2', kind: 'friends' });
+  });
+
+  it('a family line wins over friends when the two sides disagree, and pulls the hardest', () => {
+    const groups = [
+      affinityGroup('f1', { order: 1, links: [{ groupId: 'f2', kind: 'friends' }] }),
+      affinityGroup('f2', { order: 2, links: [{ groupId: 'f1', kind: 'family' }] }),
+    ];
+    const lines = lineViews(boxViews(groups, []), groups);
+    expect(lines.map(line => line.kind)).toEqual(['family']);
+    expect(layoutLinks(lines)).toEqual([{ from: 'f1', to: 'f2', weight: FAMILY_WEIGHT }]);
+    expect(FAMILY_WEIGHT).toBeGreaterThan(FRIENDS_WEIGHT);
   });
 
   it('a saved place is ignored: the drawing arranges itself', () => {

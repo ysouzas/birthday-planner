@@ -73,7 +73,7 @@ describe('Affinity', () => {
     expect(line.getAttribute('data-kind')).toBe('friends');
     expect(line.getAttribute('stroke-dasharray')).toBeNull();
     expect(textOf(q('[data-testid="legend"]'))).toBe(
-      'Amigos Conhecidos A família dos donos da festa (em verde) liga a todas.'
+      'Família (mais forte) Amigos Conhecidos A família dos donos da festa (em verde) liga a todas.'
     );
     expect(textOf(q('[data-testid="without-box"]'))).toBe('2 pessoas sem família.');
     expect(q('[data-testid="affinity-canvas"]').getAttribute('aria-label')).toContain('2 caixas e 1 ligações');

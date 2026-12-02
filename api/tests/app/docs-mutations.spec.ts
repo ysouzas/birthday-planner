@@ -509,7 +509,7 @@ describe('app/docs mutations', () => {
         DEVICE_A,
         groupOp({ baseUpdatedAt: IMPORTED_AT, fields: { link: { groupId: 'f1', kind: 'friends' } } }),
         groupOp({ baseUpdatedAt: IMPORTED_AT, fields: { link: { groupId: 'f9', kind: 'friends' } } }),
-        groupOp({ baseUpdatedAt: IMPORTED_AT, fields: { link: { groupId: 'f2', kind: 'family' } } }),
+        groupOp({ baseUpdatedAt: IMPORTED_AT, fields: { link: { groupId: 'f2', kind: 'cousins' } } }),
         groupOp({ baseUpdatedAt: IMPORTED_AT, fields: { links: [{ groupId: 'f2', kind: 'friends' }] } })
       );
       expect(results.map(result => result.error?.code ?? result.status)).toEqual([

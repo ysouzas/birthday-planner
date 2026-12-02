@@ -90,11 +90,11 @@ export function hostBoxIds(guests: readonly Guest[], boxOf: ReadonlyMap<Id, Id>)
 // How close two boxes are
 // ---------------------------------------------------------------------------------------------------------------
 
-/** From closest to none: the same box, a friends line, an acquaintances line, nothing. */
+/** From closest to none: the same box, a family line, a friends line, an acquaintances line, nothing. */
 export type Closeness = 'same' | AffinityKind | 'none';
 
 /** Higher = closer; the seating compares tables by these, strongest first. */
-export const CLOSENESS_RANK: Record<Closeness, number> = { same: 3, friends: 2, acquaintances: 1, none: 0 };
+export const CLOSENESS_RANK: Record<Closeness, number> = { same: 4, family: 3, friends: 2, acquaintances: 1, none: 0 };
 
 export interface AffinityGraph {
   /** How close two boxes are; a missing box (null) is close to nobody. */

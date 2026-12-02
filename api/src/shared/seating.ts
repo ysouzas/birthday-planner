@@ -5,7 +5,7 @@
  * sit where they like. Also the table patch whitelist.
  *
  * Affinity is a soft score, not a strict clique: each family unit goes to the table where its box has the most direct
- * lines to the boxes already seated there (same box > friends > acquaintances), as long as it fits. A unit with no
+ * lines to the boxes already seated there (same box > family > friends > acquaintances), as long as it fits. A unit with no
  * line to anyone only fills leftover seats (`wildcardMode`) or opens its own table.
  *
  * Pure and deterministic: same input, same output (ties by guest `order`, then id; then the previous assignment).
@@ -586,13 +586,13 @@ function seatStaff(plan: SeatingPlan, crew: readonly Guest[]): void {
 // By affinity
 // ---------------------------------------------------------------------------------------------------------------
 
-/** How close a unit is to a table: how many boxes there are its own, friends, acquaintances (compared in order). */
-type Score = readonly [same: number, friends: number, acquaintances: number];
+/** How close a unit is to a table: how many boxes there are its own, family, friends, acquaintances (in order). */
+type Score = readonly [same: number, family: number, friends: number, acquaintances: number];
 
-const SCORED: readonly Closeness[] = ['same', 'friends', 'acquaintances'];
+const SCORED: readonly Closeness[] = ['same', 'family', 'friends', 'acquaintances'];
 
-/** Lexicographic: the same box beats any number of friends lines, a friends line any number of acquaintances. */
-const compareScores = (a: Score, b: Score): number => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+/** Lexicographic: the same box beats any number of family lines, a family line any number of friends, and so on. */
+const compareScores = (a: Score, b: Score): number => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3];
 
 const isPositive = (score: Score): boolean => score.some(count => count > 0);
 
@@ -602,11 +602,11 @@ function boxesAt(table: SeatedTable, affinity: Affinity, except: ReadonlySet<Id>
 }
 
 function scoreAt(unit: SeatingUnit, boxes: ReadonlySet<Id>, graph: AffinityGraph): Score {
-  const counts: [number, number, number] = [0, 0, 0];
+  const counts: [number, number, number, number] = [0, 0, 0, 0];
   for (const box of boxes) {
     const index = SCORED.indexOf(graph.closeness(unit.box, box));
     if (index >= 0) {
-      counts[index as 0 | 1 | 2] += 1;
+      counts[index as 0 | 1 | 2 | 3] += 1;
     }
   }
   return counts;
@@ -877,8 +877,8 @@ const LONELY_TABLE_SEATS = 2;
  * than two (the hole a family fills is not always next to friends); someone alone at a table is worse still.
  */
 const LONELY_SEAT_COST = 1.5 * UNLINKED_PERSON_COST;
-/** What a line between two boxes at the same table is worth: friends above acquaintances, both far below the rest. */
-const LINE_GAIN: Record<Closeness, number> = { same: 0, friends: 10, acquaintances: 1, none: 0 };
+/** What a line between two boxes at the same table is worth: family, then friends, then acquaintances. */
+const LINE_GAIN: Record<Closeness, number> = { same: 0, family: 100, friends: 10, acquaintances: 1, none: 0 };
 /** Each person kept at their previous table: only breaks ties, so a small change in the list moves few people. */
 const KEEP_GAIN = 0.01;
 /** Each person a change moves: of two equally good changes, the one that moves fewer people wins. */

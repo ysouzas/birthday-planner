@@ -85,6 +85,19 @@ describe('affinityGraph', () => {
     box('gone', { deletedAt: base.updatedAt, links: [{ groupId: 'f4', kind: 'friends' }] }),
   ]);
 
+  it('a family line is the closest after the same box', () => {
+    const graph = affinityGraph(
+      groupsById([
+        box('f1', { links: [{ groupId: 'f2', kind: 'family' }] }),
+        box('f2', { links: [{ groupId: 'f1', kind: 'friends' }] }),
+      ])
+    );
+    // The two sides disagree: the stronger kind, family, wins.
+    expect(graph.closeness('f1', 'f2')).toBe('family');
+    expect(CLOSENESS_RANK.same > CLOSENESS_RANK.family).toBe(true);
+    expect(CLOSENESS_RANK.family > CLOSENESS_RANK.friends).toBe(true);
+  });
+
   it('same box > friends > acquaintances > none', () => {
     const graph = affinityGraph(groups);
     expect(graph.closeness('f1', 'f1')).toBe('same');
@@ -178,7 +191,11 @@ describe('readers', () => {
       ok: true,
       value: { groupId: 'f2', kind: null },
     });
-    expect(linkChangeReader({ groupId: 'f2', kind: 'family' }, 'link').ok).toBe(false);
+    expect(linkChangeReader({ groupId: 'f2', kind: 'family' }, 'link')).toEqual({
+      ok: true,
+      value: { groupId: 'f2', kind: 'family' },
+    });
+    expect(linkChangeReader({ groupId: 'f2', kind: 'cousins' }, 'link').ok).toBe(false);
     expect(linkChangeReader('f2', 'link').ok).toBe(false);
     const repeated = [
       { groupId: 'f2', kind: 'friends' },

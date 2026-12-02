@@ -25,6 +25,7 @@ export const AFFINITY_TEXT = {
   },
   hostsMark: { pt: 'liga a todos', en: 'linked to all' },
   nobodyYet: { pt: 'Ninguém ainda', en: 'Nobody yet' },
+  legendFamily: { pt: 'Família (mais forte)', en: 'Family (strongest)' },
   legendFriends: { pt: 'Amigos', en: 'Friends' },
   legendAcquaintances: { pt: 'Conhecidos', en: 'Acquaintances' },
   legendHosts: {
@@ -57,6 +58,7 @@ export const AFFINITY_TEXT = {
   linksTitle: { pt: 'Ligações', en: 'Lines' },
   noLinks: { pt: 'Sem ligações ainda.', en: 'No lines yet.' },
   linkKindLabel: { pt: 'Tipo da ligação com {name}', en: 'Kind of line with {name}' },
+  kind_family: { pt: 'Família', en: 'Family' },
   kind_friends: { pt: 'Amigos', en: 'Friends' },
   kind_acquaintances: { pt: 'Conhecidos', en: 'Acquaintances' },
   unlink: { pt: 'Desligar', en: 'Unlink' },

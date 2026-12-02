@@ -30,7 +30,8 @@ const NARROW_GRID = 0.6;
 const BOX_HIT_COST = 4;
 /** A line must clear a box it passes by this much to not count as running across it. */
 const HIT_MARGIN = 6;
-/** Line weights: friends pull harder than acquaintances. */
+/** Line weights: family pulls hardest, then friends, then acquaintances. */
+export const FAMILY_WEIGHT = 1.5;
 export const FRIENDS_WEIGHT = 1;
 export const ACQUAINTANCES_WEIGHT = 0.5;
 

@@ -195,8 +195,8 @@ export interface PartyTable extends BaseDoc {
   order: number;
 }
 
-/** How close two families are: friends (strong) or acquaintances (weaker). */
-export const AFFINITY_KINDS = ['friends', 'acquaintances'] as const;
+/** How close two families are, strongest first: relatives in another box, friends, acquaintances. */
+export const AFFINITY_KINDS = ['family', 'friends', 'acquaintances'] as const;
 export type AffinityKind = (typeof AFFINITY_KINDS)[number];
 
 /** A line between two families; symmetric: the other family lists this one with the same kind. */

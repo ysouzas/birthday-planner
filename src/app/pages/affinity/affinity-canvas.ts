@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 
 import { I18n } from '@core/i18n';
+import { AFFINITY_KINDS } from '@shared/models';
 
 import { AFFINITY_TEXT } from './affinity.i18n';
 import { boxAt, centerOf, edgePoint, layoutBoxes } from './affinity-layout';
@@ -23,7 +24,7 @@ import type { AffinityKind, Id } from '@shared/models';
 
 /** A press moves this many screen pixels before it pulls a line: a shorter touch is a tap that picks the box. */
 const DRAG_THRESHOLD = 6;
-/** Dashes of an acquaintances line (friends lines are solid), in canvas units. */
+/** Dashes of an acquaintances line (family and friends lines are solid), in canvas units. */
 const ACQUAINTANCES_DASH = '7 6';
 /** Dashes of the line being pulled, before it is dropped on a box. */
 const PULL_DASH = '2 6';
@@ -38,7 +39,9 @@ const DEFAULT_FRAME_WIDTH = 960;
 const WIDTH_STEP = 40;
 /** The kind chooser shown where a line is dropped, in canvas units. */
 const CHOOSER_WIDTH = 300;
-const CHOOSER_HEIGHT = 156;
+const CHOOSER_HEIGHT = 212;
+/** A family line is drawn thicker than the others (colour only ever means a status). */
+const FAMILY_EXTRA_WIDTH = 1.5;
 
 export interface LinkChoice {
   from: Id;
@@ -102,7 +105,7 @@ export class AffinityCanvas {
   protected readonly padX = BOX_PADDING_X;
   protected readonly rowY = rowY;
   protected readonly canvasName = canvasName;
-  protected readonly kinds: readonly AffinityKind[] = ['friends', 'acquaintances'];
+  protected readonly kinds: readonly AffinityKind[] = AFFINITY_KINDS;
   protected readonly chooserWidth = CHOOSER_WIDTH;
   protected readonly chooserHeight = CHOOSER_HEIGHT;
   protected readonly chooserButton =
@@ -219,7 +222,8 @@ export class AffinityCanvas {
 
   protected lineWidth(line: LineView): number {
     const focus = this.focusId();
-    return focus !== null && (line.from === focus || line.to === focus) ? 2.5 : 1.5;
+    const width = focus !== null && (line.from === focus || line.to === focus) ? 2.5 : 1.5;
+    return line.kind === 'family' ? width + FAMILY_EXTRA_WIDTH : width;
   }
 
   /** The hosts' box is always green (outlined thicker when picked); the others show picking and pulling. */

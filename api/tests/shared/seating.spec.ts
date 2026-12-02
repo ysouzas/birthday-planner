@@ -122,6 +122,26 @@ describe('autoSeat: by family boxes and lines (spec 20)', () => {
     expect(autoSeat([...list, z], acquaintancesWin, tables, SETTINGS).tableOf.get('z')).toBe('t2');
   });
 
+  it('one family line beats several friends lines', () => {
+    const tables = [table('t1', 6), table('t2', 6)];
+    const list = [
+      ...inBox('x', 2).map(person => ({ ...person, ...pinnedTo('t1') })),
+      guest('y1', { groupId: 'Y1', ...pinnedTo('t2') }),
+      guest('y2', { groupId: 'Y2', ...pinnedTo('t2') }),
+      guest('z', { groupId: 'Z' }),
+    ];
+    const groups = boxes(
+      ['X', 'Y1', 'Y2', 'Z'],
+      [
+        ['Z', 'X', 'family'],
+        ['Z', 'Y1', 'friends'],
+        ['Z', 'Y2', 'friends'],
+        ['Y1', 'Y2', 'friends'],
+      ]
+    );
+    expect(autoSeat(list, groups, tables, SETTINGS).tableOf.get('z')).toBe('t1');
+  });
+
   it('the same box beats any line, and one friends line beats several acquaintances', () => {
     const tables = [table('t1', 6), table('t2', 6)];
     const sameBox = [

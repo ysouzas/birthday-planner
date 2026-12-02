@@ -1,6 +1,6 @@
-import { boxOfGuests, familyUnits, groupsById, hostBoxIds, unitGroupId } from '@shared/groups';
+import { boxOfGuests, CLOSENESS_RANK, familyUnits, groupsById, hostBoxIds, unitGroupId } from '@shared/groups';
 
-import { ACQUAINTANCES_WEIGHT, FRIENDS_WEIGHT } from './affinity-layout';
+import { ACQUAINTANCES_WEIGHT, FAMILY_WEIGHT, FRIENDS_WEIGHT } from './affinity-layout';
 
 import type { LayoutLink } from './affinity-layout';
 import type { AffinityGroup, AffinityKind, Guest, Id } from '@shared/models';
@@ -76,7 +76,8 @@ export function lineViews(boxes: readonly BoxView[], groups: readonly AffinityGr
       }
       const [a, b] = from.id < to.id ? [from, to] : [to, from];
       const key = `${a.id}|${b.id}`;
-      if (lines.get(key)?.kind === 'friends') {
+      const drawn = lines.get(key);
+      if (drawn && CLOSENESS_RANK[drawn.kind] >= CLOSENESS_RANK[link.kind]) {
         continue;
       }
       lines.set(key, { key, from: a.id, to: b.id, kind: link.kind });
@@ -90,9 +91,15 @@ export function layoutLinks(lines: readonly LineView[]): LayoutLink[] {
   return lines.map(line => ({
     from: line.from,
     to: line.to,
-    weight: line.kind === 'friends' ? FRIENDS_WEIGHT : ACQUAINTANCES_WEIGHT,
+    weight: LINE_WEIGHTS[line.kind],
   }));
 }
+
+const LINE_WEIGHTS: Record<AffinityKind, number> = {
+  family: FAMILY_WEIGHT,
+  friends: FRIENDS_WEIGHT,
+  acquaintances: ACQUAINTANCES_WEIGHT,
+};
 
 /** A name short enough for a box on the canvas. */
 export function canvasName(name: string): string {
