@@ -10,7 +10,8 @@
   "routes": [
     { "route": "/index.html", "headers": { "cache-control": "no-cache" } },
     { "route": "/ngsw.json", "headers": { "cache-control": "no-cache" } },
-    { "route": "/ngsw-worker.js", "headers": { "cache-control": "no-cache" } }
+    { "route": "/ngsw-worker.js", "headers": { "cache-control": "no-cache" } },
+    { "route": "/manifest.webmanifest", "headers": { "cache-control": "no-cache" } }
   ],
   "mimeTypes": {
     ".webmanifest": "application/manifest+json"

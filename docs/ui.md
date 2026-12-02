@@ -1,0 +1,217 @@
+# UI
+
+Design tokens, layout, i18n and what each screen shows. `CLAUDE.md` keeps the non-negotiable rules and points here;
+the product rules behind each number are in [`SPEC.md`](SPEC.md) sections 7, 10, 17, 18 and 20. Recipe to build a
+screen: the `festa-screen` skill.
+
+Design source: the screen mockups agreed with the owner (phone at 390 px wide, desktop at 1440 × 900). They contain
+real names, so they stay out of the repo until an anonymized copy exists (`docs/mockups.html`). Every name below is a
+placeholder.
+
+## Principles
+
+- **Mobile first** (iPhone 16 Pro, 402 × 874 pt), then desktop from 1024 px.
+- **Colour means status only:** green = confirmed / chosen / paid / synced, amber = pending / warning / offline, red =
+  declined / conflict / overdue. Everything else is neutral (ink, muted, lines). The accent (raspberry) is for the
+  brand, the active tab and the main call to action, never for a status.
+- One main action per screen, with a verb ("Pedir acesso", "Aprovar", "Escolher", "Importar 4 itens").
+- Short sentences. Explain consequences next to the action ("O simulador não grava nada.", "Nada é gravado até você
+  confirmar.").
+- Numbers are recomputed from the local copy with `api/src/shared/*`; a screen never stores a total.
+
+## Tokens (`src/styles.css`)
+
+Variables on `:root`, redefined under `@media (prefers-color-scheme: dark)`, exposed to Tailwind by `@theme inline`.
+Use the utility names, never the hex values, in components.
+
+| Utility colour      | Use                                 | Light     | Dark      |
+| ------------------- | ----------------------------------- | --------- | --------- |
+| `canvas`            | page background                     | `#f4f6f8` | `#0f151b` |
+| `surface`           | cards, bars, panels                 | `#ffffff` | `#18212a` |
+| `ink`               | main text, active sidebar item      | `#17212b` | `#e8edf2` |
+| `muted`             | secondary text, inactive tabs       | `#5b6773` | `#9aa6b2` |
+| `line`              | borders, dividers, progress track   | `#dce2e8` | `#2a3644` |
+| `line-strong`       | unchecked boxes, input borders      | `#c5ced7` | `#3a4856` |
+| `accent`            | brand, active tab, main CTA         | `#c2255c` | `#f06292` |
+| `on-accent`         | text on `accent`                    | `#ffffff` | `#1a0710` |
+| `ok` / `ok-bg`      | confirmed, chosen, paid, synced     | `#17794d` | `#6fd3a0` |
+| `warn` / `warn-bg`  | pending, warnings, offline          | `#8a5700` | `#f3c260` |
+| `bad` / `bad-bg`    | declined, conflict, overdue, delete | `#b03030` | `#f28b82` |
+| `info` / `info-bg`  | affinity levels, neutral highlights | `#2f4396` | `#a7b6f5` |
+| `neutral-pill(-bg)` | neutral pills ("A fazer", "Pedido") | `#44505c` | `#c9d2db` |
+
+Fonts: `font-sans` = Inter (variable), `font-display` = Space Grotesk 500/700 for titles and big numbers. Both are
+self-hosted through `@fontsource` (offline, CSP `font-src 'self'`).
+
+Type scale used by the mockups: page title `font-display text-[26px] font-bold tracking-tight` (`lg:text-[28px]`),
+section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-xs text-muted`, big totals
+`font-display` 28-34 px.
+
+## Building blocks
+
+- **Pills** (`@utility` in `styles.css`): `pill-ok`, `pill-warn`, `pill-bad`, `pill-info`, `pill-neutral`, on top of
+  `pill` (rounded-full, `text-xs`, `font-medium`, no wrap). Status words always go in a pill: "Confirmado",
+  "Pendente", "Não vai", "Escolhido", "Recebido", "Pedido", "Abaixo do mínimo", "Sincronizado", "Offline", "Nível 1".
+  A pill is never the only carrier of meaning: the word is there, not just the colour.
+- **Card** (`card`): `rounded-xl border border-line bg-surface px-3.5 py-3`. Lists inside a card use
+  `divide-y divide-line`.
+- **Segmented control** (Confirmado / Pendente / Não vai; Mesas separadas / Em fila; Juntar / Substituir): a
+  `radiogroup` with one `radio` per option, the selected one filled with its status colour.
+- **Stat tiles** (totals on Convidados, Pago / Falta pagar on Orçamentos): label + big number; on Convidados each tile
+  is a filter button (`aria-pressed`).
+- **Chips** (filters: Todos, Adultos, Crianças, Nível 1, Nível 2, Sem nível): toggle buttons, combined by "any".
+- **Stepper** (simulator `− 46 +`): two 44 px buttons around a numeric input with `inputmode="numeric"`.
+- **Sync bar** (`components/sync-bar`): top of every signed-in screen, see Offline below.
+- **Toast** "Excluído · Desfazer" for 10 s after a delete.
+
+## Layout
+
+- **Shell** (`src/app/shell`): `flex min-h-dvh flex-col lg:flex-row`.
+- **Phone (< 1024 px):** one column, content `px-4`, top padding `max(env(safe-area-inset-top), 1.5rem)`, bottom
+  padding `pb-28` so nothing hides behind the bar. A fixed **tab bar** at the bottom (`bg-surface/95 backdrop-blur`,
+  top border) with bottom padding `max(env(safe-area-inset-bottom), 0.5rem)` to clear the home indicator. Five tabs,
+  icon (22 px, `currentColor`) + label (11 px): **Convidados · Orçamentos · Tarefas · Mesas · Mais**. Active tab in
+  `accent` and semibold, the rest `muted`. "Mais" opens Admin, Configurações and Backup.
+- **Desktop (≥ 1024 px, `lg:`):** a left **sidebar** (`w-56`, `bg-surface`, right border) with the app name and the
+  same sections (Admin instead of Mais); the active item is `bg-ink text-canvas`. Content `px-7 py-7`. Lists become
+  wide tables and the detail opens in a panel beside the list (Convidados desktop: table + guest panel).
+- `index.html` has `viewport-fit=cover`, `theme-color` per scheme and the Apple web-app metas.
+
+## Touch, focus and accessibility
+
+- Every tap target is at least **44 × 44 px** (`min-h-11`, `size-11`); rows in lists are `min-h-11`.
+- Inputs, selects and textareas use at least 16 px (set globally in `styles.css`) so iOS never zooms.
+- Real elements: `<button type="button">` for actions, `<a routerLink>` for navigation, `<label for>` for every
+  field. Lint enforces `button-has-type`, `label-has-associated-control`, `click-events-have-key-events`,
+  `interactive-supports-focus` and no positive `tabindex`.
+- Visible focus on everything focusable (`focus-visible:outline-2 focus-visible:outline-accent`).
+- Every landmark and region named: `nav` with `aria-label`, sections with `aria-labelledby`, progress bars with
+  `role="progressbar"` and `aria-value*`, icons `aria-hidden="true"`.
+- Text contrast at least 4.5:1 in both themes (the tokens are chosen for it); check new token pairs.
+- Respect `prefers-reduced-motion` for any animation.
+
+## Language and theme
+
+- Language always follows the device (`core/i18n.ts`): any `pt*` → Brazilian Portuguese, anything else → English.
+  It also follows a change while the app is open (`languagechange`). There is **no in-app switch**.
+- Theme always follows the device (`prefers-color-scheme`), no in-app switch.
+- Every visible text, `aria-label`, `title` and placeholder lives in the screen's `*.i18n.ts` table, typed
+  `satisfies Messages` with **pt and en side by side**, so a missing translation does not compile. Shared texts
+  (app name, navigation, generic states) are in `core/common.i18n.ts`. Placeholders use `{name}`:
+  `t('stepsDone', { done, total })`.
+- API errors are shown from their `code` (`core/api-error.i18n.ts`), never from the English `error` text.
+- Numbers, money and dates with `Intl` and `I18n.locale()` (`pt-BR` or `en-GB`): `€ 3.167,10` / `€3,167.10`. Money
+  is always EUR.
+- Labels of enums (age group, status, category) come from i18n tables keyed by the enum value, never from the data.
+
+## Screens
+
+Names, numbers and vendors below are placeholders.
+
+### Acesso (phone 390 × 844)
+
+App icon "1", app name, one sentence ("Para entrar, peça acesso. Quem administra o app aprova o seu aparelho."),
+fields **Seu nome** and **Nome do aparelho** (prefilled from the User-Agent), the main button **Pedir acesso**, a
+discreet link **Sou o administrador** (only while bootstrap is open; opens a field for the admin key) and an iPhone
+hint: install first (Compartilhar › Adicionar à Tela de Início), then ask.
+
+### Aguardando aprovação
+
+Title "Mostre este código", one sentence ("Fale o código para quem administra o app..."), the code very large in
+`font-display` as `XXXX-XXXX`, a `pill-warn` "Aguardando aprovação", the person and device ("Convidado B · iPhone"),
+"O código vale por 15 minutos" and **Cancelar pedido**. The screen changes by itself on approval; rejected or expired
+shows the reason and **Pedir de novo**.
+
+### Convidados (phone 390 wide; desktop 1440 × 900)
+
+- Sync bar, title, stat tiles that filter: Convidados, Adultos, Crianças, Confirmados, Pendentes, Não vão (desktop
+  adds Equipe). A note under them: "3 bebês até 3 anos não pagam. 13 crianças pagam o menu infantil."
+- Search "Buscar por nome, restrição ou nível", chips Todos · Adultos · Crianças · Nível 1 · Nível 2 · Sem nível.
+- The list groups a **family** (couple + children) visually: each row has the name, level pills, a line such as
+  "Casal com Convidado B · 2 filhos", "Criança · só vale com um dos pais", "Bebê · até 3 anos", and the effective
+  status pill. A child whose parents all declined shows "os pais não vão".
+- Desktop: a wide table (Nome, Tipo, Confirmação, Afinidade, Família, Telefone), staff rows typed "Equipe", and a side
+  panel for the selected guest: status, partner, levels, dietary restriction, table ("Ainda sem mesa"), buttons
+  **Confirmar** / **Não vai**.
+- Guest detail (phone: own screen): age group, partner, parents, levels, table (pin / unpin), phone, dietary, notes,
+  segmented status, delete.
+
+### Mais › Admin
+
+Signed-in person and role ("Convidado A · Admin"). Sections:
+
+- **Pedidos de acesso:** name, device, "há 2 min", the code in large type, "Confira se o código é o mesmo que aparece
+  no aparelho dela.", **Aprovar como usuário** (role choice) and **Recusar**.
+- **Dados:** Importar arquivo (JSON), Exportar backup (tudo em um JSON), Convidados em CSV (para abrir no Excel).
+- **Aparelhos:** name · device, role, "visto agora / ontem", `pill-ok` Ativo for this device, **Revogar** for others.
+- **Atividade** (últimos 180 dias), **Lixeira** (count), **Configurações da festa** (data, teto, níveis de afinidade,
+  mesas).
+
+### Offline e conflito
+
+- Sync bar in `warn`: "Offline". A card "Sem conexão. Você pode editar. As alterações ficam salvas neste aparelho e
+  sobem quando a internet voltar.", "3 alterações aguardando", "Última sincronização há 12 min".
+- **Fila:** each pending change ("Convidado A · Confirmado · aguardando envio").
+- **Conflict card** after reconnecting, one per field: "Convidado D · restrição alimentar", "Outra pessoa mudou o
+  mesmo campo enquanto você estava offline.", **Sua versão** vs **Versão do Convidado A**, buttons **Manter a minha**
+  / **Usar a dele**. Footnote: different fields merge by themselves.
+
+### Orçamentos
+
+- Title + **+ Novo**. A total card: "Total previsto da festa € 2.943 a € 3.865", the explanation ("Bolo escolhido +
+  espaço entre ... Teto: € 5.500."), tiles **Pago** and **Falta pagar**.
+- One group per category ("Espaço e buffet", "Bolo e doces", "Fotografia"): a status pill (Sem escolha / Escolhido),
+  "3 opções · de € 2.763 a € 3.685 com 46 adultos", then each option (vendor · title, status line such as "Recebido ·
+  mínimo 50 adultos", total, warning pill "Abaixo do mínimo", **Escolher**), and **Comparar as 3**. An empty category
+  says "Nenhum orçamento ainda. Adicione o primeiro para comparar."
+
+### Detalhe do orçamento
+
+Vendor, title · category, status pill and warning pills. Then, top to bottom:
+
+1. **Simular convidados:** stepper for adults with "13 crianças pagam · 3 bebês grátis" and "O simulador não grava
+   nada."
+2. **Cálculo**, line by line: "46 adultos × € 62,00", "13 crianças × € 18,00", staff, "Extras incluídos", "IVA 15%",
+   **Total**, and a note on the tier in use.
+3. **Faixas por adultos** (editable): "Até 49 adultos", "50 a 79 adultos", "80 ou mais"; minimum and kids menu note.
+4. **Pagamentos:** "Sinal na adjudicação · € 575 · pendente", "Restante · o que faltar", mark as paid.
+5. **Inclui / Não inclui** lists, **Contato** (from the budget, placeholders in fixtures), notes.
+6. **Escolher esta opção** (main) and **Descartar**.
+
+### Comparar
+
+Title "Comparar espaços", category · number of options, the stepper ("Número de adultos (13 crianças pagam, 3 bebês
+grátis, 2 da equipe)", "Não grava nada."), then a table with one column per option (up to 4, horizontally scrollable on
+phones with the first column sticky): Total (lowest highlighted in `ok`), Por adulto, Criança, Mínimo, Duração, Hora
+extra, Sinal, Equipe, Menu, Inclui, Falta, Status. Under it: which options are below the minimum, **Escolher o mais
+barato**, **Descartar**, and a note on which values are examples.
+
+### Tarefas
+
+Title + **+ Tarefa**, progress "2 de 9 feitas · faltam 7", then sections: **Atrasadas** (date in `bad`, "há 3 dias"),
+the upcoming ones ("em 5 dias", "sem data"), and **Feitas** collapsed and struck through. Each row: checkbox (44 px
+target), title, due text, assignee. The section split follows SPEC 7.3 (open question there).
+
+### Mesas por afinidade
+
+Title + `pill-info` **Automático**. A warning card while the capacity is not confirmed with the venue, with
+**Confirmei**. Segmented **Como são as mesas do espaço: Mesas separadas | Em fila** and one sentence ("As pessoas são
+distribuídas sozinhas e se reorganizam quando alguém confirma ou desiste. Arraste só para fixar alguém."). Summary
+"38 com mesa · 21 sem mesa", "Estimativa: 7 mesas de 10 para 59 pessoas". Then one block per level ("Nível 1 · Família
+próxima · 2 mesas"): each table with occupancy ("9 de 10", over capacity in `bad` with "Uma pessoa acima da
+capacidade."), its people (infants marked "bebê", pinned ones "fixado"). A level without tables shows "Nenhuma mesa",
+**Criar mesa** and how many people wait. Footnote: multi-level guests appear in each level but count once; no-level
+guests are listed apart; staff never sits.
+
+### Importar arquivo
+
+"Só você, como admin, pode importar". The chosen file (name, size, "gerado a partir de 2 arquivos .md"), **O que vai
+entrar** tiles (novos, atualizados, convidados, tarefas), the item list with **Novo** / **Atualiza** pills, a warning
+card for values marked "a conferir", segmented **Juntar com o que existe | Substituir tudo** with the consequence
+("Substituir manda o que existe para a lixeira por 7 dias."), the main button **Importar 4 itens** and "Nada é
+gravado até você confirmar. O app não guarda PDFs nem os .md originais, só os dados do JSON."
+
+### Configurações
+
+Event name, date, ceiling (`plannedBudget`), headcount basis, affinity labels, table defaults, **Atualizar dados**
+(clears the local copy, never the queue). No theme or language switch.

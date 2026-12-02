@@ -65,19 +65,19 @@ Staff never counts for `minAdults` nor for picking the tier.
 Warnings: `belowMinimum` (adults < minAdults: "abaixo do mínimo de N adultos; o preço por pessoa pode subir"),
 `belowTiers`, `staffPriceUnknown`, `expired` (today > validUntil).
 
-**Worked example A — Espaço Caiado, Opção I (real proposal):** tiers `[{fromAdults: 50, adultPrice: 54}]`, child 18,
+**Worked example A — Espaço A, Opção I (real proposal):** tiers `[{fromAdults: 50, adultPrice: 54}]`, child 18,
 staff 18, infantFree, VAT 15 % not included, minAdults 50. Headcount 46 adults, 13 paying children, 3 infants, 2 staff:
 `2484 + 234 + 36 + 0 = 2754` → VAT `413.10` → **total 3167.10**; warnings `belowMinimum`, `belowTiers`.
 
-**Worked example B — mockup "Comparar", Caiado II with an example tier below 50:** tiers
+**Worked example B — mockup "Comparar", venue A option II with an example tier below 50:** tiers
 `[{0, 62}, {50, 56}]`, rest as A: `2852 + 234 + 36 = 3122` → VAT `468.30` → **total 3590.30**; `belowMinimum` only.
-(Mockup Caiado I with `[{0, 60}, {50, 54}]` → **3484.50**; detail mockup without staff, 62 €: **3548.90**.)
-Real Caiado prices: Opção I (trinchado) 54 €, Opção II (à mesa) 56 €, staff 18 € + IVA. Values below 50 adults are
+(Mockup venue A option I with `[{0, 60}, {50, 54}]` → **3484.50**; detail mockup without staff, 62 €: **3548.90**.)
+Real venue A prices: Opção I (trinchado) 54 €, Opção II (à mesa) 56 €, staff 18 € + IVA. Values below 50 adults are
 examples until the venue confirms them.
 
 ### Payments
 `amount: null` = "what is left" = `total − Σ other payments`. `paid = Σ paid`, `remaining = total − paid`,
-next due = smallest unpaid `dueDate`. Caiado deposit: 500 + IVA = 575 at signing, rest up to 72 h before.
+next due = smallest unpaid `dueDate`. Venue A deposit: 500 + IVA = 575 at signing, rest up to 72 h before.
 
 ### `partyTotals(budgets, headcount, plannedBudget)`
 Per category: the `chosen` option's total; a category without a choice contributes a **range** (min..max over its
@@ -124,5 +124,5 @@ leftovers; a pinned guest never moves; default vs per-table capacity; same input
 
 ## Open questions (ask before coding the part they touch)
 - Do infants take a seat? Spec 5 / 7.4 / 20 default `infantTakesSeat: true`; spec 16 says "v1: não". Ask.
-- Caiado tables separate or in a row (`tableLayout`)? Capacity 10 still to confirm (`tableCapacityConfirmed`).
+- Venue A tables separate or in a row (`tableLayout`)? Capacity 10 still to confirm (`tableCapacityConfirmed`).
 - Task sections: mockup shows Atrasadas / Próximas / Feitas; spec 7.3 has five sections. Spec wins unless told otherwise.

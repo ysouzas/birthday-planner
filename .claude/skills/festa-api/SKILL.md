@@ -55,7 +55,7 @@ app.http('updateGuest', {
 - Errors: `fail(status, code, params?)` with a code from `shared/errors.ts` `API_ERRORS` (English text) plus its pt
   and en in `src/app/core/api-error.i18n.ts` (typed so a missing code does not compile). Never a literal message.
 
-Access map (spec 6/9): `PUBLIC` = `createAccessRequest`, `accessRequestStatus`, `bootstrapAdmin`.
+Access map (spec 6/9): `PUBLIC` = `createAccessRequest`, `accessRequestStatus`, `bootstrapState` (GET, `{ open }`), `bootstrapAdmin`.
 `ADMIN_ONLY` = list/approve/reject requests, list/patch/revoke devices, activity, import, export, list/empty trash.
 `approveAccessRequest` also accepts `x-admin-key` (recovery). `LOGGED` = request create/approve/reject,
 bootstrap, revoke, role change, import, export, every DELETE, restore, empty trash, and every 401/403 on those.
@@ -67,7 +67,7 @@ bootstrap, revoke, role change, import, export, every DELETE, restore, empty tra
 - Status: `{ requestSecret }` → hash → point read. Approved → create `device` / `sha256(token)` (token = 32 random
   bytes base64url), mark the request `consumed`, return `{ token, name, deviceId, label, role }` **once**. Expired,
   rejected, consumed → their status, never a token. The code alone never yields a token.
-- Bootstrap: `{ name, deviceName, adminKey }`, constant-time compare, only while no active admin device exists.
+- Bootstrap: `{ name, deviceLabel, adminKey }`, constant-time compare, only while no active admin device exists.
 - Token never expires; revoke = delete the device row (effective within the 1 min cache). `lastSeenAt` at most hourly.
 - Rate limits (`lib/rate-limit.ts`, in memory, 429 `rate-limited` + `Retry-After`): 5 requests / 15 min per IP and
   20 / hour overall; status 1 call/s per request; bootstrap 5 / hour per IP; import 5 / hour.
