@@ -2,19 +2,29 @@ import { Component, effect, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
 
+import { AppUpdate } from '@core/app-update';
 import { COMMON_TEXT } from '@core/common.i18n';
 import { I18n } from '@core/i18n';
 
-/** Root: keeps the document title in the device language and renders the current route. */
+import { APP_TEXT } from './app.i18n';
+
+/**
+ * Root: keeps the document title in the device language, renders the current route and covers it with the update
+ * screen while a new version installs. AppUpdate starts checking for new versions here.
+ */
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet],
-  template: '<router-outlet />',
+  templateUrl: './app.html',
 })
 export class App {
+  protected readonly update = inject(AppUpdate);
+  protected readonly t = inject(I18n).for(APP_TEXT);
+
   constructor() {
-    const t = inject(I18n).for(COMMON_TEXT);
+    const common = inject(I18n).for(COMMON_TEXT);
     const title = inject(Title);
-    effect(() => title.setTitle(t('appName')));
+    effect(() => title.setTitle(common('appName')));
+    this.update.start();
   }
 }
