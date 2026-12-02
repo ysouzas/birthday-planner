@@ -130,10 +130,12 @@ describe('autoSeat: by family boxes and lines (spec 20)', () => {
       guest('z', { groupId: 'Z' }),
     ];
     expect(autoSeat(sameBox, boxes(['X', 'Z'], [['X', 'Z', 'friends']]), tables, SETTINGS).tableOf.get('z')).toBe('t2');
+    // Both tables full enough and linked inside: only z's lines decide.
     const list = [
-      guest('x', { groupId: 'X', ...pinnedTo('t1') }),
+      ...inBox('x', 3).map(person => ({ ...person, ...pinnedTo('t1') })),
       guest('y1', { groupId: 'Y1', ...pinnedTo('t2') }),
       guest('y2', { groupId: 'Y2', ...pinnedTo('t2') }),
+      guest('y3', { groupId: 'Y1', ...pinnedTo('t2') }),
       guest('z', { groupId: 'Z' }),
     ];
     const groups = boxes(
@@ -142,6 +144,7 @@ describe('autoSeat: by family boxes and lines (spec 20)', () => {
         ['Z', 'X', 'friends'],
         ['Z', 'Y1', 'acquaintances'],
         ['Z', 'Y2', 'acquaintances'],
+        ['Y1', 'Y2', 'friends'],
       ]
     );
     expect(autoSeat(list, groups, tables, SETTINGS).tableOf.get('z')).toBe('t1');
@@ -173,6 +176,72 @@ describe('autoSeat: by family boxes and lines (spec 20)', () => {
     expect(result.tables.every(seated => seated.seatsTaken >= 6)).toBe(true);
   });
 
+  it('the families of a box never split while the box fits one table', () => {
+    // Family by family, a1 would join its friends' table B and leave a2 and a3 for the next one.
+    const list = [...inBox('a', 3), ...inBox('b', 4), ...inBox('c', 3)];
+    const groups = boxes(
+      ['A', 'B', 'C'],
+      [
+        ['A', 'B', 'friends'],
+        ['B', 'C', 'friends'],
+      ]
+    );
+    const result = autoSeat(list, groups, [], { ...SETTINGS, defaultTableCapacity: 6 });
+    const tablesOf = (prefix: string) =>
+      new Set(list.filter(g => g.id.startsWith(prefix)).map(g => result.tableOf.get(g.id)));
+    expect([tablesOf('a').size, tablesOf('b').size, tablesOf('c').size]).toEqual([1, 1, 1]);
+  });
+
+  it('at the venue limit a box that no table takes whole sits apart by families instead of going without a table', () => {
+    // A and B take a table each; C (2) fits neither table whole and no table can open: c1 and c2 sit apart.
+    const list = [...inBox('a', 3), ...inBox('b', 3), ...inBox('c', 2)];
+    const result = autoSeat(list, boxes(['A', 'B', 'C']), [table('t1', 4), table('t2', 4)], {
+      ...SETTINGS,
+      defaultTableCapacity: 4,
+      maxTables: 2,
+    });
+    expect(result.unseated).toEqual([]);
+    expect(new Set(['a1', 'a2', 'a3'].map(id => result.tableOf.get(id))).size).toBe(1);
+    expect(new Set(['c1', 'c2'].map(id => result.tableOf.get(id))).size).toBe(2);
+  });
+
+  it('the last pass trades families between tables so nobody is left without a line', () => {
+    // Family by family, D joins C first and A sits with B, strangers; trading B and D links everyone.
+    const list = [...inBox('a', 1), ...inBox('b', 1), ...inBox('c', 2), ...inBox('d', 1)];
+    const groups = boxes(
+      ['A', 'B', 'C', 'D'],
+      [
+        ['A', 'D', 'friends'],
+        ['B', 'C', 'acquaintances'],
+        ['C', 'D', 'friends'],
+      ]
+    );
+    const result = autoSeat(list, groups, [], { ...SETTINGS, defaultTableCapacity: 3 });
+    expect(result.tableOf.get('b1')).toBe(result.tableOf.get('c1'));
+    expect(result.tableOf.get('a1')).toBe(result.tableOf.get('d1'));
+    expect(result.tables.flatMap(seated => seated.unlinkedIds)).toEqual([]);
+  });
+
+  it('a table the algorithm opened and then emptied is not listed', () => {
+    const list = [
+      ...couple('a1', 'a2', { groupId: 'A' }),
+      ...inBox('b', 2),
+      ...inBox('c', 3),
+      ...inBox('d', 1),
+      guest('w'),
+    ];
+    const groups = boxes(
+      ['A', 'B', 'C', 'D'],
+      [
+        ['B', 'C', 'acquaintances'],
+        ['C', 'D', 'acquaintances'],
+      ]
+    );
+    const result = autoSeat(list, groups, [], { ...SETTINGS, defaultTableCapacity: 4, wildcardMode: 'fill-only' });
+    expect(result.tables).toHaveLength(2);
+    expect(result.tables.every(seated => seated.guestIds.length > 0)).toBe(true);
+  });
+
   it('a deleted box, or a box that does not exist, counts as no box', () => {
     const groups = boxes(['A']).map(group => ({ ...group, deletedAt: '2026-11-02T10:00:00.000Z' }));
     const result = autoSeat([...inBox('a', 2), guest('m', { groupId: 'gone' })], groups, [], SETTINGS);
@@ -181,15 +250,18 @@ describe('autoSeat: by family boxes and lines (spec 20)', () => {
 });
 
 describe('autoSeat: families', () => {
-  it('a couple that does not fit goes to the next table of the box; the child sits with its parents', () => {
+  it('a box too big for one table splits by families, never leaving a table for two; children sit with parents', () => {
     const list = [
       ...couple('p1', 'p2', { groupId: 'F' }),
       kid('k1', ['p1', 'p2']),
       ...couple('q1', 'q2', { groupId: 'F' }),
       guest('s1', { groupId: 'F' }),
     ];
-    const result = autoSeat(list, boxes(['F']), [table('t1', 4), table('t2', 4)], SETTINGS);
-    expect(layout(result)).toEqual({ t1: ['p1', 'p2', 'k1', 's1'], t2: ['q1', 'q2'] });
+    const result = autoSeat(list, boxes(['F']), [table('t1', 4), table('t2', 4)], {
+      ...SETTINGS,
+      defaultTableCapacity: 4,
+    });
+    expect(layout(result)).toEqual({ t1: ['p1', 'p2', 'k1'], t2: ['q1', 'q2', 's1'] });
   });
 
   it('a child whose parents do not go is not seated (nor listed as unseated)', () => {
@@ -207,7 +279,10 @@ describe('autoSeat: families', () => {
       guest('dp', { partnerId: 'd', groupId: 'G' }),
       kid('gk', ['d', 'dp']),
     ];
-    const result = autoSeat(list, boxes(['F', 'G']), [table('t1', 5), table('t2', 5)], SETTINGS);
+    const result = autoSeat(list, boxes(['F', 'G']), [table('t1', 5), table('t2', 5)], {
+      ...SETTINGS,
+      defaultTableCapacity: 5,
+    });
     // One family unit, in the box of its first member: the biggest unit of box F opens the first table.
     expect(layout(result)).toEqual({ t1: ['p1', 'p2', 'd', 'dp', 'gk'], t2: ['one1', 'one2', 'one3'] });
   });
@@ -343,10 +418,10 @@ describe('autoSeat: pins and capacity', () => {
   });
 
   it('stored tables use their own capacity; opened ones the event default', () => {
-    const result = autoSeat(inBox('a', 8), boxes(['A']), [table('t1', 6)], { ...SETTINGS, defaultTableCapacity: 4 });
+    const result = autoSeat(inBox('a', 9), boxes(['A']), [table('t1', 6)], { ...SETTINGS, defaultTableCapacity: 4 });
     expect(result.tables.map(t => [t.tableId, t.capacity, t.seatsTaken])).toEqual([
       ['t1', 6, 6],
-      ['auto-guests-1', 4, 2],
+      ['auto-guests-1', 4, 3],
     ]);
   });
 
@@ -398,11 +473,14 @@ describe('autoSeat: determinism and stability', () => {
   );
   const tables = () => [table('t1', 10), table('t2', 10)];
 
-  it('the biggest box fills a table, and someone linked to two boxes joins the first with room', () => {
-    expect(layout(autoSeat(list(), groups, tables(), SETTINGS))).toEqual({
-      t1: ['one1', 'one2', 'one3', 'one4', 'one5', 'one6', 'one7', 'one8', 'one9', 'd'],
-      t2: ['c1', 'c2', 'k', 'w'],
+  it('the biggest box fills a table; someone linked to two boxes sits where fewer people are left without a line', () => {
+    // At t1, d would leave B's family and w with nobody close; at t2 only w (no box, no line) has no one.
+    const result = autoSeat(list(), groups, tables(), SETTINGS);
+    expect(layout(result)).toEqual({
+      t1: ['one1', 'one2', 'one3', 'one4', 'one5', 'one6', 'one7', 'one8', 'one9'],
+      t2: ['c1', 'c2', 'k', 'w', 'd'],
     });
+    expect(result.tables.flatMap(seated => seated.unlinkedIds)).toEqual(['w']);
   });
 
   it('same input in any order → same output', () => {
@@ -413,10 +491,11 @@ describe('autoSeat: determinism and stability', () => {
   });
 
   it('keeps a person at a previous table that is still as close', () => {
-    const fresh = autoSeat(list(), groups, tables(), SETTINGS);
+    const withoutW = () => list().filter(person => person.id !== 'w');
+    const fresh = autoSeat(withoutW(), groups, tables(), SETTINGS);
     expect(fresh.tableOf.get('d')).toBe('t1');
     const previous = new Map([...fresh.tableOf, ['d', 't2']]);
-    expect(autoSeat(list(), groups, tables(), SETTINGS, previous).tableOf.get('d')).toBe('t2');
+    expect(autoSeat(withoutW(), groups, tables(), SETTINGS, previous).tableOf.get('d')).toBe('t2');
   });
 
   it('lists who moved since the previous assignment', () => {
