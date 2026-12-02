@@ -1,0 +1,200 @@
+---
+name: festa-screen
+description: Recipe to build or change a screen of the Birthday Planner app (Angular 22): the lazy route under the shell, the standalone page component with signals and control flow, its *.i18n.ts table in pt and en, Tailwind token classes only (pills, card), phone layout with the tab bar and safe areas plus the desktop sidebar/table/side panel from 1024 px, the accessibility checklist, where the data comes from (state services over the IndexedDB copy, @shared rules for numbers) and the specs in tests/pages. Use whenever you create or change anything in src/app/pages, src/app/components or src/app/shell, add a route, add visible text, or are asked to build a screen such as Convidados, Orçamentos, Comparar, Tarefas, Mesas, Admin, Importar, Acesso or Configurações.
+---
+
+# Build a screen
+
+Sources, in this order: `docs/SPEC.md` (section 10 "Telas" plus the rules section the screen shows), `docs/ui.md`
+(tokens, layout and the description of that screen), `CLAUDE.md`. Data and writes: the `festa-sync` skill. Numbers:
+the `festa-rules` skill. Angular API doubts: the `angular-developer` skill. If the spec and `ui.md` disagree, the spec
+wins; fix `ui.md` in the same change.
+
+**Before coding, say in one line which UX principles apply** (e.g. "one main action, status pills, totals as
+filters, 44 px targets") and which open question from SPEC section 16 the screen touches. Ask it before coding that
+part.
+
+## 1. Files
+
+```
+src/app/pages/<name>/<name>.ts        # component class (selector app-<name>), no "Component" suffix: Guests, BudgetDetail
+src/app/pages/<name>/<name>.html      # template (templateUrl; lint limits inline templates)
+src/app/pages/<name>/<name>.i18n.ts   # every visible text, pt + en
+src/app/pages/<name>/<part>.ts        # pieces used only by this page (same folder)
+src/app/components/<piece>/...        # pieces used by 2+ screens (sync-bar, status pill, stepper, segmented)
+tests/pages/<name>.spec.ts            # specs, never next to the source
+```
+
+Kebab-case folders and files, PascalCase classes, `app-` selectors. Imports with `@core/*`, `@components/*`,
+`@pages/*`, `@shared/*`; siblings relative. Separate `import type` lines.
+
+## 2. Route (`src/app/app.routes.ts`)
+
+Signed-in screens are lazy children of the shell; the access screens are outside it (no tab bar):
+
+```ts
+{
+  path: '',
+  loadComponent: () => import('./shell/shell').then(m => m.Shell),
+  children: [
+    { path: 'guests', loadComponent: () => import('./pages/guests/guests').then(m => m.Guests) },
+    { path: 'guests/:id', loadComponent: () => import('./pages/guest-detail/guest-detail').then(m => m.GuestDetail) },
+    // ...
+  ],
+},
+{ path: 'access', loadComponent: () => import('./pages/access/access').then(m => m.Access) },
+{ path: '**', redirectTo: '' },
+```
+
+- Path segments in English (`guests`, `budgets/:id`, `budgets/compare/:category`, `tasks`, `tables`, `more/admin`,
+  `more/import`, `more/settings`, `access`). Route params read with `input()` (component input binding) or
+  `ActivatedRoute` turned into a signal.
+- Add the tab or sidebar entry in `shell/shell.ts` (`items`, label key in `core/common.i18n.ts`, SVG path) with
+  `routerLink` + `routerLinkActive` + `ariaCurrentWhenActive="page"` (active tab `text-accent font-semibold`, active
+  sidebar item `bg-ink text-canvas`).
+- Admin-only screens: hide the entry for `user` and guard the route by role, but the real check is the API guard.
+
+## 3. Component
+
+```ts
+import { Component, computed, inject, signal } from '@angular/core';
+
+import { COMMON_TEXT } from '@core/common.i18n';
+import { GuestsState } from '@core/guests-state';
+import { I18n } from '@core/i18n';
+import { headcount } from '@shared/guests';
+import type { Id, Rsvp } from '@shared/models';
+
+import { GUESTS_TEXT } from './guests.i18n';
+
+type GuestFilter = 'all' | 'adults' | 'children' | 'noLevel';
+
+/** Guest list with totals that filter, search, chips and families grouped. */
+@Component({
+  selector: 'app-guests',
+  templateUrl: './guests.html',
+})
+export class Guests {
+  private readonly i18n = inject(I18n);
+  private readonly state = inject(GuestsState);
+  protected readonly t = this.i18n.for(GUESTS_TEXT);
+  protected readonly common = this.i18n.for(COMMON_TEXT);
+
+  protected readonly filter = signal<GuestFilter>('all');
+  protected readonly totals = computed(() => headcount(this.state.guests(), this.state.basis()));
+
+  protected setRsvp(id: Id, rsvp: Rsvp): void {
+    void this.state.setRsvp(id, rsvp); // queue + optimistic copy (festa-sync)
+  }
+}
+```
+
+- Standalone (default), `inject()`, state in `signal` / `computed` / `linkedSignal`; `input()` / `output()` /
+  `model()` for components; no decorators `@Input` / `@Output`, no `ngOnChanges`, no manual subscriptions (use
+  `toSignal` or `takeUntilDestroyed` when RxJS is unavoidable).
+- Services are `@Service()` in `src/app/core/`. A page never creates its own HTTP calls.
+- `protected` for what the template uses, `private readonly` for injected services.
+- Forms: Signal Forms or reactive forms, validation messages from the i18n table, numbers accept `,` and `.`.
+
+## 4. Where the data comes from
+
+- **Read** from the state services (`GuestsState`, `BudgetsState`, `TasksState`, `TablesState`, `EventState`), which
+  expose signals over the IndexedDB copy (deleted docs filtered out). The screen renders from the copy at once; no
+  spinner when a copy exists. A cold start without a copy shows a skeleton, never a blank page.
+- **Compute** every count, total, warning and seating in `computed()` with `api/src/shared/*` (`effectiveRsvp`,
+  `headcount`, `computeBudget`, `partyTotals`, `autoSeat`, task sections). Never re-implement a rule or store a
+  result.
+- **Write** only through the state service methods (`store.mutate(kind, id, patch)`): changed fields only, client
+  UUID for new docs. Never `fetch`/`HttpClient` from a page. Deletes show the "Excluído · Desfazer" toast.
+- **Simulators** (budget detail, compare) are local signals initialised from the current headcount; they never write.
+- Admin data (requests, devices, activity, trash, import/export) goes through `core/api-client` methods, online only,
+  with a clear offline message.
+- API errors: show the translated `code` (`core/api-error.i18n.ts`), never the English `error` text.
+
+## 5. Texts (`<name>.i18n.ts`)
+
+```ts
+import type { Messages } from '@core/i18n';
+
+export const GUESTS_TEXT = {
+  title: { pt: 'Convidados', en: 'Guests' },
+  infantsNote: { pt: '{n} bebês até 3 anos não pagam.', en: '{n} babies up to 3 years old are free.' },
+  search: { pt: 'Buscar por nome, restrição ou nível', en: 'Search by name, restriction or level' },
+} satisfies Messages;
+```
+
+- **Every** visible string, `aria-label`, `title`, placeholder and toast: pt (Brazilian Portuguese) and en, side by
+  side. Shared ones (app name, tabs, Salvar, Cancelar) in `core/common.i18n.ts`.
+- Enum labels keyed by the enum value (`ageGroup_child`, `rsvp_declined`, `category_venue`), never shown raw.
+- Plurals: separate keys (`guestOne` / `guestMany`) or a count-aware helper; never "convidado(s)".
+- Money, numbers and dates through `Intl` with `I18n.locale()`; money is EUR.
+- Short sentences, buttons with a verb. No real names in examples.
+
+## 6. Template and styling
+
+- Control flow only: `@if`, `@for (x of xs(); track x.id)` with `@empty`, `@switch`. Signals read as calls.
+- **Tailwind with tokens only:** `bg-canvas`, `bg-surface`, `text-ink`, `text-muted`, `border-line`, `text-accent`,
+  `bg-ok-bg text-ok`... and the utilities `card`, `pill-ok`, `pill-warn`, `pill-bad`, `pill-info`, `pill-neutral`.
+  Never a hex colour, never `style="..."` (bindings like `[style.width.%]` are fine), no component CSS files.
+- Colour only for status: green ok, amber pending/warning, red declined/conflict/overdue. Accent only for the brand,
+  the active tab and the main CTA.
+- Titles `font-display text-[26px] font-bold tracking-tight lg:text-[28px]`; body `text-[15px]`; secondary
+  `text-xs text-muted`.
+- Long class strings repeated in a loop go in a `protected readonly xClass` on the component (as `shell.ts` does).
+
+## 7. Phone and desktop
+
+- Write phone first: one column inside the shell's `main` (already has `px-4`, the top safe area and `pb-28` for the
+  tab bar). Anything fixed to the bottom (a save bar) sits above the tab bar and adds
+  `pb-[max(env(safe-area-inset-bottom),0.5rem)]`.
+- Desktop with `lg:` (≥ 1024 px, the shell shows the sidebar): lists become wide tables, the detail opens in a side
+  panel next to the list (Convidados), compare tables show every column.
+- Wide tables on phones: horizontal scroll inside the card with the first column sticky, never page-level overflow.
+- Check at 390 × 844, 402 × 874 (iPhone 16 Pro) and 1440 × 900, in light and dark.
+
+## 8. Accessibility checklist
+
+- [ ] Every tap target ≥ 44 × 44 px (`min-h-11`, `size-11`), including checkboxes, steppers and row actions.
+- [ ] `<button type="button">` for actions, `<a routerLink>` for navigation; never a clickable `div`/`span`.
+- [ ] Every input has a `<label for>` (or `aria-label` from i18n); errors linked with `aria-describedby`.
+- [ ] One `h1` per screen; sections `aria-labelledby` their heading; lists are `ul`/`ol`; tables have `th scope`.
+- [ ] Status is a word in a pill, never colour alone. Segmented controls are `radiogroup`/`radio` with
+      `aria-checked`; filter tiles and chips are buttons with `aria-pressed`.
+- [ ] Visible focus (`focus-visible:` outline in `accent`), logical tab order, no positive `tabindex`.
+- [ ] Icons `aria-hidden="true"`; icon-only buttons have an `aria-label`.
+- [ ] Live updates that matter (sync state, "Aguardando aprovação" turning into approved, toasts) in an
+      `aria-live="polite"` region.
+- [ ] Contrast ≥ 4.5:1 in both themes; inputs ≥ 16 px (global); `prefers-reduced-motion` respected.
+
+## 9. Tests (`tests/pages/<name>.spec.ts`, Vitest + jsdom)
+
+Pattern from `tests/pages/progress.spec.ts`:
+
+```ts
+function render(language: string): HTMLElement {
+  useDeviceLanguage(language); // tests/helpers/language.ts
+  const fixture = TestBed.createComponent(Guests);
+  fixture.detectChanges();
+  return fixture.nativeElement as HTMLElement;
+}
+```
+
+Cover at least:
+
+- the main texts in **pt and en** (`pt-PT` / `pt-BR` → Portuguese, `en-US` → English);
+- the numbers the screen shows, from fixture data with placeholder names (`Convidado A`, `Criança B`, `Espaço A`),
+  matching the `festa-rules` worked examples where they apply;
+- each user action calls the right state method with the right patch (state service faked with
+  `TestBed.overrideProvider` or a provider with signals);
+- empty, offline and error states; admin-only parts hidden for `user`.
+
+Reusable components get their own spec in `tests/components/`. Flows across screens (access approval, offline sync,
+conflict) are Playwright e2e when that suite exists.
+
+## 10. Done when
+
+- [ ] Route + nav entry, page files, `*.i18n.ts` with pt and en for every string.
+- [ ] Data from state services, numbers from `@shared`, writes through the queue.
+- [ ] Phone and desktop checked (light and dark); accessibility checklist ticked.
+- [ ] Specs added; `npm run lint`, `npm run format:check`, `npm test`, `npm run build` green.
+- [ ] `docs/ui.md` updated if the screen differs from its description; no real names anywhere in the diff.
