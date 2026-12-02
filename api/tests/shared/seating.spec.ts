@@ -147,9 +147,30 @@ describe('autoSeat: by family boxes and lines (spec 20)', () => {
     expect(autoSeat(list, groups, tables, SETTINGS).tableOf.get('z')).toBe('t1');
   });
 
-  it('a box opens a table of its own when nobody close sits anywhere', () => {
+  it('families with nobody close share a table while everyone fits: no table for two', () => {
     const result = autoSeat([...inBox('a', 2), ...inBox('b', 2)], boxes(['A', 'B']), [], SETTINGS);
+    expect(layout(result)).toEqual({ 'auto-guests-1': ['a1', 'a2', 'b1', 'b2'] });
+  });
+
+  it('a box opens a table of its own only when the people still to seat do not fit in the open tables', () => {
+    const small = { ...SETTINGS, defaultTableCapacity: 3 };
+    const result = autoSeat([...inBox('a', 2), ...inBox('b', 2)], boxes(['A', 'B']), [], small);
     expect(layout(result)).toEqual({ 'auto-guests-1': ['a1', 'a2'], 'auto-guests-2': ['b1', 'b2'] });
+  });
+
+  it('a small pair of linked boxes completes a table instead of opening one for four', () => {
+    const list = [...inBox('a', 6), ...inBox('b', 6), ...inBox('c', 2), ...inBox('d', 2)];
+    const groups = boxes(
+      ['A', 'B', 'C', 'D'],
+      [
+        ['A', 'B', 'friends'],
+        ['C', 'D', 'friends'],
+      ]
+    );
+    const result = autoSeat(list, groups, [], SETTINGS);
+    expect(result.tables).toHaveLength(2);
+    expect(result.tableOf.get('c1')).toBe(result.tableOf.get('d1'));
+    expect(result.tables.every(seated => seated.seatsTaken >= 6)).toBe(true);
   });
 
   it('a deleted box, or a box that does not exist, counts as no box', () => {
@@ -193,10 +214,7 @@ describe('autoSeat: families', () => {
 
   it('an adult daughter of the hosts sits at the hosts table', () => {
     const list = [...couple('h1', 'h2', { host: true }), guest('d', { parentIds: ['h1'] }), guest('w')];
-    expect(layout(autoSeat(list, [], [], SETTINGS))).toEqual({
-      'auto-hosts-1': ['h1', 'h2', 'd'],
-      'auto-none-2': ['w'],
-    });
+    expect(layout(autoSeat(list, [], [], SETTINGS))).toEqual({ 'auto-hosts-1': ['h1', 'h2', 'd', 'w'] });
   });
 
   it('an adult daughter whose parents do not go sits on her own', () => {
@@ -413,12 +431,36 @@ describe('autoSeat: determinism and stability', () => {
 describe('autoSeat: hosts (donos da festa)', () => {
   const hostFamily = () => [...couple('h1', 'h2', { host: true }), kid('baby', ['h1', 'h2'])];
 
-  it('the hosts and their children get their own table first, whatever the boxes', () => {
+  it('the hosts and their children get their own table first, then a whole box fills it', () => {
     const result = autoSeat([...inBox('one', 3, 'A'), ...hostFamily()], boxes(['A']), [], SETTINGS);
     expect(result.tables.map(t => [t.tableId, t.forHosts, t.guestIds])).toEqual([
-      ['auto-hosts-1', true, ['h1', 'h2', 'baby']],
-      ['auto-guests-2', false, ['one1', 'one2', 'one3']],
+      ['auto-hosts-1', true, ['h1', 'h2', 'baby', 'one1', 'one2', 'one3']],
     ]);
+  });
+
+  it('the hosts’ box sits with them first; a box joins only whole, the most linked first', () => {
+    const list = [
+      ...couple('h1', 'h2', { host: true, groupId: 'H' }),
+      guest('grandma', { groupId: 'H' }),
+      ...inBox('big', 6, 'A'),
+      ...inBox('pair', 2, 'B'),
+      ...inBox('trio', 3, 'C'),
+      ...inBox('solo', 1, 'D'),
+    ];
+    const groups = boxes(
+      ['H', 'A', 'B', 'C', 'D'],
+      [
+        ['C', 'A', 'acquaintances'],
+        ['C', 'D', 'friends'],
+        ['B', 'A', 'friends'],
+      ]
+    );
+    const hostsTable = { ...table('th', 8), forHosts: true };
+    const result = autoSeat(list, groups, [hostsTable], SETTINGS);
+    // 5 seats left after the hosts and grandma: A (6) does not fit whole, so it is never split; C (2 lines) comes
+    // before B (1 line), and B still fits whole; D (1 line, 1 seat) finds no room left.
+    expect(layout(result).th).toEqual(['h1', 'h2', 'grandma', 'trio1', 'trio2', 'trio3', 'pair1', 'pair2']);
+    expect(new Set(['big1', 'big6'].map(id => result.tableOf.get(id))).size).toBe(1);
   });
 
   it('a partner without the mark still sits with the host', () => {
@@ -426,9 +468,9 @@ describe('autoSeat: hosts (donos da festa)', () => {
     expect(layout(autoSeat(list, boxes(['A']), [], SETTINGS))).toEqual({ 'auto-hosts-1': ['h1', 'p'] });
   });
 
-  it('nobody else is seated at the hosts table automatically, not even wildcards filling seats', () => {
+  it('the hosts never sit alone: a family without lines fills their table', () => {
     const result = autoSeat([...hostFamily(), guest('w')], [], [], SETTINGS);
-    expect(layout(result)).toEqual({ 'auto-hosts-1': ['h1', 'h2', 'baby'], 'auto-none-2': ['w'] });
+    expect(layout(result)).toEqual({ 'auto-hosts-1': ['h1', 'h2', 'baby', 'w'] });
   });
 
   it('a stored hosts table is used, and a pin can still seat someone else there', () => {
@@ -442,16 +484,21 @@ describe('autoSeat: hosts (donos da festa)', () => {
     expect(layout(result)).toEqual({ t1: [], 'auto-hosts-1': ['h1', 'h2', 'baby'] });
   });
 
-  it('the hosts’ box is linked to every box: a guest in it brings unlinked families together', () => {
+  it('whoever is in the hosts’ box sits with the hosts; the others fill their table while it has room', () => {
     const list = [
       ...couple('h1', 'h2', { host: true, groupId: 'H' }),
       guest('x', { groupId: 'X' }),
       guest('g', { groupId: 'H' }),
       guest('y', { groupId: 'Y' }),
     ];
-    const result = autoSeat(list, boxes(['H', 'X', 'Y']), [table('t1', 10)], SETTINGS);
-    expect(layout(result)).toEqual({ t1: ['x', 'g', 'y'], 'auto-hosts-1': ['h1', 'h2'] });
-    expect(result.tables[0]).toMatchObject({ boxIds: ['X', 'H', 'Y'], unlinkedIds: [] });
+    const full = { ...table('th', 3), forHosts: true };
+    const result = autoSeat(list, boxes(['H', 'X', 'Y']), [table('t1', 10), full], SETTINGS);
+    expect(layout(result)).toEqual({ t1: ['x', 'y'], th: ['h1', 'h2', 'g'] });
+    const roomy = { ...table('th', 10), forHosts: true };
+    expect(layout(autoSeat(list, boxes(['H', 'X', 'Y']), [table('t1', 10), roomy], SETTINGS))).toEqual({
+      t1: [],
+      th: ['h1', 'h2', 'g', 'x', 'y'],
+    });
   });
 });
 

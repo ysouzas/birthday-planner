@@ -272,6 +272,8 @@ interface Affinity {
   /** Guest id → index of their family unit (pinned members included). */
   familyOf: ReadonlyMap<Id, number>;
   graph: AffinityGraph;
+  /** The boxes a host is in: their people sit at the hosts table first. */
+  hostBoxes: ReadonlySet<Id>;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -280,9 +282,11 @@ interface Affinity {
 
 /**
  * Seats every guest who counts for the basis (effective `declined` left out, including children whose parents do
- * not go). Pinned guests stay at their table; families sit together; spec 20: the hosts first, then the families by
- * their boxes and lines, then the families without a line to anyone (`wildcardMode`), the crew without a box together
- * at the staff table last. Layout `rows` (spec 20.1) seats nobody: people sit where they like.
+ * not go). Pinned guests stay at their table; families sit together; spec 20: the hosts first, never alone (their box,
+ * then whole boxes, then families without lines fill their table), then the families by their boxes and lines, then
+ * the families without a line to anyone (`wildcardMode`), the crew without a box together at the staff table last. A
+ * new table opens only when the people still to seat no longer fit in the open ones. Layout `rows` (spec 20.1) seats
+ * nobody: people sit where they like.
  */
 export function autoSeat(
   guests: readonly Guest[],
@@ -301,17 +305,23 @@ export function autoSeat(
   const units = seatingUnits(plan, coming, pinned, affinity);
   const kept = previous ?? new Map<Id, Id>();
   units.filter(unit => unit.hosts).forEach(unit => seatHostUnit(plan, unit, kept));
-  const others = units.filter(unit => !unit.hosts && !unit.crew);
+  const withHosts = fillHostsTables(
+    plan,
+    units.filter(unit => !unit.hosts && !unit.crew),
+    affinity
+  );
+  const others = units.filter(unit => !unit.hosts && !unit.crew && !withHosts.has(unit));
+  const wildcards = others.filter(unit => unit.ties === 0);
+  // Families without lines fill the holes left at the guest tables, unless they keep to tables of their own.
+  const fillers = settings.wildcardMode === 'group-only' ? 0 : wildcards.reduce((sum, unit) => sum + unit.seats, 0);
   seatByAffinity(
     plan,
     others.filter(unit => unit.ties > 0),
     affinity,
-    kept
+    kept,
+    fillers
   );
-  others
-    .filter(unit => unit.ties === 0)
-    .sort(biggerFirst)
-    .forEach(unit => seatWildcardUnit(plan, unit, settings.wildcardMode, kept));
+  wildcards.sort(biggerFirst).forEach(unit => seatWildcardUnit(plan, unit, settings.wildcardMode, kept));
   seatStaff(
     plan,
     units.filter(unit => unit.crew).flatMap(unit => unit.members)
@@ -325,11 +335,8 @@ function affinityOf(guests: readonly Guest[], coming: readonly Guest[], groups: 
   const byId = groupsById(groups);
   const familyOf = new Map<Id, number>();
   familyUnits(coming).forEach((members, index) => members.forEach(member => familyOf.set(member.id, index)));
-  return {
-    boxOf: boxOfGuests(coming, byId),
-    familyOf,
-    graph: affinityGraph(byId, hostBoxIds(guests, boxOfGuests(guests, byId))),
-  };
+  const hostBoxes = hostBoxIds(guests, boxOfGuests(guests, byId));
+  return { boxOf: boxOfGuests(coming, byId), familyOf, graph: affinityGraph(byId, hostBoxes), hostBoxes };
 }
 
 function seatPinnedGuests(plan: SeatingPlan, attending: readonly Guest[]): Set<Id> {
@@ -451,6 +458,61 @@ function seatHostUnit(plan: SeatingPlan, unit: SeatingUnit, previous: SeatAssign
 }
 
 /**
+ * The hosts never sit alone (spec 20). The seats left at their table go, in turn, to whoever is in their box, to
+ * whole boxes (every unit of a box at once, never split; the most linked box first, then the bigger), and to families
+ * without a line to anyone (the bigger first). Returns the units seated here.
+ */
+function fillHostsTables(plan: SeatingPlan, units: readonly SeatingUnit[], affinity: Affinity): Set<SeatingUnit> {
+  const tables = plan.tables.filter(table => isHostsTable(table) && table.seatsTaken > 0);
+  const seated = new Set<SeatingUnit>();
+  const place = (group: readonly SeatingUnit[]): void => {
+    const seats = group.reduce((sum, unit) => sum + unit.seats, 0);
+    const table = tables.find(candidate => plan.fits(candidate, seats));
+    if (table && group.length > 0) {
+      group.forEach(unit => {
+        plan.seat(table, unit.members);
+        seated.add(unit);
+      });
+    }
+  };
+  if (tables.length === 0) {
+    return seated;
+  }
+  const free = units.filter(unit => unit.pinnedTableIds.length === 0);
+  free.filter(unit => unit.box !== null && affinity.hostBoxes.has(unit.box)).forEach(unit => place([unit]));
+  for (const box of wholeBoxes(free, affinity)) {
+    place(box);
+  }
+  free
+    .filter(unit => !seated.has(unit) && unit.ties === 0)
+    .sort(biggerFirst)
+    .forEach(unit => place([unit]));
+  return seated;
+}
+
+/** The boxes of the units (not the hosts' box), each with all its units: the most linked first, then the bigger. */
+function wholeBoxes(units: readonly SeatingUnit[], affinity: Affinity): SeatingUnit[][] {
+  const byBox = new Map<Id, SeatingUnit[]>();
+  for (const unit of units) {
+    if (unit.box !== null && !affinity.hostBoxes.has(unit.box)) {
+      byBox.set(unit.box, [...(byBox.get(unit.box) ?? []), unit]);
+    }
+  }
+  const boxes = [...byBox.keys()];
+  const lines = (box: Id): number =>
+    boxes.filter(other => other !== box && affinity.graph.closeness(box, other) !== 'none').length;
+  const seats = (box: Id): number => (byBox.get(box) ?? []).reduce((sum, unit) => sum + unit.seats, 0);
+  const byFirst = (a: Id, b: Id): number => {
+    const [unitA] = byBox.get(a) ?? [];
+    const [unitB] = byBox.get(b) ?? [];
+    return unitA && unitB ? byFirstMember(unitA, unitB) : 0;
+  };
+  return boxes
+    .sort((a, b) => lines(b) - lines(a) || seats(b) - seats(a) || byFirst(a, b))
+    .map(box => byBox.get(box) ?? []);
+}
+
+/**
  * The vendor crew without a family box sits together, last (guests come first when tables are limited): one by one
  * into the staff tables, a stored one first, opening another only when the open ones are full.
  */
@@ -528,7 +590,8 @@ function seatByAffinity(
   plan: SeatingPlan,
   units: readonly SeatingUnit[],
   affinity: Affinity,
-  previous: SeatAssignment
+  previous: SeatAssignment,
+  fillers: number
 ): void {
   const order = seedOrder(units);
   const pending = [...units].sort(order);
@@ -547,7 +610,8 @@ function seatByAffinity(
       return;
     }
     pending.splice(pending.indexOf(unit), 1);
-    const table = best?.table ?? seedTable(plan, unit, previous);
+    const toSeat = unit.seats + pending.reduce((sum, other) => sum + other.seats, 0) + fillers;
+    const table = best?.table ?? seedTable(plan, unit, previous, toSeat);
     if (table) {
       plan.seat(table, unit.members);
     }
@@ -580,10 +644,22 @@ function closestPlacement(
 }
 
 /**
- * Where a unit with nobody close seated yet starts: its previous table when still empty, an empty stored table, else
- * a new one; at the venue's table limit it fills leftover seats before staying unseated.
+ * Where a unit with nobody close seated yet goes. While everyone still to seat (`toSeat`, this unit included) fits in
+ * the free seats of the open guest tables, it completes one of them: no table for two. Otherwise it starts a table:
+ * its previous one when still empty, an empty stored table, else a new one; at the venue's table limit it fills
+ * leftover seats before staying unseated.
  */
-function seedTable(plan: SeatingPlan, unit: SeatingUnit, previous: SeatAssignment): SeatedTable | undefined {
+function seedTable(
+  plan: SeatingPlan,
+  unit: SeatingUnit,
+  previous: SeatAssignment,
+  toSeat: number
+): SeatedTable | undefined {
+  const free = plan.tables.filter(isOpenTable).reduce((sum, table) => sum + plan.freeSeats(table), 0);
+  const hole = toSeat <= free ? tableToComplete(plan, unit) : undefined;
+  if (hole) {
+    return hole;
+  }
   const isEmptyGuestTable: TablePredicate = table =>
     isGuestTable(table) && table.guestIds.length === 0 && plan.fits(table, unit.seats);
   const previousTable = previousTableOf(plan, unit, previous);
