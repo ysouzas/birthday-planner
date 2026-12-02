@@ -861,6 +861,11 @@ function seatWildcardUnit(plan: SeatingPlan, unit: SeatingUnit, mode: WildcardMo
 /** Someone at a table with other families but no box or line in common with any of them ("sem ligação"). */
 const UNLINKED_PERSON_COST = 1000;
 /**
+ * Each guest table someone sits at, far above everything else: the party uses as few tables as it can, so two half
+ * empty tables become one even when the families there do not know each other.
+ */
+const TABLE_COST = 100 * UNLINKED_PERSON_COST;
+/**
  * Each table a box sits at: a box split over two tables costs it twice. The same box beats any line, so splitting a
  * box costs more than leaving one person without a line.
  */
@@ -884,7 +889,7 @@ const MAX_REARRANGE_STEPS = 300;
 /** Families without lines may share tables with the others, except in `group-only` (tables of their own). */
 const mixesWildcards = (settings: SeatingSettings): boolean => settings.wildcardMode !== 'group-only';
 
-/** A change the last pass tries: one family to another table, or two families trading tables. */
+/** A change the last pass tries: one family to another table, two families trading tables, or a table emptied. */
 interface Rearrangement {
   delta: number;
   apply: () => void;
@@ -892,10 +897,10 @@ interface Rearrangement {
 
 /**
  * The placement above goes family by family, so an early choice can leave someone with nobody close later. This pass
- * looks at the whole party: while one change makes the seating better, the best one is made. Better means boxes kept
- * whole, then fewer people "sem ligação" and no table for two or one (weighed against each other above), then more
- * lines inside each table, then fewer people moved. A change moves `movable` families between guest tables someone
- * already sits at, within their seats: no new table opens.
+ * looks at the whole party: while one change makes the seating better, the best one is made. Better means fewer
+ * tables, then a box bigger than a table over fewer tables, then fewer people "sem ligação" and no table for two or one
+ * (weighed against each other above), then more lines inside each table, then fewer people moved. A change moves
+ * `movable` families between guest tables someone already sits at, within their seats: no new table opens.
  */
 function rearrange(
   plan: SeatingPlan,
@@ -931,6 +936,8 @@ interface Mover {
   members: Guest[];
   seats: number;
   table: SeatedTable;
+  /** One family (false: the block of a box). */
+  single: boolean;
 }
 
 /** Each seated family, then each box with more than one family at the same table, all together. */
@@ -942,12 +949,12 @@ function movers(units: readonly SeatingUnit[], tableOf: (unit: SeatingUnit) => S
     if (!table) {
       continue;
     }
-    single.push({ members: unit.members, seats: unit.seats, table });
+    single.push({ members: unit.members, seats: unit.seats, table, single: true });
     if (unit.box === null) {
       continue;
     }
     const key = `${table.tableId}|${unit.box}`;
-    const block = blocks.get(key) ?? { members: [], seats: 0, table, families: 0 };
+    const block = blocks.get(key) ?? { members: [], seats: 0, table, single: false, families: 0 };
     block.members.push(...unit.members);
     block.seats += unit.seats;
     block.families += 1;
@@ -996,7 +1003,66 @@ function bestRearrangement(
       });
     }
   }
+  for (const from of tables) {
+    const emptied = emptyTable(plan, from, movers, tables, cost);
+    if (emptied) {
+      const after = emptied.costs.reduce((sum, { table, cost: value }) => sum + value - (costs.get(table) ?? 0), 0);
+      consider(after - (costs.get(from) ?? 0), from.guestIds.length, emptied.apply);
+    }
+  }
   return best;
+}
+
+interface EmptiedTable {
+  /** The new cost of each table that takes someone. */
+  costs: { table: SeatedTable; cost: number }[];
+  apply: () => void;
+}
+
+/**
+ * Everyone at `from` spread over the free seats of the other tables, the biggest family first, each where it costs
+ * least; null when someone there cannot move (a pin) or does not fit anywhere. One family at a time would never get
+ * there: the first one to leave makes the seating worse until the last one goes.
+ */
+function emptyTable(
+  plan: SeatingPlan,
+  from: SeatedTable,
+  movers: readonly Mover[],
+  tables: readonly SeatedTable[],
+  cost: (table: SeatedTable, guestIds: readonly Id[]) => number
+): EmptiedTable | null {
+  const leaving = movers.filter(mover => mover.single && mover.table === from).sort((a, b) => b.seats - a.seats);
+  const people = leaving.reduce((sum, mover) => sum + mover.members.length, 0);
+  if (from.guestIds.length === 0 || people !== from.guestIds.length) {
+    return null;
+  }
+  const others = tables.filter(table => table !== from && table.guestIds.length > 0);
+  const seated = new Map(others.map(table => [table, { guestIds: [...table.guestIds], free: plan.freeSeats(table) }]));
+  const targets: { mover: Mover; table: SeatedTable }[] = [];
+  for (const mover of leaving) {
+    let target: { table: SeatedTable; extra: number } | null = null;
+    for (const [table, state] of seated) {
+      if (state.free < mover.seats) {
+        continue;
+      }
+      const extra = cost(table, [...state.guestIds, ...ids(mover.members)]) - cost(table, state.guestIds);
+      if (!target || extra < target.extra) {
+        target = { table, extra };
+      }
+    }
+    const state = target ? seated.get(target.table) : undefined;
+    if (!target || !state) {
+      return null;
+    }
+    state.guestIds.push(...ids(mover.members));
+    state.free -= mover.seats;
+    targets.push({ mover, table: target.table });
+  }
+  const changed = [...new Set(targets.map(({ table }) => table))];
+  return {
+    costs: changed.map(table => ({ table, cost: cost(table, seated.get(table)?.guestIds ?? table.guestIds) })),
+    apply: () => targets.forEach(({ mover, table }) => move(plan, mover.members, from, table)),
+  };
 }
 
 /** Two movers can trade tables when each fits in the seats the other leaves. */
@@ -1025,7 +1091,7 @@ function tableCost(plan: SeatingPlan, guestIds: readonly Id[], affinity: Affinit
   const boxes = [...new Set([...families.values()].flatMap(family => family.box ?? []))];
   const closeness = (a: Id | null, b: Id | null): Closeness => affinity.graph.closeness(a, b);
   const lonely = Math.max(0, LONELY_TABLE_SEATS + 1 - seats);
-  let total = boxes.length * BOX_AT_TABLE_COST + lonely * LONELY_SEAT_COST;
+  let total = TABLE_COST + boxes.length * BOX_AT_TABLE_COST + lonely * LONELY_SEAT_COST;
   for (const [key, family] of families) {
     const linked = [...families].some(([other, { box }]) => other !== key && closeness(family.box, box) !== 'none');
     total += families.size > 1 && !linked ? family.people * UNLINKED_PERSON_COST : 0;

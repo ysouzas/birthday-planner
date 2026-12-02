@@ -205,6 +205,29 @@ describe('autoSeat: by family boxes and lines (spec 20)', () => {
     expect(new Set(['c1', 'c2'].map(id => result.tableOf.get(id))).size).toBe(2);
   });
 
+  it('two half-empty tables become one: the party uses as few tables as it can', () => {
+    // Boxes C and E (7 each) do not fit a table of 6: each leaves a family of 3 behind, and those share a table.
+    const list = [
+      ...couple('b1', 'b2', { groupId: 'B' }),
+      ...couple('c1', 'c2', { groupId: 'C' }),
+      ...couple('c3', 'c4', { groupId: 'C' }),
+      kid('ck', ['c3', 'c4']),
+      ...couple('c5', 'c6', { groupId: 'C' }),
+      ...couple('d1', 'd2', { groupId: 'D' }),
+      ...couple('d3', 'd4', { groupId: 'D' }),
+      ...couple('e1', 'e2', { groupId: 'E' }),
+      kid('ek1', ['e1', 'e2']),
+      ...couple('e3', 'e4', { groupId: 'E' }),
+      kid('ek2', ['e3', 'e4']),
+      kid('ek3', ['e3', 'e4']),
+    ];
+    const groups = boxes(['B', 'C', 'D', 'E'], [['B', 'C', 'friends']]);
+    const result = autoSeat(list, groups, [], { ...SETTINGS, defaultTableCapacity: 6 });
+    expect(result.tables).toHaveLength(4);
+    expect(result.tables.filter(seated => seated.seatsTaken <= 3)).toEqual([]);
+    expect(result.tableOf.get('d1')).toBe(result.tableOf.get('d3'));
+  });
+
   it('the last pass trades families between tables so nobody is left without a line', () => {
     // Family by family, D joins C first and A sits with B, strangers; trading B and D links everyone.
     const list = [...inBox('a', 1), ...inBox('b', 1), ...inBox('c', 2), ...inBox('d', 1)];
@@ -364,7 +387,8 @@ describe('autoSeat: no line to anyone (wildcards)', () => {
   const tables = () => [table('t1', 4), table('t2', 4)];
 
   it('fill-then-group: fill the table with fewest seats left, the rest forms a table of its own', () => {
-    expect(layout(autoSeat(list(), groups, tables(), SETTINGS))).toEqual({
+    // An opened table of 5 holds F exactly: three tables are needed, none can go.
+    expect(layout(autoSeat(list(), groups, tables(), { ...SETTINGS, defaultTableCapacity: 5 }))).toEqual({
       t1: ['one1', 'one2', 'one3', 'w3'],
       t2: ['two1', 'two2', 'w1', 'w2'],
       'auto-none-1': ['f1', 'f2', 'f3', 'f4', 'f5'],
