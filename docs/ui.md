@@ -126,17 +126,25 @@ shows the reason and **Pedir de novo**.
 
 ### Convidados (phone 390 wide; desktop 1440 × 900)
 
-- Sync bar, title, stat tiles that filter: Convidados, Adultos, Crianças, Confirmados, Pendentes, Não vão (desktop
-  adds Equipe). A note under them: "3 bebês até 3 anos não pagam. 13 crianças pagam o menu infantil."
-- Search "Buscar por nome, restrição ou nível", chips Todos · Adultos · Crianças · Nível 1 · Nível 2 · Sem nível.
-- The list groups a **family** (couple + children) visually: each row has the name, level pills, a line such as
-  "Casal com Convidado B · 2 filhos", "Criança · só vale com um dos pais", "Bebê · até 3 anos", and the effective
-  status pill. A child whose parents all declined shows "os pais não vão".
-- Desktop: a wide table (Nome, Tipo, Confirmação, Afinidade, Família, Telefone), staff rows typed "Equipe", and a side
-  panel for the selected guest: status, partner, levels, dietary restriction, table ("Ainda sem mesa"), buttons
-  **Confirmar** / **Não vai**.
-- Guest detail (phone: own screen): age group, partner, parents, levels, table (pin / unpin), phone, dietary, notes,
-  segmented status, delete.
+- Title and **+ Convidado** (main action; the sync bar comes from the shell). Stat tiles that filter
+  (`components/kpi-tile`): Convidados, Adultos, Crianças, Confirmados, Pendentes, Não vão, the same six on desktop;
+  tapping one shows only what it counts, tapping it again shows everyone. The RSVP bar (`ok-fill` / `warn-fill` /
+  `bad-fill`) and a note from `headcount`: "3 bebês até 3 anos não pagam. 13 crianças pagam o menu infantil. 2 da
+  equipe não contam aqui."
+- Search "Buscar por nome, restrição ou nível" (name, dietary, notes, level number and label, accents ignored), chips
+  (`components/filter-chip`) Todos · Adultos · Crianças · Nível N per level · Sem nível, combined with "any".
+- The list groups a **family** (couple + children) in one card: each row links to the guest and has the name, level
+  pills, a line such as "Casal com Convidado B · 2 filhos" (once, on the first adult shown), "Criança · só vale com um
+  dos pais", "Bebê · até 3 anos", "Criança · os pais não vão", the effective status pill
+  (`components/status-pill`) and "aguardando envio" while a change waits. The crew is a small section apart
+  ("Equipe" pill), hidden while a filter is on.
+- Desktop: a wide table (Nome, Tipo, Confirmação, Afinidade, Família, Telefone), crew rows typed "Equipe"; the name
+  selects the guest into a side panel (300 px) next to the table, which says "Escolha alguém na tabela" until then.
+- Guest detail (phone: `/convidados/:id`, own screen with a way back; desktop: the side panel): name, effective status,
+  segmented RSVP **Confirmar / Pendente / Não vai** with the parents' note for children, children (adults), table
+  (pinned or automatic), then every field editable and saved when you leave it: name, age group, partner, parents (up
+  to 2), levels, phone (a `tel:` link only when it looks like a phone), dietary, notes; **Excluir convidado** asks first.
+- Empty: "Nenhum convidado ainda" with **+ Convidado**; before the first copy: "Carregando…" with placeholders.
 
 ### Mais › Admin
 
