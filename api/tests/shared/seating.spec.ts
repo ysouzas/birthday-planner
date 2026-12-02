@@ -98,6 +98,29 @@ describe('autoSeat: families', () => {
     expect(result.unseated).toEqual([]);
   });
 
+  it('an adult daughter sits at her parents’ table, and her partner and child come along', () => {
+    const list = [
+      ...couple('p1', 'p2', [1]),
+      ...singles('one', 3, [1]),
+      guest('d', [1], { partnerId: 'dp', parentIds: ['p1', 'p2'] }),
+      guest('dp', [2], { partnerId: 'd' }),
+      kid('gk', ['d', 'dp']),
+    ];
+    const result = autoSeat(list, [table('t1', 5, 1), table('t2', 5, 1)], SETTINGS);
+    // One group (levels 1 and 2), seated after the single-level people.
+    expect(layout(result)).toEqual({ t1: ['one1', 'one2', 'one3'], t2: ['p1', 'p2', 'd', 'dp', 'gk'] });
+  });
+
+  it('an adult daughter of the hosts sits at the hosts table', () => {
+    const list = [...couple('h1', 'h2', [], { host: true }), guest('d', [3], { parentIds: ['h1'] }), guest('w', [3])];
+    expect(layout(autoSeat(list, [], SETTINGS))).toEqual({ 'auto-hosts-1': ['h1', 'h2', 'd'], 'auto-3-2': ['w'] });
+  });
+
+  it('an adult daughter whose parents do not go sits on her own', () => {
+    const list = [guest('p1', [1], { rsvp: 'declined' }), guest('d', [2], { parentIds: ['p1'] })];
+    expect(layout(autoSeat(list, [], SETTINGS))).toEqual({ 'auto-2-1': ['d'] });
+  });
+
   it('a child goes with the parent who attends', () => {
     const list = [guest('p1', [1], { rsvp: 'declined' }), guest('p2', [2]), kid('k1', ['p1', 'p2'])];
     const result = autoSeat(list, [], SETTINGS);

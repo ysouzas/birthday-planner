@@ -317,6 +317,29 @@ describe('app/docs mutations', () => {
       ]);
     });
 
+    it('an adult may have parents; the crew may not, and a parent is never the partner', async () => {
+      seedGuest(guest('g01', { partnerId: 'g02' }));
+      seedGuest(guest('g02', { partnerId: 'g01' }));
+      seedGuest(guest('a03'));
+      seedGuest(guest('s01', { ageGroup: 'staff' }));
+      const results = await apply(
+        DEVICE_A,
+        op({ docId: 'a03', baseUpdatedAt: IMPORTED_AT, fields: { parentIds: ['g01', 'g02'] } }),
+        op({ docId: 's01', baseUpdatedAt: IMPORTED_AT, fields: { parentIds: ['g01'] } }),
+        op({ baseUpdatedAt: IMPORTED_AT, fields: { parentIds: ['g02'] } }),
+        op({ baseUpdatedAt: IMPORTED_AT, fields: { parentIds: ['a03'] } }),
+        op({ baseUpdatedAt: IMPORTED_AT, fields: { partnerId: 'a03' } })
+      );
+      expect(results.map(result => result.error?.code)).toEqual([
+        undefined,
+        'guest-parents-staff',
+        'guest-parent-partner',
+        'guest-parent-cycle',
+        'guest-parent-partner',
+      ]);
+      expect((await stored('a03'))?.parentIds).toEqual(['g01', 'g02']);
+    });
+
     it('writes neither side when one side moved under it (retry, then refused)', async () => {
       seedGuest(guest('g01'));
       seedGuest(guest('g02'));

@@ -253,12 +253,14 @@ export const MAX_ORDER = 1_000_000;
 
 export type GuestsById = ReadonlyMap<Id, Guest>;
 
-/** Ages that may have parents (and follow them in the RSVP). */
+/** Ages that follow their parents in the RSVP and the levels (an adult child answers for herself). */
 export const CHILD_AGE_GROUPS: readonly AgeGroup[] = ['child', 'infant'];
 
 export const isActive = (doc: { deletedAt?: string }): boolean => doc.deletedAt === undefined;
 export const isChildAge = (guest: Pick<Guest, 'ageGroup'>): boolean => CHILD_AGE_GROUPS.includes(guest.ageGroup);
 export const isStaff = (guest: Pick<Guest, 'ageGroup'>): boolean => guest.ageGroup === 'staff';
+/** Everyone but the crew may have parents on the list: children, and adults who sit with their parents' family. */
+export const canHaveParents = (guest: Pick<Guest, 'ageGroup'>): boolean => !isStaff(guest);
 
 /** Deterministic list order: `order`, then id. */
 export const byOrder = (a: { order: number; id: Id }, b: { order: number; id: Id }): number =>
@@ -272,6 +274,9 @@ export function guestsById(guests: readonly Guest[]): GuestsById {
 function parentsOf(guest: Guest, byId: GuestsById): Guest[] {
   return (guest.parentIds ?? []).flatMap(id => byId.get(id) ?? []);
 }
+
+/** Whether `parent` is listed as one of `child`'s parents. */
+const isParentOf = (parent: Guest, child: Guest): boolean => (child.parentIds ?? []).includes(parent.id);
 
 /**
  * The RSVP every count uses (spec 7.1). A child with linked parents follows them: all parents declined → declined;
@@ -364,9 +369,15 @@ export function effectiveLevels(guest: Guest, byId: GuestsById): Affinity {
 export interface Family {
   /** One adult, or a couple (the one first on the list first). */
   adults: Guest[];
-  /** Children and infants, by list order. */
+  /**
+   * Everyone who hangs under them, depth first by list order: children and infants, and adult children with their
+   * partner and their own children.
+   */
   children: Guest[];
 }
+
+/** Who moves into a family together: an adult with their partner, or one child. */
+type Unit = readonly Guest[];
 
 const firstOrder = (family: Family): number => Math.min(...[...family.adults, ...family.children].map(g => g.order));
 
@@ -376,35 +387,79 @@ function partnerIn(guest: Guest, present: GuestsById): Guest | undefined {
   return partner?.partnerId === guest.id ? partner : undefined;
 }
 
+/** Each adult with their partner (both adults on the list), and each child alone, by list order. */
+function unitsOf(members: readonly Guest[], present: GuestsById): Map<Id, Unit> {
+  const unitOf = new Map<Id, Unit>();
+  for (const guest of members) {
+    if (unitOf.has(guest.id)) {
+      continue;
+    }
+    const partner = guest.ageGroup === 'adult' ? partnerIn(guest, present) : undefined;
+    const unit = partner?.ageGroup === 'adult' ? [guest, partner] : [guest];
+    unit.forEach(member => unitOf.set(member.id, unit));
+  }
+  return unitOf;
+}
+
 /**
- * Households of the given guests (deleted and staff left out): each adult alone or with their partner, and each child
- * with the family of its first parent on the list (by order). A child with no parent on the list is a family alone.
- * Families come by the list order of their first member.
+ * The unit each unit joins: the one of its first parent on the list (by order) outside the unit. A unit on a loop of
+ * parents (bad data) joins nobody, so it stays a family of its own; units below the loop still join their parent.
+ */
+function attachments(units: readonly Unit[], unitOf: ReadonlyMap<Id, Unit>, present: GuestsById): Map<Unit, Unit> {
+  const parentUnit = (unit: Unit): Unit | undefined => {
+    const [parent] = unit
+      .flatMap(member => parentsOf(member, present))
+      .filter(candidate => !unit.includes(candidate))
+      .sort(byOrder);
+    return parent ? unitOf.get(parent.id) : undefined;
+  };
+  // Walks up until the chain ends, comes back to the unit (a loop), or repeats elsewhere (a loop above it).
+  const loops = (unit: Unit): boolean => {
+    const seen = new Set<Unit>();
+    for (let next = parentUnit(unit); next && !seen.has(next); next = parentUnit(next)) {
+      if (next === unit) {
+        return true;
+      }
+      seen.add(next);
+    }
+    return false;
+  };
+  const attached = new Map<Unit, Unit>();
+  for (const unit of units) {
+    const parent = parentUnit(unit);
+    if (parent && !loops(unit)) {
+      attached.set(unit, parent);
+    }
+  }
+  return attached;
+}
+
+/**
+ * Households of the given guests (deleted and staff left out). Each adult, alone or with their partner, joins the
+ * family of their first parent on the list (by order) with their own children, so chains work (grandparents, adult
+ * child, grandchild); with no parent on the list they head a family. A child with no parent on the list is a family
+ * alone. Families come by the list order of their first member.
  */
 export function families(guests: readonly Guest[]): Family[] {
   const members = guests.filter(guest => isActive(guest) && !isStaff(guest)).sort(byOrder);
   const present: GuestsById = new Map(members.map(guest => [guest.id, guest]));
-  const familyOf = new Map<Id, Family>();
-  const result: Family[] = [];
-  for (const adult of members.filter(guest => !isChildAge(guest))) {
-    if (familyOf.has(adult.id)) {
-      continue;
-    }
-    const partner = partnerIn(adult, present);
-    const family: Family = { adults: partner ? [adult, partner] : [adult], children: [] };
-    family.adults.forEach(member => familyOf.set(member.id, family));
-    result.push(family);
+  const unitOf = unitsOf(members, present);
+  const units = [...new Set(unitOf.values())];
+  const attached = attachments(units, unitOf, present);
+  const below = new Map<Unit, Unit[]>();
+  for (const [unit, parent] of attached) {
+    below.set(parent, [...(below.get(parent) ?? []), unit]);
   }
-  for (const child of members.filter(isChildAge)) {
-    const parent = parentsOf(child, present).sort(byOrder)[0];
-    const family = parent ? familyOf.get(parent.id) : undefined;
-    if (family) {
-      family.children.push(child);
-    } else {
-      result.push({ adults: [], children: [child] });
-    }
-  }
-  return result.sort((a, b) => firstOrder(a) - firstOrder(b));
+  const descendants = (unit: Unit): Guest[] =>
+    (below.get(unit) ?? []).flatMap(child => [...child, ...descendants(child)]);
+  return units
+    .filter(unit => !attached.has(unit))
+    .map((root): Family =>
+      root[0]?.ageGroup === 'adult'
+        ? { adults: [...root], children: descendants(root) }
+        : { adults: [], children: [...root, ...descendants(root)] }
+    )
+    .sort((a, b) => firstOrder(a) - firstOrder(b));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -428,6 +483,9 @@ export function setPartner(guestId: Id, partnerId: Id, byId: GuestsById): GuestC
   const partner = byId.get(partnerId);
   if (!guest || !partner || guest.id === partner.id || guest.ageGroup !== 'adult' || partner.ageGroup !== 'adult') {
     return { docs: [], issues: [{ code: 'guest-partner-invalid' }] };
+  }
+  if (isParentOf(guest, partner) || isParentOf(partner, guest)) {
+    return { docs: [], issues: [{ code: 'guest-parent-partner' }] };
   }
   if (guest.partnerId === partner.id && partner.partnerId === guest.id) {
     return { docs: [], issues: [] };
@@ -517,19 +575,41 @@ export function sanitizeGuestPatch(input: unknown): PatchResult<GuestPatch> {
   return sanitizePatch(input, GUEST_PATCH_READERS);
 }
 
-/** Parent links of a guest as it will be saved: only children have parents, up to 2, each another active adult. */
+/** Why one parent link is refused: the parent must be another active adult, not the partner, not the guest's child. */
+function parentIssues(guest: Guest, parentId: Id, byId: GuestsById): Issue[] {
+  const parent = byId.get(parentId);
+  const params = { parentId };
+  if (!parent || parent.id === guest.id || parent.ageGroup !== 'adult') {
+    return [{ code: 'guest-parent-invalid', params }];
+  }
+  if (guest.partnerId === parent.id || parent.partnerId === guest.id) {
+    return [{ code: 'guest-parent-partner', params }];
+  }
+  return isParentOf(guest, parent) ? [{ code: 'guest-parent-cycle', params }] : [];
+}
+
+/**
+ * Parent links of a guest as it will be saved: anyone but the crew may have up to 2 parents, each another active
+ * adult who is neither their partner nor their child.
+ */
 export function guestLinkIssues(guest: Guest, byId: GuestsById): Issue[] {
   const parentIds = guest.parentIds ?? [];
   if (parentIds.length === 0) {
     return [];
   }
-  if (!isChildAge(guest)) {
-    return [{ code: 'guest-parents-only-children' }];
+  if (!canHaveParents(guest)) {
+    return [{ code: 'guest-parents-staff' }];
   }
   if (parentIds.length > MAX_PARENTS) {
     return [{ code: 'field-too-many', params: { field: 'parentIds', max: MAX_PARENTS } }];
   }
-  return parentIds
-    .filter(id => id === guest.id || byId.get(id)?.ageGroup !== 'adult')
-    .map((id): Issue => ({ code: 'guest-parent-invalid', params: { parentId: id } }));
+  return parentIds.flatMap(id => parentIssues(guest, id, byId));
+}
+
+/** The parent links of a guest that are still valid (a restore or an import repair drops the others). */
+export function validParentIds(guest: Guest, byId: GuestsById): Id[] {
+  if (!canHaveParents(guest)) {
+    return [];
+  }
+  return (guest.parentIds ?? []).filter(id => parentIssues(guest, id, byId).length === 0).slice(0, MAX_PARENTS);
 }

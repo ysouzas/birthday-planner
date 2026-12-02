@@ -4,7 +4,7 @@
  * also moves every doc the file does not name to the trash (restorable for TRASH_DAYS). A dry run answers the same
  * counts without writing, for the confirmation screen.
  */
-import { isActive, isChildAge } from '../../shared/guests.js';
+import { isActive, validParentIds } from '../../shared/guests.js';
 import { buildExport, validateImport } from '../../shared/import.js';
 import { EVENT_DOC_ID } from '../../shared/sync.js';
 import { refuse } from '../errors.js';
@@ -84,16 +84,16 @@ const withoutKey = <T extends Doc>(doc: T, key: string): T => {
   return copy as unknown as T;
 };
 
-/** A guest kept from before keeps a couple only if it still points back, and parents that are still adults. */
+/** A guest kept from before keeps a couple only if it still points back, and parents that are still valid links. */
 function repairGuest(guest: Guest, final: ReadonlyMap<Id, Doc>): Guest {
   let repaired = guest;
   const partner = guest.partnerId === undefined ? undefined : (final.get(guest.partnerId) as Guest | undefined);
   if (guest.partnerId !== undefined && (partner?.partnerId !== guest.id || partner.ageGroup !== 'adult')) {
     repaired = withoutKey(repaired, 'partnerId');
   }
-  if (guest.parentIds !== undefined && isChildAge(guest)) {
-    const parentIds = guest.parentIds.filter(id => (final.get(id) as Guest | undefined)?.ageGroup === 'adult');
-    repaired = { ...repaired, parentIds };
+  if (guest.parentIds !== undefined) {
+    // `final` holds only guests here: repairs run per kind.
+    repaired = { ...repaired, parentIds: validParentIds(repaired, final as ReadonlyMap<Id, Guest>) };
   }
   return repaired;
 }

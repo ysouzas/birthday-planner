@@ -40,8 +40,10 @@ export const API_ERRORS = {
 
   // Guests
   'guest-partner-invalid': 'A couple is two different adults on the list',
-  'guest-parents-only-children': 'Only children and infants can have parents',
+  'guest-parents-staff': 'The crew does not have parents on the list',
   'guest-parent-invalid': 'A parent must be another adult on the list',
+  'guest-parent-partner': 'A parent cannot also be the partner',
+  'guest-parent-cycle': "Two guests cannot be each other's parents",
 
   // Budgets
   'budget-tier-required': 'A per-person budget needs at least one price tier',
@@ -58,9 +60,10 @@ export const API_ERRORS = {
   'import-duplicate-id': 'The id {id} appears more than once in {collection}',
   'import-partner-missing': 'Guest {id}: partner {partnerId} is not in the file',
   'import-partner-not-mutual': 'Guests {id} and {partnerId} do not point at each other as partners',
-  'import-parent-invalid': 'Guest {id}: parent {parentId} is not an adult in the file',
+  'import-parent-invalid':
+    'Guest {id}: parent {parentId} must be another adult in the file, not the partner or a child',
   'import-chosen-repeated': 'More than one chosen budget for {category}',
-  'import-parents-ignored': 'Guest {id} is not a child: its parents were ignored',
+  'import-parents-ignored': 'Guest {id} is on the crew: its parents were ignored',
   'import-table-ignored': 'Guest {id}: table {tableId} is not in the file, the pin was ignored',
 
   // Sync

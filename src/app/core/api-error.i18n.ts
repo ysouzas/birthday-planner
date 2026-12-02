@@ -67,13 +67,21 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, Record<Lang, string>> = {
     pt: 'Um casal são dois adultos diferentes da lista',
     en: 'A couple is two different adults on the list',
   },
-  'guest-parents-only-children': {
-    pt: 'Só crianças e bebês podem ter pais',
-    en: 'Only children and infants can have parents',
+  'guest-parents-staff': {
+    pt: 'A equipe não tem pais na lista',
+    en: 'The crew does not have parents on the list',
   },
   'guest-parent-invalid': {
     pt: 'O pai ou a mãe precisa ser outro adulto da lista',
     en: 'A parent must be another adult on the list',
+  },
+  'guest-parent-partner': {
+    pt: 'O pai ou a mãe não pode ser também o par',
+    en: 'A parent cannot also be the partner',
+  },
+  'guest-parent-cycle': {
+    pt: 'Dois convidados não podem ser pais um do outro',
+    en: "Two guests cannot be each other's parents",
   },
 
   // Budgets
@@ -122,16 +130,16 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, Record<Lang, string>> = {
     en: 'Guests {id} and {partnerId} do not point at each other as partners',
   },
   'import-parent-invalid': {
-    pt: 'Convidado {id}: o pai ou a mãe {parentId} não é um adulto do arquivo',
-    en: 'Guest {id}: parent {parentId} is not an adult in the file',
+    pt: 'Convidado {id}: o pai ou a mãe {parentId} precisa ser outro adulto do arquivo, nem o par nem um filho',
+    en: 'Guest {id}: parent {parentId} must be another adult in the file, not the partner or a child',
   },
   'import-chosen-repeated': {
     pt: 'Mais de um orçamento escolhido em {category}',
     en: 'More than one chosen budget for {category}',
   },
   'import-parents-ignored': {
-    pt: 'Convidado {id} não é criança: os pais foram ignorados',
-    en: 'Guest {id} is not a child: its parents were ignored',
+    pt: 'Convidado {id} é da equipe: os pais foram ignorados',
+    en: 'Guest {id} is on the crew: its parents were ignored',
   },
   'import-table-ignored': {
     pt: 'Convidado {id}: a mesa {tableId} não está no arquivo, a fixação foi ignorada',

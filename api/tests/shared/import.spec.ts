@@ -82,10 +82,18 @@ describe('validateImport', () => {
     expect(result.data?.event).toEqual({ name: 'Festa de 1 ano', headcountBasis: 'confirmedAndPending' });
   });
 
-  it('drops parentIds of adults with a warning instead of failing', () => {
+  it('keeps the parents of an adult child', () => {
     const result = validateImport(sampleFile());
-    expect(result.warnings).toEqual([{ code: 'import-parents-ignored', params: { id: 'g06' } }]);
-    expect(result.data?.guests.find(g => g.id === 'g06')).not.toHaveProperty('parentIds');
+    expect(result.warnings).toEqual([]);
+    expect(result.data?.guests.find(g => g.id === 'g06')?.parentIds).toEqual(['g01']);
+  });
+
+  it('drops parentIds of the crew with a warning instead of failing', () => {
+    const file = sampleFile();
+    file.guests[4] = { ...file.guests[4], parentIds: ['g01'] };
+    const result = validateImport(file);
+    expect(result.warnings).toEqual([{ code: 'import-parents-ignored', params: { id: 'g05' } }]);
+    expect(result.data?.guests.find(g => g.id === 'g05')).not.toHaveProperty('parentIds');
   });
 
   it('fills missing affinity levels with [] and sorts them', () => {
@@ -176,6 +184,20 @@ describe('validateImport', () => {
     const withChild = sampleFile();
     withChild.guests[0] = { ...withChild.guests[0], partnerId: 'g03' };
     expect(codes(validateImport(withChild).issues)).toContain('guest-partner-invalid');
+  });
+
+  it("a parent is not the partner, and two guests are not each other's parents", () => {
+    const partner = sampleFile();
+    partner.guests[0] = { ...partner.guests[0], parentIds: ['g02'] };
+    expect(validateImport(partner).issues).toEqual([
+      { code: 'import-parent-invalid', params: { id: 'g01', parentId: 'g02' } },
+    ]);
+    const cycle = sampleFile();
+    cycle.guests[0] = { ...cycle.guests[0], parentIds: ['g06'] };
+    expect(validateImport(cycle).issues).toEqual([
+      { code: 'import-parent-invalid', params: { id: 'g01', parentId: 'g06' } },
+      { code: 'import-parent-invalid', params: { id: 'g06', parentId: 'g01' } },
+    ]);
   });
 
   it('parents of a child must be adults in the file', () => {

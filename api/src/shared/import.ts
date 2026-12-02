@@ -9,7 +9,6 @@ import { BUDGET_DEFAULTS, BUDGET_FIELD_READERS, budgetConsistencyIssues, MAX_AMO
 import type { Issue } from './errors.js';
 import {
   byOrder,
-  CHILD_AGE_GROUPS,
   docId,
   flag,
   GUEST_PATCH_READERS,
@@ -164,7 +163,7 @@ export function validateImport(file: unknown): ImportResult {
   const issues: Issue[] = [];
   const event = readEvent(file['event'], issues);
   const guests = readCollection(file, 'guests', ITEM_READERS.guests, issues, (item, position) =>
-    dropParentsOfAdults(item, position, warnings)
+    dropParentsOfStaff(item, position, warnings)
   );
   const budgets = readCollection(file, 'budgets', ITEM_READERS.budgets, issues);
   const tasks = readCollection(file, 'tasks', ITEM_READERS.tasks, issues);
@@ -268,14 +267,13 @@ function readCollection<T>(
   });
 }
 
-/** Only children have parents: on anyone else the field is dropped with a warning (real lists have had it). */
-function dropParentsOfAdults(
+/** The crew has no parents: on staff the field is dropped with a warning (real lists have had it). */
+function dropParentsOfStaff(
   item: Record<string, unknown>,
   position: number,
   warnings: Issue[]
 ): Record<string, unknown> {
-  const childAge = CHILD_AGE_GROUPS.some(age => age === item['ageGroup']);
-  if (childAge || !Object.hasOwn(item, 'parentIds')) {
+  if (item['ageGroup'] !== 'staff' || !Object.hasOwn(item, 'parentIds')) {
     return item;
   }
   const { parentIds, ...rest } = item;
@@ -316,12 +314,22 @@ function partnerIssues(guests: readonly PortableDoc<Guest>[]): Issue[] {
   });
 }
 
-/** Every parent of a child is another adult in the file. */
+/** Every parent is another adult in the file, not the guest's partner, and not listing the guest as its parent. */
 function parentIssues(guests: readonly PortableDoc<Guest>[]): Issue[] {
   const byId = new Map(guests.map(guest => [guest.id, guest]));
+  const invalid = (guest: PortableDoc<Guest>, parentId: Id): boolean => {
+    const parent = byId.get(parentId);
+    return (
+      !parent ||
+      parent.id === guest.id ||
+      parent.ageGroup !== 'adult' ||
+      guest.partnerId === parent.id ||
+      (parent.parentIds ?? []).includes(guest.id)
+    );
+  };
   return guests.flatMap(guest =>
     (guest.parentIds ?? [])
-      .filter(parentId => parentId === guest.id || byId.get(parentId)?.ageGroup !== 'adult')
+      .filter(parentId => invalid(guest, parentId))
       .map((parentId): Issue => ({ code: 'import-parent-invalid', params: { id: guest.id, parentId } }))
   );
 }
