@@ -80,6 +80,11 @@ function resend(record: ConflictRecord): NewOp | null {
  * Calls run one at a time, so a change typed while a chunk is in flight never lands inside an op already sent.
  * Sending itself is `Sync`'s job: it takes chunks with `take` and hands the answer back to `settle`.
  */
+/** Refusals that are not about the change itself: keep the op and send it again on the next cycle. */
+const RETRYABLE_REFUSALS: ReadonlySet<string> = new Set(['doc-busy']);
+const isRetryableRefusal = (result: MutationResult): boolean =>
+  result.status === 'refused' && RETRYABLE_REFUSALS.has(result.error?.code ?? '');
+
 @Service()
 export class MutationQueue {
   private readonly db = inject(LocalDb);
@@ -206,7 +211,8 @@ export class MutationQueue {
     let rebased = new Map<number, QueuedOp>();
     for (const result of results) {
       const entry = byOpId.get(result.opId);
-      if (!entry || done.has(entry.seq)) {
+      // `doc-busy`: the server lost the write race a few times; the same op (same opId) is simply sent again later.
+      if (!entry || done.has(entry.seq) || isRetryableRefusal(result)) {
         continue;
       }
       done.add(entry.seq);

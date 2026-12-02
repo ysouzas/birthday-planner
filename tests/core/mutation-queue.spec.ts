@@ -140,6 +140,18 @@ describe('MutationQueue', () => {
     expect(queue.refused()).toEqual([]);
   });
 
+  it('keeps an op the server refused as busy and sends it again', async () => {
+    const { queue } = await setup();
+    await queue.enqueue(patch('a', { rsvp: 'confirmed' }));
+    const [sent] = await queue.take(1);
+
+    const settled = await queue.settle([{ opId: sent.op.opId, status: 'refused', error: { code: 'doc-busy' } }]);
+
+    expect(settled.settled).toBe(0);
+    expect(queue.refused()).toEqual([]);
+    expect((await queue.take(1)).map(e => e.op.opId)).toEqual([sent.op.opId]);
+  });
+
   it('rebases later ops on the same doc onto the version the server just stored', async () => {
     const { queue } = await setup();
     await queue.enqueue(patch('g1', { rsvp: 'confirmed' }, T0));
