@@ -114,7 +114,8 @@ exported, but nothing uses or shows them.
 - **Hosts** (`host: true`, "donos da festa"): the box with a host (`hostBoxIds`) is at least `'friends'` with every
   box, with no line drawn ("liga a todos"). The hosts and their family sit at a **fixed hosts table**
   (`PartyTable.forHosts`, "Mesa dos donos"), and they **never sit alone** there (step 0). The hosts' families never
-  appear under "Sem família".
+  appear under "Sem família". The app creates the hosts' box itself (id `hosts`, "Donos da festa") when no host is
+  in a box; it is drawn green and cannot be deleted.
 - Limits: name 1 to 60 (`MAX_GROUP_NAME`), position integers within ±100000 (`MAX_CANVAS_COORDINATE`), up to 300 lines
   per box.
 

@@ -56,7 +56,10 @@ family box are different: the couple (and, for the box, the whole family unit) s
 whose value differs.
 Lines between family boxes work like couples: `GroupsState.link(id, otherId, kind | null)` queues ONE op on the
 edited box with the special field `{ link: { groupId, kind } }`; the server writes both boxes, and until it answers
-the `Store` overlay shows both ends (`core/group-links.ts`, `groupLinkEffects`). `create` / `rename` are plain
+the `Store` overlay shows both ends (`core/group-links.ts`, `groupLinkEffects`). `core/hosts-group.ts`
+(`HostsGroup`, started by the app root) creates the hosts' box once the device has synced and a host is in no box:
+fixed id `HOSTS_GROUP_ID` (`hosts`, so two devices write one box), then `setGroup` for each host; tried once per
+app start so a refusal never loops. `create` / `rename` are plain
 puts and patches; nothing saves where a box sits (the drawing arranges itself).
 
 ## Sync (`core/sync.ts`)

@@ -667,6 +667,10 @@ Os antigos níveis (`affinityLevels`, `PartyTable.affinityLevel`, `EventDoc.affi
   contínua = amigos, tracejada = conhecidos, sempre com legenda em palavras.
 - **Proximidade** entre duas famílias (`affinityGraph`): mesma família > amigos > conhecidos > nenhuma. Quem não
   tem família não tem proximidade com ninguém.
+- **Família dos donos desde o começo:** quando alguém é marcado como dono e nenhum dono está numa família, o app cria
+  a família "Donos da festa" (id fixo `hosts`, então dois aparelhos escrevem a mesma) e coloca os donos (com a unidade
+  deles) nela. Ela aparece **em verde** no desenho e na lista, e **não pode ser excluída**; dá para renomear e colocar
+  mais gente nela (quem está nela senta com os donos).
 - **Donos da festa** (`host: true`): a família com um dono **liga a todas** como amigos, sem precisar de linhas (o
   desenho marca "liga a todos"). Eles e a família deles (par e filhos) têm **mesa fixa**: a "Mesa dos donos"
   (`PartyTable.forHosts`), montada antes de todas. **Os donos nunca ficam sozinhos:** os lugares que sobram vão
