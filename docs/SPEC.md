@@ -135,7 +135,8 @@ Resumo:
 - `BaseDoc`: `id`, `eventId` (`party-1`), `updatedAt` e `updatedBy` (sempre do servidor, do token), `deletedAt?`
   (soft delete, para a sincronização propagar).
 - `EventDoc`: `name`, `date?`, `venueNote?`, `headcountBasis` (`confirmedAndPending` | `confirmedOnly`),
-  `plannedBudget?` (teto), `affinityLabels` (rótulo por nível, índice 0 = nível 1), `tableLayout` (`separate` |
+  `plannedBudget?` (teto), `affinityLabels` (rótulo por nível, índice 0 = nível 1; guardado e
+  exportado, mas **não usado** na tela: seção 17), `tableLayout` (`separate` |
   `rows`), `wildcardMode` (`fill-then-group` | `group-only` | `fill-only`), `defaultTableCapacity`,
   `tableCapacityConfirmed`, `infantTakesSeat`, `maxTables?`.
 - `Guest`: `order`, `name`, `ageGroup` (`adult` | `child` | `infant` | `staff`), `rsvp` (`pending` | `confirmed` |
@@ -437,7 +438,7 @@ depois de anonimizados.
    Exportar, Importar, CSV.
 9. **Importar:** escolher arquivo, resumo do que entra (novos / atualizados por tipo), avisos "a conferir", modo
    Juntar / Substituir, confirmar.
-10. **Configurações:** dados do evento (nome, data, teto, base da contagem, rótulos de afinidade, mesas), "Atualizar
+10. **Configurações:** dados do evento (nome, data, teto, base da contagem, mesas), "Atualizar
     dados" (limpa a cópia local, nunca a fila). Sem tema nem idioma (seguem o aparelho).
 
 ---
@@ -605,8 +606,10 @@ Decidido:
 ## 17. Afinidade
 
 - Convidado pode ter **zero, um ou vários** níveis (`affinityLevels`). Sem nível aparece como "Sem nível" (filtro
-  próprio). Rótulos editáveis no evento (`affinityLabels`, ex.: "Família próxima", "Família", "Amigos próximos",
-  "Conhecidos").
+  próprio). **Níveis são só números**: a tela mostra sempre "Nível N" (formulário, filtros, busca, lista, CSV e
+  blocos de Mesas). `affinityLabels` continua no modelo e no import/export, mas não é mostrado.
+- O formulário oferece os níveis 1..max(4, maior nível em uso + 1) (`levelOptions`): um 5º, 6º... nasce só de ser
+  usado. Os blocos de Mesas vêm dos níveis em uso e dos níveis das mesas.
 - Mesa tem um `affinityLevel` (ou nenhum). Convidado com vários níveis cabe em qualquer mesa de um dos seus níveis;
   sem nível vai para mesas sem nível ou completa sobras (seção 20).
 - **Casal tem os mesmos níveis**, e a criança (`child` / `infant`) segue os pais: na tela, mudar os níveis de um
