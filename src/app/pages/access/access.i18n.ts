@@ -22,6 +22,8 @@ export const ACCESS_TEXT = {
   deviceRequired: { pt: 'Informe um nome para este aparelho', en: 'Enter a name for this device' },
   adminKeyRequired: { pt: 'Cole a chave de administrador', en: 'Paste the administrator key' },
   tooLong: { pt: 'Use no máximo {max} caracteres', en: 'Use at most {max} characters' },
+  installTipLabel: { pt: 'Dica para iPhone', en: 'iPhone tip' },
+  dismissTip: { pt: 'Fechar dica', en: 'Close tip' },
   installTip: {
     pt: 'No iPhone, instale o app antes: toque em Compartilhar e depois em Adicionar à Tela de Início. Só então peça acesso, para não perder o aparelho aprovado.',
     en: 'On iPhone, install the app first: tap Share, then Add to Home Screen. Only then ask for access, so the approved device is not lost.',
@@ -39,6 +41,7 @@ export const ACCESS_TEXT = {
     pt: 'O código vale por {minutes} minutos. Depois disso, peça de novo.',
     en: 'The code is valid for {minutes} minutes. After that, ask again.',
   },
+  requestIdLabel: { pt: 'ID do pedido:', en: 'Request ID:' },
   requestFor: { pt: 'Pedido para', en: 'Request for' },
   cancel: { pt: 'Cancelar pedido', en: 'Cancel request' },
 

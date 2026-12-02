@@ -4,8 +4,9 @@ import { form, FormField, maxLength, submit, validate } from '@angular/forms/sig
 import { AccessFlow } from '@core/access-flow';
 import { describeApiError } from '@core/api-error.i18n';
 import { COMMON_TEXT } from '@core/common.i18n';
-import { deviceLabel, shouldSuggestInstall } from '@core/device-label';
+import { deviceLabel } from '@core/device-label';
 import { I18n } from '@core/i18n';
+import { InstallHint } from '@core/install-hint';
 import { cleanName, MAX_DEVICE_LABEL, MAX_PERSON_NAME } from '@shared/auth';
 
 import { AccessWait } from './access-wait';
@@ -51,7 +52,8 @@ export class Access {
   protected readonly busy = signal(false);
   /** The last API failure, translated, and the field it belongs to (none: shown above the button). */
   protected readonly failure = signal<{ field?: FieldName; message: string } | null>(null);
-  protected readonly suggestInstall = shouldSuggestInstall();
+  /** iPhone in Safari, not installed: install first, since the Home Screen app has its own storage. */
+  protected readonly installHint = inject(InstallHint);
   protected readonly maxName = MAX_PERSON_NAME;
   protected readonly maxLabel = MAX_DEVICE_LABEL;
 

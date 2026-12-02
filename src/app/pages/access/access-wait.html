@@ -38,6 +38,10 @@
   </div>
 
   <p class="text-center text-[13px] text-muted">{{ t('validFor', { minutes }) }}</p>
+  <!-- For recovery: with the admin device lost, the owner approves this id with the admin key (docs). -->
+  <p class="text-center text-xs break-all text-muted">
+    {{ t('requestIdLabel') }} <span class="font-mono select-all" data-testid="request-id">{{ req.requestId }}</span>
+  </p>
 
   <button
     type="button"

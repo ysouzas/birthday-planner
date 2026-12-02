@@ -1,4 +1,4 @@
-import { deviceLabel, isIos, shouldSuggestInstall } from '@core/device-label';
+import { deviceLabel } from '@core/device-label';
 
 const UA = {
   iPhone:
@@ -23,19 +23,5 @@ describe('deviceLabel', () => {
     [UA.linux, 0, 'Browser'],
   ])('%s with %i touch points is %s', (userAgent, maxTouchPoints, label) => {
     expect(deviceLabel({ userAgent, maxTouchPoints })).toBe(label);
-  });
-});
-
-describe('install hint', () => {
-  it('is for iPhone and iPad only', () => {
-    expect(isIos({ userAgent: UA.iPhone, maxTouchPoints: 5 })).toBe(true);
-    expect(isIos({ userAgent: UA.android, maxTouchPoints: 5 })).toBe(false);
-  });
-
-  it('is not shown once installed (standalone)', () => {
-    const iphone = { userAgent: UA.iPhone, maxTouchPoints: 5 };
-    expect(shouldSuggestInstall(iphone)).toBe(true);
-    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
-    expect(shouldSuggestInstall(iphone)).toBe(false);
   });
 });

@@ -122,6 +122,7 @@ describe('Access · asking for access', () => {
     expect(body.deviceLabel).toBe('iPhone');
     expect(body.requestSecretHash).toMatch(/^[0-9a-f]{64}$/);
     expect(query('[data-testid="access-code"]').textContent).toBe('ABCD-EFGH');
+    expect(query('[data-testid="request-id"]').textContent).toBe('r1');
     expect(query('[role="status"]').textContent).toContain('Waiting for approval');
 
     vi.advanceTimersByTime(POLL_MIN_MS);
@@ -184,6 +185,25 @@ describe('Access · asking for access', () => {
     (await until(() => backend.expectOne(REQUESTS))).flush(...apiError(429, 'rate-limited'));
     await until(() => query('[role="alert"]'));
     expect(query('[role="alert"]').textContent).toContain('Too many attempts');
+  });
+});
+
+describe('Access · iPhone tip', () => {
+  const IPHONE =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
+
+  it('asks iPhone users to install first, until they close the tip', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
+    await render();
+    expect(text()).toContain('Add to Home Screen');
+    query<HTMLButtonElement>('button[aria-label="Close tip"]').click();
+    fixture.detectChanges();
+    expect(text()).not.toContain('Add to Home Screen');
+  });
+
+  it('does not show it elsewhere', async () => {
+    await render();
+    expect(text()).not.toContain('Add to Home Screen');
   });
 });
 
