@@ -74,7 +74,7 @@ describe('Settings', () => {
     expect(byTestId<HTMLInputElement>('settings-capacity')?.value).toBe('10');
     expect(byTestId<HTMLInputElement>('settings-capacity-confirmed')?.checked).toBe(false);
     expect(radio('Confirmados e pendentes').getAttribute('aria-checked')).toBe('true');
-    expect(radio('Mesas separadas').getAttribute('aria-checked')).toBe('true');
+    expect(radio('Lugar marcado').getAttribute('aria-checked')).toBe('true');
     expect(textOf(el())).not.toContain('Família');
   });
 
@@ -106,20 +106,19 @@ describe('Settings', () => {
     await render();
     radio('Só confirmados').click();
     byTestId<HTMLInputElement>('settings-capacity-confirmed')?.click();
-    byTestId<HTMLInputElement>('settings-infant-seat')?.click();
     fixture.detectChanges();
     expect(byTestId('settings-wildcard')).not.toBeNull();
-    radio('Em fila').click();
+    radio('Lugar livre').click();
     fixture.detectChanges();
     expect(byTestId('settings-wildcard')).toBeNull();
     expect(byTestId('settings-max-tables')).toBeNull();
-    expect(textOf(byTestId('settings-tables'))).toContain('Lugares por fila');
+    expect(byTestId('settings-capacity')).toBeNull();
+    expect(byTestId('settings-infant-seat')).toBeNull();
     await save();
     expect(patch).toHaveBeenCalledExactlyOnceWith({
       headcountBasis: 'confirmedOnly',
       tableLayout: 'rows',
       tableCapacityConfirmed: true,
-      infantTakesSeat: true,
     });
   });
 

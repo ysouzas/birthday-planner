@@ -67,7 +67,7 @@ describe('Tables', () => {
     expect(q(el, 'h1').textContent).toContain('Mesas');
     expect(q(el, '.pill-info').textContent).toContain('Automático');
     expect(q(el, '[data-testid="capacity-note"]').textContent).toContain('ainda não foi confirmada');
-    expect(q(el, '[data-testid="layout-separate"]').textContent).toContain('Mesas separadas');
+    expect(q(el, '[data-testid="layout-separate"]').textContent).toContain('Lugar marcado');
     const summary = q(el, '[data-testid="tables-summary"]').textContent ?? '';
     expect(summary).toContain('8 com mesa · 0 sem mesa');
     expect(summary).toContain('Estimativa: 3 mesas de 4 para 8 pessoas');
@@ -143,16 +143,17 @@ describe('Tables', () => {
     expect(eventState.patch).toHaveBeenCalledWith({ tableLayout: 'rows' });
   });
 
-  it('in rows nobody has a seat: free seating, only the people and the rows they need', () => {
+  it('free seating: nobody has a seat, only the people and the chairs they need', () => {
     const party = smallParty();
     setup(party, { ...party.event, tableLayout: 'rows' });
     const { el } = render('pt-BR');
     expect(el.querySelector('.pill-info')).toBeNull();
     expect(el.textContent).toContain('cada um senta onde quiser');
     const summary = q(el, '[data-testid="tables-summary"]').textContent ?? '';
-    expect(summary).toContain('8 pessoas · lugares livres');
-    expect(summary).toContain('Estimativa: 2 filas de 4 para 8 pessoas');
-    expect(summary).toContain('Lugares por fila');
+    expect(summary).toContain('8 pessoas · 7 cadeiras');
+    expect(summary).not.toContain('Estimativa');
+    expect(el.querySelector('[data-testid="capacity-input"]')).toBeNull();
+    expect(el.querySelector('[data-testid="capacity-note"]')).toBeNull();
     expect(el.querySelectorAll('section h2')).toHaveLength(0);
     expect(el.querySelector('[data-testid^="chip-"]')).toBeNull();
   });

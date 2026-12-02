@@ -6,7 +6,7 @@
 </header>
 
 @if (event(); as party) {
-  @if (!party.tableCapacityConfirmed) {
+  @if (!party.tableCapacityConfirmed && party.tableLayout !== 'rows') {
     <div
       class="flex items-center justify-between gap-3 rounded-xl bg-warn-bg px-3.5 py-3 text-warn"
       data-testid="capacity-note">
@@ -49,41 +49,47 @@
   @if (view(); as seating) {
     <div class="card flex items-center justify-between gap-3" data-testid="tables-summary">
       <div class="flex min-w-0 flex-col gap-0.5">
-        <p class="text-[15px] font-semibold">
-          @if (party.tableLayout === 'rows') {
-            {{ t('summary_rows', { people: count(seating.people, 'peopleOne', 'peopleMany') }) }}
-          } @else {
+        @if (party.tableLayout === 'rows') {
+          <p class="text-[15px] font-semibold">
+            {{
+              t('summary_rows', {
+                people: count(seating.people, 'peopleOne', 'peopleMany'),
+                chairs: count(seating.seats, 'chairCountOne', 'chairCountMany'),
+              })
+            }}
+          </p>
+        } @else {
+          <p class="text-[15px] font-semibold">
             {{ t('summary', { seated: seating.seated, unseated: seating.unseated.length }) }}
-          }
-        </p>
-        <p class="text-xs text-muted">
-          {{
-            t('estimate', {
-              tables:
-                party.tableLayout === 'rows'
-                  ? count(seating.usedTables, 'rowCountOne', 'rowCountMany')
-                  : count(seating.usedTables, 'tableCountOne', 'tableCountMany'),
-              capacity: party.defaultTableCapacity,
-              people: count(seating.people, 'peopleOne', 'peopleMany'),
-            })
-          }}
-        </p>
+          </p>
+          <p class="text-xs text-muted">
+            {{
+              t('estimate', {
+                tables: count(seating.usedTables, 'tableCountOne', 'tableCountMany'),
+                capacity: party.defaultTableCapacity,
+                people: count(seating.people, 'peopleOne', 'peopleMany'),
+              })
+            }}
+          </p>
+        }
       </div>
-      <label class="flex w-24 flex-none flex-col gap-1 text-xs text-muted">
-        {{ t(party.tableLayout === 'rows' ? 'capacityLabel_rows' : 'capacityLabel') }}
-        <input
-          #capacityInput
-          type="number"
-          inputmode="numeric"
-          min="1"
-          data-testid="capacity-input"
-          class="min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-2 text-center text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad"
-          [max]="maxCapacity"
-          [value]="party.defaultTableCapacity"
-          [attr.aria-invalid]="capacityError() ? true : null"
-          [attr.aria-describedby]="capacityError() ? 'tables-capacity-error' : null"
-          (change)="setCapacity(capacityInput)" />
-      </label>
+      @if (party.tableLayout !== 'rows') {
+        <label class="flex w-24 flex-none flex-col gap-1 text-xs text-muted">
+          {{ t('capacityLabel') }}
+          <input
+            #capacityInput
+            type="number"
+            inputmode="numeric"
+            min="1"
+            data-testid="capacity-input"
+            class="min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-2 text-center text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad"
+            [max]="maxCapacity"
+            [value]="party.defaultTableCapacity"
+            [attr.aria-invalid]="capacityError() ? true : null"
+            [attr.aria-describedby]="capacityError() ? 'tables-capacity-error' : null"
+            (change)="setCapacity(capacityInput)" />
+        </label>
+      }
     </div>
     @if (capacityError()) {
       <p id="tables-capacity-error" class="-mt-1 text-[13px] text-bad" role="alert">

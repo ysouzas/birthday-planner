@@ -14,33 +14,32 @@ export const TABLES_TEXT = {
   },
   confirmCapacity: { pt: 'Confirmei', en: 'Confirmed' },
 
-  layoutTitle: { pt: 'Como são as mesas do espaço', en: 'How the venue sets the tables' },
-  layout_separate: { pt: 'Mesas separadas', en: 'Separate tables' },
-  layout_rows: { pt: 'Em fila', en: 'In rows' },
+  layoutTitle: { pt: 'Como as pessoas sentam no espaço', en: 'How people sit at the venue' },
+  layout_separate: { pt: 'Lugar marcado', en: 'Assigned seats' },
+  layout_rows: { pt: 'Lugar livre', en: 'Free seating' },
   layoutHint: {
     pt: 'As pessoas são distribuídas sozinhas e se reorganizam quando alguém confirma ou desiste. Toque numa pessoa só para fixá-la.',
     en: 'People are seated on their own and move when someone confirms or drops out. Tap a person only to pin them.',
   },
 
   layoutHint_rows: {
-    pt: 'Mesa corrida: ninguém tem lugar marcado, cada um senta onde quiser.',
-    en: 'One long table: nobody has a set seat, everyone sits where they like.',
+    pt: 'Ninguém tem lugar marcado: cada um senta onde quiser.',
+    en: 'Nobody has a set seat: everyone sits where they like.',
   },
 
   summary: { pt: '{seated} com mesa · {unseated} sem mesa', en: '{seated} seated · {unseated} without a table' },
-  summary_rows: { pt: '{people} · lugares livres', en: '{people} · free seating' },
+  summary_rows: { pt: '{people} · {chairs}', en: '{people} · {chairs}' },
+  chairCountOne: { pt: '1 cadeira', en: '1 chair' },
+  chairCountMany: { pt: '{n} cadeiras', en: '{n} chairs' },
   estimate: {
     pt: 'Estimativa: {tables} de {capacity} para {people}',
     en: 'Estimate: {tables} of {capacity} for {people}',
   },
   tableCountOne: { pt: '1 mesa', en: '1 table' },
   tableCountMany: { pt: '{n} mesas', en: '{n} tables' },
-  rowCountOne: { pt: '1 fila', en: '1 row' },
-  rowCountMany: { pt: '{n} filas', en: '{n} rows' },
   peopleOne: { pt: '1 pessoa', en: '1 person' },
   peopleMany: { pt: '{n} pessoas', en: '{n} people' },
   capacityLabel: { pt: 'Lugares por mesa (padrão)', en: 'Seats per table (default)' },
-  capacityLabel_rows: { pt: 'Lugares por fila', en: 'Seats per row' },
   capacityInvalid: { pt: 'Use um número de 1 a {max}.', en: 'Use a number from 1 to {max}.' },
 
   level: { pt: 'Nível {n}', en: 'Level {n}' },
