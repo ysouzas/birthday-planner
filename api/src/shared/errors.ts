@@ -48,6 +48,7 @@ export const API_ERRORS = {
   'budget-tiers-repeated': 'Two price tiers start at the same number of adults',
   'budget-fixed-amount-required': 'A fixed-price budget needs its amount',
   'budget-choose-required': 'Use "Choose" to pick a budget',
+  'budget-remainder-repeated': 'Only one payment can be "whatever is left"',
 
   // Import
   'import-not-object': 'This file is not a Birthday Planner export',
