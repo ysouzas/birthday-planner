@@ -35,7 +35,10 @@ export const MORE_TEXT = {
   exportBackupHint: { pt: 'Tudo em um JSON', en: 'Everything in one JSON' },
   guestsCsv: { pt: 'Convidados em CSV', en: 'Guests as CSV' },
   guestsCsvHint: { pt: 'Para abrir no Excel', en: 'To open in Excel' },
-  soon: { pt: 'Em breve', en: 'Coming soon' },
+  exporting: { pt: 'Preparando o arquivo…', en: 'Preparing the file…' },
+  exportDownloaded: { pt: 'Arquivo baixado: {file}', en: 'File downloaded: {file}' },
+  exportShared: { pt: 'Arquivo enviado: {file}', en: 'File shared: {file}' },
+  exportCancelled: { pt: 'Exportação cancelada.', en: 'Export cancelled.' },
 
   devicesTitle: { pt: 'Aparelhos', en: 'Devices' },
   devicesEmpty: { pt: 'Nenhum aparelho aprovado.', en: 'No approved devices.' },

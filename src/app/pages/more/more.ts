@@ -9,6 +9,7 @@ import { Identity } from '@core/identity';
 import { relativeTime } from '@core/relative-time';
 import { ACCESS_ROUTE } from '@core/token.interceptor';
 
+import { DataTools } from './data-tools';
 import { DeviceRow } from './device-row';
 import { MORE_TEXT } from './more.i18n';
 import { RequestCard } from './request-card';
@@ -28,12 +29,6 @@ const UPDATE_TEXT: Record<UpdateCheck, TextKey> = {
   off: 'update_off',
 };
 
-/** Placeholder rows of "Dados" until export lands. */
-const DATA_ROWS: readonly { label: TextKey; hint: TextKey }[] = [
-  { label: 'exportBackup', hint: 'exportBackupHint' },
-  { label: 'guestsCsv', hint: 'guestsCsvHint' },
-];
-
 const isTextKey = (key: string): key is TextKey => Object.hasOwn(MORE_TEXT, key);
 
 /**
@@ -44,7 +39,7 @@ const isTextKey = (key: string): key is TextKey => Object.hasOwn(MORE_TEXT, key)
  */
 @Component({
   selector: 'app-more',
-  imports: [ConfirmRow, DeviceRow, RequestCard, RouterLink],
+  imports: [ConfirmRow, DataTools, DeviceRow, RequestCard, RouterLink],
   providers: [AdminState],
   templateUrl: './more.html',
   host: { class: 'flex w-full flex-col gap-2.5 lg:max-w-2xl' },
@@ -59,7 +54,6 @@ export class More {
 
   protected readonly me = this.identity.identity;
   protected readonly isAdmin = this.identity.isAdmin;
-  protected readonly dataRows = DATA_ROWS;
   protected readonly activityLimit = ACTIVITY_LIMIT;
 
   /** Told to screen readers when requests come and go. */
@@ -80,11 +74,6 @@ export class More {
   protected readonly confirmingSignOut = signal(false);
 
   protected readonly sectionTitleClass = 'font-display text-[13px] font-bold tracking-[0.06em] text-muted uppercase';
-  /** A row of a card list that opens another screen or runs an action. */
-  protected readonly linkRowClass =
-    'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg py-2.5 text-left focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60';
-  protected readonly chevronClass =
-    'size-4 flex-none fill-none stroke-current stroke-2 text-muted [stroke-linecap:round] [stroke-linejoin:round]';
   protected readonly buttonClass =
     'flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
 
