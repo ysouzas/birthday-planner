@@ -9,7 +9,9 @@
     "test": "ng test --watch=false",
     "test:watch": "ng test",
     "format": "prettier --write --cache .",
-    "format:check": "prettier --check --cache ."
+    "format:check": "prettier --check --cache .",
+    "lint": "ng lint",
+    "lint:fix": "ng lint --fix"
   },
   "private": true,
   "packageManager": "npm@11.11.0",
@@ -26,15 +28,20 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
+    "@angular-eslint/builder": "^22.8.0",
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@eslint/js": "^9.39.5",
     "@tailwindcss/postcss": "^4.3.5",
+    "angular-eslint": "^22.8.0",
+    "eslint": "^9.39.5",
     "jsdom": "^31.0.0",
     "postcss": "^8.5.34",
     "prettier": "^3.8.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.2",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^5.0.0"
   }
 }
