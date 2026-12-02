@@ -1,6 +1,21 @@
 <header class="flex min-h-11 items-center justify-between gap-2 pt-2 lg:pt-0">
   <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+  @if (!loading()) {
+    <button
+      #addButton
+      type="button"
+      [class]="addClass"
+      [attr.aria-expanded]="adding()"
+      data-testid="add-guest"
+      (click)="adding.set(true)">
+      {{ t('addGuest') }}
+    </button>
+  }
 </header>
+
+@if (adding()) {
+  <app-guest-new class="lg:max-w-md" (created)="created($event)" (cancelled)="cancelAdd()" />
+}
 
 @if (loading()) {
   <div class="flex flex-col gap-3" aria-busy="true" data-testid="loading">
@@ -16,9 +31,14 @@
       aria-hidden="true"></div>
   </div>
 } @else if (empty()) {
-  <div class="card flex flex-col items-start gap-1 py-5" data-testid="empty">
+  <div class="card flex flex-col items-start gap-2 py-5" data-testid="empty">
     <p class="text-[15px] font-semibold">{{ t('empty') }}</p>
     <p class="text-sm text-muted">{{ t('emptyHint') }}</p>
+    @if (!adding()) {
+      <button type="button" [class]="addClass" data-testid="empty-add" (click)="adding.set(true)">
+        {{ t('addGuest') }}
+      </button>
+    }
   </div>
 } @else {
   <section class="flex flex-col gap-2" [attr.aria-label]="t('totals')">
@@ -136,7 +156,7 @@
         [attr.aria-label]="panelLabel()"
         data-testid="guest-panel">
         @if (selectedId(); as id) {
-          <app-guest-panel [guestId]="id" [closable]="true" (closed)="select(null)" />
+          <app-guest-panel [guestId]="id" [closable]="true" (closed)="select(null)" (deleted)="select(null)" />
         } @else {
           <p class="text-sm text-muted">{{ t('pickGuest') }}</p>
         }

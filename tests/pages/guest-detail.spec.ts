@@ -1,8 +1,9 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { GuestsState } from '@core/guests-state';
 import { MutationQueue } from '@core/mutation-queue';
 import { GuestDetail } from '@pages/guests/guest-detail';
 import { GuestPanel } from '@pages/guests/guest-panel';
@@ -48,6 +49,11 @@ const queuedFields = () =>
   TestBed.inject(MutationQueue)
     .ops()
     .map(({ op }) => ({ docId: op.docId, fields: op.fields }));
+
+const deleteButton = (el: HTMLElement) =>
+  [...el.querySelectorAll<HTMLButtonElement>('button')].find(
+    b => textOf(b) === 'Excluir convidado'
+  ) as HTMLButtonElement;
 
 describe('GuestPanel', () => {
   useFakeIndexedDb();
@@ -110,6 +116,36 @@ describe('GuestPanel', () => {
     expect(el.querySelector<HTMLInputElement>('input[type="tel"]')?.value).toBe('javascript:alert(1)');
   });
 
+  it('deletes only after the confirmation, as one delete op', async () => {
+    const { el, refresh } = await renderPanel('a');
+    deleteButton(el).click();
+    await refresh();
+    const confirm = el.querySelector('app-confirm-row');
+    expect(textOf(confirm?.querySelector('p'))).toContain('Excluir Guest A? Fica na lixeira por 7 dias');
+    expect(TestBed.inject(MutationQueue).ops()).toEqual([]);
+    [...(confirm?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(b => textOf(b) === 'Excluir')?.click();
+    await until(() => TestBed.inject(MutationQueue).ops().length > 0);
+    await refresh();
+    expect(
+      TestBed.inject(MutationQueue)
+        .ops()
+        .map(({ op }) => [op.docId, op.action])
+    ).toEqual([['a', 'delete']]);
+    expect(textOf(el.querySelector('[data-testid="not-found"]'))).toContain('Convidado não encontrado');
+  });
+
+  it('cancelling the delete writes nothing and gives the focus back', async () => {
+    const { el, refresh } = await renderPanel('a');
+    const button = deleteButton(el);
+    button.click();
+    await refresh();
+    [...el.querySelectorAll<HTMLButtonElement>('app-confirm-row button')].find(b => textOf(b) === 'Cancelar')?.click();
+    await refresh();
+    expect(el.querySelector('app-confirm-row')).toBeNull();
+    expect(document.activeElement).toBe(button);
+    expect(TestBed.inject(MutationQueue).ops()).toEqual([]);
+  });
+
   it('says when the guest is gone', async () => {
     const { el } = await renderPanel('nobody');
     expect(textOf(el.querySelector('[data-testid="not-found"]'))).toContain('Convidado não encontrado');
@@ -132,5 +168,27 @@ describe('GuestDetail', () => {
     expect(textOf(el.querySelector('h1'))).toBe('Child C');
     const back = el.querySelector('a[href="/convidados"]');
     expect(back?.getAttribute('aria-label')).toBe('Voltar para Convidados');
+  });
+
+  it('goes back to the list after a delete', async () => {
+    useDeviceLanguage('pt-BR');
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'convidados/:id', component: GuestDetail },
+          { path: 'convidados', children: [] },
+        ]),
+      ],
+    });
+    await seedGuests();
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/convidados/g');
+    harness.detectChanges();
+    const el = harness.fixture.nativeElement as HTMLElement;
+    deleteButton(el).click();
+    harness.detectChanges();
+    [...el.querySelectorAll<HTMLButtonElement>('app-confirm-row button')].find(b => textOf(b) === 'Excluir')?.click();
+    await until(() => TestBed.inject(Router).url === '/convidados');
+    expect(TestBed.inject(GuestsState).get('g')).toBeUndefined();
   });
 });

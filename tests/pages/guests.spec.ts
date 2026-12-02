@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 
 import { GuestsState } from '@core/guests-state';
 import { LocalDb } from '@core/local-db';
@@ -266,5 +266,56 @@ describe('Guests', () => {
     await seedGuests([]);
     const { el } = await render();
     expect(text(el.querySelector('[data-testid="empty"]'))).toContain('Nenhum convidado ainda');
+    expect(text(el.querySelector('[data-testid="empty-add"]'))).toBe('+ Convidado');
+  });
+
+  /** Opens "+ Convidado", types a name and adds it. */
+  async function addGuest(fixture: ComponentFixture<Guests>, el: HTMLElement, name: string): Promise<void> {
+    await click(fixture, el.querySelector('[data-testid="add-guest"]') as HTMLButtonElement);
+    const form = el.querySelector('app-guest-new');
+    const input = form?.querySelector<HTMLInputElement>('input');
+    if (!input) {
+      throw new Error('No new guest form');
+    }
+    input.value = name;
+    await click(fixture, form?.querySelector('button[type="submit"]') as HTMLButtonElement);
+    await until(() => TestBed.inject(MutationQueue).ops().length > 0);
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  it('adds a guest and opens it on its own screen on a phone', async () => {
+    await seedGuests();
+    const { fixture, el } = await render();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await addGuest(fixture, el, 'Guest H');
+    const [op] = TestBed.inject(MutationQueue).ops();
+    expect(op.op.fields).toMatchObject({ name: 'Guest H', order: 9, rsvp: 'pending' });
+    expect(navigate).toHaveBeenCalledWith(['/convidados', op.op.docId]);
+    expect(el.querySelector('app-guest-new')).toBeNull();
+    expect(text(kpi(el, 'Convidados'))).toBe('Convidados 8');
+  });
+
+  it('adds a guest and shows it in the side panel on desktop; a delete closes the panel', async () => {
+    useDesktop();
+    await seedGuests();
+    const { fixture, el } = await render();
+    await addGuest(fixture, el, 'Guest H');
+    const panel = el.querySelector('[data-testid="guest-panel"]');
+    expect(text(panel?.querySelector('h2'))).toBe('Guest H');
+
+    const remove = [...(panel?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+      b => text(b) === 'Excluir convidado'
+    );
+    await click(fixture, remove as HTMLButtonElement);
+    const confirm = [...el.querySelectorAll<HTMLButtonElement>('app-confirm-row button')].find(
+      b => text(b) === 'Excluir'
+    );
+    await click(fixture, confirm as HTMLButtonElement);
+    await until(() => TestBed.inject(MutationQueue).ops().length > 1);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(text(el.querySelector('[data-testid="guest-panel"]'))).toBe('Escolha alguém na tabela para ver e editar.');
+    expect(text(kpi(el, 'Convidados'))).toBe('Convidados 7');
   });
 });

@@ -13,5 +13,5 @@
 @if (loading()) {
   <p class="text-sm text-muted" role="status">{{ t('loading') }}</p>
 } @else {
-  <app-guest-panel class="card px-4 py-4" [guestId]="guestId()" [headingLevel]="1" />
+  <app-guest-panel class="card px-4 py-4" [guestId]="guestId()" [headingLevel]="1" (deleted)="backToList()" />
 }
