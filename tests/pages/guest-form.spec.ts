@@ -115,18 +115,44 @@ describe('GuestForm', () => {
     expect(queued()).toEqual([]);
   });
 
-  it('toggles affinity levels', async () => {
+  it('toggles affinity levels on both sides of the couple', async () => {
     const { el, refresh } = await render('a');
     const boxes = el.querySelectorAll<HTMLInputElement>('[data-testid="levels"] input');
     boxes[1].click();
     await refresh();
-    expect(queued()).toEqual([{ docId: 'a', action: 'patch', fields: { affinityLevels: [1, 2] } }]);
+    expect(queued()).toEqual([
+      { docId: 'a', action: 'patch', fields: { affinityLevels: [1, 2] } },
+      { docId: 'b', action: 'patch', fields: { affinityLevels: [1, 2] } },
+    ]);
+  });
+
+  it('marks an adult couple as hosts, and only adults have the option', async () => {
+    const { el, refresh } = await render('a');
+    const box = el.querySelector<HTMLInputElement>('[data-testid="host"]');
+    expect(box?.checked).toBe(false);
+    expect(textOf(box?.closest('label'))).toContain('Dono(a) da festa');
+    box?.click();
+    await refresh();
+    expect(queued()).toEqual([
+      { docId: 'a', action: 'patch', fields: { host: true } },
+      { docId: 'b', action: 'patch', fields: { host: true } },
+    ]);
+    expect(el.querySelector<HTMLInputElement>('[data-testid="host"]')?.checked).toBe(true);
+  });
+
+  it('a child has no host option', async () => {
+    const { el } = await render('c');
+    expect(el.querySelector('[data-testid="host"]')).toBeNull();
   });
 
   it('sets the partner with one op on this guest; both sides show the couple', async () => {
     const { el, fill } = await render('g');
     await fill(byLabel(el, 'Casal'), 'd');
-    expect(queued()).toEqual([{ docId: 'g', action: 'patch', fields: { partnerId: 'd' } }]);
+    expect(queued()).toEqual([
+      { docId: 'g', action: 'patch', fields: { partnerId: 'd' } },
+      // The new couple shares the union of their levels.
+      { docId: 'd', action: 'patch', fields: { affinityLevels: [1, 2] } },
+    ]);
     const state = TestBed.inject(GuestsState);
     expect(state.get('d')?.partnerId).toBe('g');
     expect(state.get('e')?.partnerId).toBeUndefined();

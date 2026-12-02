@@ -154,10 +154,15 @@ export class GuestForm {
   protected toggleLevel(level: number, on: boolean): void {
     const current = this.guest().affinityLevels.filter(other => other !== level);
     const { patch, issues } = sanitizeGuestPatch({ affinityLevels: on ? [...current, level] : current });
-    if (this.refused('levels', issues)) {
+    if (this.refused('levels', issues) || !patch.affinityLevels) {
       return;
     }
-    void this.state.patch(this.guest().id, patch);
+    // A couple shares its levels: the partner gets the same patch.
+    void this.state.setLevels(this.guest().id, patch.affinityLevels);
+  }
+
+  protected setHost(on: boolean): void {
+    void this.state.setHost(this.guest().id, on);
   }
 
   /** Shows the first issue under the field (true) or clears its message (false). */

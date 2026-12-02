@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clearPartner,
   countsByStatus,
+  effectiveLevels,
   effectiveRsvp,
   families,
   guestLinkIssues,
@@ -80,6 +81,42 @@ describe('effectiveRsvp', () => {
     const gone = guest('p', { rsvp: 'declined', deletedAt: '2026-11-02T10:00:00.000Z' });
     const kid = child('k', 'confirmed', ['p', 'missing']);
     expect(effectiveRsvp(kid, guestsById([gone, kid]))).toBe('confirmed');
+  });
+});
+
+describe('effectiveLevels', () => {
+  it('an adult has their own levels, sorted', () => {
+    const adult = guest('a', { affinityLevels: [2, 1] });
+    expect(effectiveLevels(adult, guestsById([adult]))).toEqual({ everyone: false, levels: [1, 2] });
+  });
+
+  it('a host is close to everyone, keeping any levels set', () => {
+    const host = guest('h', { host: true, affinityLevels: [1] });
+    expect(effectiveLevels(host, guestsById([host]))).toEqual({ everyone: true, levels: [1] });
+  });
+
+  it('a child follows the union of the parents on the list, ignoring their own', () => {
+    const mother = guest('m', { affinityLevels: [1, 3] });
+    const father = guest('f', { affinityLevels: [3, 2] });
+    const kid = guest('k', { ageGroup: 'infant', parentIds: ['m', 'f', 'gone'], affinityLevels: [4] });
+    expect(effectiveLevels(kid, guestsById([mother, father, kid]))).toEqual({ everyone: false, levels: [1, 2, 3] });
+  });
+
+  it('a child of a host is close to everyone', () => {
+    const host = guest('h', { host: true });
+    const kid = guest('k', { ageGroup: 'child', parentIds: ['h'] });
+    expect(effectiveLevels(kid, guestsById([host, kid]))).toEqual({ everyone: true, levels: [] });
+  });
+
+  it('a child with no parent on the list keeps their own levels', () => {
+    const kid = guest('k', { ageGroup: 'child', parentIds: ['gone'], affinityLevels: [2] });
+    expect(effectiveLevels(kid, guestsById([kid]))).toEqual({ everyone: false, levels: [2] });
+  });
+
+  it('an adult never follows anyone, even with parentIds left over', () => {
+    const parent = guest('p', { affinityLevels: [1] });
+    const adult = guest('a', { parentIds: ['p'], affinityLevels: [] });
+    expect(effectiveLevels(adult, guestsById([parent, adult]))).toEqual({ everyone: false, levels: [] });
   });
 });
 

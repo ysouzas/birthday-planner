@@ -339,6 +339,28 @@ export function countsByStatus(guests: readonly Guest[]): Record<Rsvp, number> {
   return counts;
 }
 
+/** The affinity a guest really has (spec 17), as screens and filters use it. */
+export interface Affinity {
+  /** A host, or a child of a host: close to every level (never "Sem nível"). */
+  everyone: boolean;
+  /** Levels ascending, no repeats. */
+  levels: number[];
+}
+
+/**
+ * The affinity of a guest: a child or infant with parents on the list follows them (the union of their levels, or
+ * everyone when a parent is a host); anyone else has their own levels, or everyone when a host.
+ */
+export function effectiveLevels(guest: Guest, byId: GuestsById): Affinity {
+  const parents = isChildAge(guest) ? parentsOf(guest, byId) : [];
+  const sources = parents.length > 0 ? parents : [guest];
+  const levels = new Set(sources.flatMap(source => source.affinityLevels));
+  return {
+    everyone: sources.some(source => source.host === true),
+    levels: [...levels].sort((a, b) => a - b),
+  };
+}
+
 export interface Family {
   /** One adult, or a couple (the one first on the list first). */
   adults: Guest[];

@@ -50,6 +50,22 @@
   </div>
 }
 
+@if (isAdult()) {
+  <label class="flex min-h-11 items-start gap-2.5 py-1 text-sm">
+    <input
+      #hostBox
+      type="checkbox"
+      class="mt-0.5 size-5 flex-none accent-ink"
+      data-testid="host"
+      [checked]="guest().host === true"
+      (change)="setHost(hostBox.checked)" />
+    <span class="flex flex-col gap-0.5">
+      <span class="font-medium">{{ t('fieldHost') }}</span>
+      <span class="text-xs text-muted">{{ t('hostHint') }}</span>
+    </span>
+  </label>
+}
+
 @if (isChild()) {
   <fieldset class="flex flex-col gap-1.5" [attr.aria-describedby]="error('parents') ? id('parents-error') : null">
     <legend [class]="labelClass">{{ t('fieldParents') }}</legend>

@@ -28,7 +28,7 @@ export class Progress {
     { label: 'stepI18n', done: true },
     { label: 'stepAuth', done: true },
     { label: 'stepRules', done: true },
-    { label: 'stepGuests', done: false },
+    { label: 'stepGuests', done: true },
     { label: 'stepBudgets', done: false },
     { label: 'stepTasksTables', done: true },
     { label: 'stepOffline', done: true },
