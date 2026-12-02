@@ -14,14 +14,18 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-divider: var(--divider);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-ok: var(--ok);
   --color-ok-bg: var(--ok-bg);
+  --color-ok-fill: var(--ok-fill);
   --color-warn: var(--warn);
   --color-warn-bg: var(--warn-bg);
+  --color-warn-fill: var(--warn-fill);
   --color-bad: var(--bad);
   --color-bad-bg: var(--bad-bg);
+  --color-bad-fill: var(--bad-fill);
   --color-info: var(--info);
   --color-info-bg: var(--info-bg);
   --color-neutral-pill: var(--neutral-pill);
@@ -37,14 +41,18 @@
   --muted: #5b6773;
   --line: #dce2e8;
   --line-strong: #c5ced7;
+  --divider: #e8ecf0;
   --accent: #c2255c;
   --on-accent: #ffffff;
   --ok: #17794d;
   --ok-bg: #dcf2e6;
+  --ok-fill: #2bb673;
   --warn: #8a5700;
   --warn-bg: #fceecb;
+  --warn-fill: #f0a81e;
   --bad: #b03030;
   --bad-bg: #fadddd;
+  --bad-fill: #e5594f;
   --info: #2f4396;
   --info-bg: #e5eafb;
   --neutral-pill: #44505c;
@@ -53,24 +61,28 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f151b;
-    --surface: #18212a;
-    --ink: #e8edf2;
-    --muted: #9aa6b2;
-    --line: #2a3644;
+    --bg: #10151b;
+    --surface: #192029;
+    --ink: #e7ecf1;
+    --muted: #93a0ad;
+    --line: #2a3541;
     --line-strong: #3a4856;
-    --accent: #f06292;
-    --on-accent: #1a0710;
-    --ok: #6fd3a0;
-    --ok-bg: #123526;
-    --warn: #f3c260;
-    --warn-bg: #3a2a07;
-    --bad: #f28b82;
-    --bad-bg: #3d1414;
-    --info: #a7b6f5;
-    --info-bg: #1c2550;
-    --neutral-pill: #c9d2db;
-    --neutral-pill-bg: #26313c;
+    --divider: #232d38;
+    --accent: #f06595;
+    --on-accent: #192029;
+    --ok: #5fd39b;
+    --ok-bg: #16382a;
+    --ok-fill: #3dc98a;
+    --warn: #f3c262;
+    --warn-bg: #3d2f10;
+    --warn-fill: #f2b33d;
+    --bad: #ff8d8d;
+    --bad-bg: #432122;
+    --bad-fill: #f26b6b;
+    --info: #9db0f5;
+    --info-bg: #1e2a4a;
+    --neutral-pill: #b3bec9;
+    --neutral-pill-bg: #232d38;
   }
 }
 
