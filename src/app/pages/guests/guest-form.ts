@@ -8,6 +8,7 @@ import {
   effectiveLevels,
   guestLinkIssues,
   guestsById,
+  canHaveParents,
   isChildAge,
   MAX_PARENTS,
   sanitizeGuestPatch,
@@ -88,7 +89,15 @@ export class GuestForm {
   protected readonly isAdult = computed(() => this.guest().ageGroup === 'adult');
   protected readonly isChild = computed(() => isChildAge(this.guest()));
   protected readonly partnerOptions = computed(() => this.adults().filter(adult => adult.id !== this.guest().id));
-  protected readonly parentOptions = this.partnerOptions;
+  /** Anyone but the crew may sit with their parents (spec 17). */
+  protected readonly hasParentsField = computed(() => canHaveParents(this.guest()));
+  /** Other adults who are neither the partner nor one of this guest's own children. */
+  protected readonly parentOptions = computed(() => {
+    const guest = this.guest();
+    return this.partnerOptions().filter(
+      adult => adult.id !== guest.partnerId && !(adult.parentIds ?? []).includes(guest.id)
+    );
+  });
   protected readonly levels = computed(() => {
     const labels = this.event()?.affinityLabels ?? [];
     return knownLevels(this.state.guests(), labels).map(level => ({

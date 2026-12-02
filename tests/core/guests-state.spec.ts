@@ -85,9 +85,14 @@ describe('GuestsState', () => {
     expect(state.get('b')?.partnerId).toBeUndefined();
   });
 
-  it('a child who becomes an adult loses the parents', async () => {
+  it('a child who grows into an adult keeps the parents', async () => {
     await TestBed.inject(GuestsState).changeAgeGroup('c', 'adult');
-    expect(queued()).toEqual([{ docId: 'c', action: 'patch', fields: { ageGroup: 'adult', parentIds: [] } }]);
+    expect(queued()).toEqual([{ docId: 'c', action: 'patch', fields: { ageGroup: 'adult' } }]);
+  });
+
+  it('someone who joins the crew loses the parents', async () => {
+    await TestBed.inject(GuestsState).changeAgeGroup('c', 'staff');
+    expect(queued()).toEqual([{ docId: 'c', action: 'patch', fields: { ageGroup: 'staff', parentIds: [] } }]);
   });
 
   it('a change to the same age group writes nothing', async () => {
