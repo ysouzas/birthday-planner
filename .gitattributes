@@ -1,0 +1,25 @@
+# Normalise text files to LF *in the repository* on commit.
+# Checkout still respects each developer's core.autocrlf / core.eol, so this
+# changes nothing about your working tree - it just guarantees CRLF can never
+# be committed by someone whose core.autocrlf is not set.
+* text=auto
+
+# Binary assets - never touch these
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.mp4 binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.docx binary
+*.xlsx binary
+
+# Collapsed by default in GitHub PR diffs. Still diffable locally.
+package-lock.json linguist-generated=true
+api/package-lock.json linguist-generated=true

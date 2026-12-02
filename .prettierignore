@@ -1,0 +1,13 @@
+# Prettier 3 also reads .gitignore; list here only what is committed but must not be formatted.
+/.angular
+package-lock.json
+api/package-lock.json
+*.min.js
+*.min.css
+*.map
+
+# Reference material kept byte-for-byte as received.
+docs/mockups.html
+
+# Skills (third-party copies and project guides).
+.claude/skills/
