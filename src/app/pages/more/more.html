@@ -149,6 +149,17 @@
         </span>
       </a>
     </li>
+    @if (isAdmin()) {
+      <li>
+        <a routerLink="/mais/festa" data-testid="more-settings" [class]="rowClass">
+          <span class="flex min-w-0 flex-col">
+            <span class="text-sm font-medium">{{ t('settings') }}</span>
+            <span class="text-xs text-muted">{{ t('settingsHint') }}</span>
+          </span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" [class]="chevronClass"><path d="M9 6l6 6-6 6" /></svg>
+        </a>
+      </li>
+    }
   </ul>
 </section>
 

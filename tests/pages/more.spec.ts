@@ -404,6 +404,15 @@ describe('More · party', () => {
     const count = el().querySelector('[data-testid="trash-count"]');
     expect(count?.textContent?.trim()).toBe('2');
     expect(count?.getAttribute('aria-label')).toBe('2 itens na lixeira');
+    expect(el().querySelector('[data-testid="more-settings"]')).toBeNull();
+  });
+
+  it('an admin also gets Configurações da festa', async () => {
+    useDeviceLanguage('pt-BR');
+    await renderAdmin();
+    const link = el().querySelector<HTMLAnchorElement>('[data-testid="more-settings"]');
+    expect(link?.getAttribute('href')).toBe('/mais/festa');
+    expect(link?.textContent).toContain('Configurações da festa');
   });
 });
 
