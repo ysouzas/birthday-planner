@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 
 import { REQUESTS_POLL_MS } from '@core/admin-state';
 import { AppUpdate } from '@core/app-update';
+import { DataExport } from '@core/data-export';
 import { Identity } from '@core/identity';
 import { More } from '@pages/more/more';
 
@@ -325,6 +326,49 @@ describe('More · activity', () => {
     expect(rows[0].querySelector('.pill-ok')?.textContent).toContain('Done');
     expect(rows[1].textContent).toContain('Device without access');
     expect(rows[1].querySelector('.pill-bad')?.textContent).toContain('Refused · 403');
+  });
+});
+
+describe('More · data', () => {
+  it('links to the import screen and exports the backup with the result announced', async () => {
+    useDeviceLanguage('pt-BR');
+    const backup = vi
+      .spyOn(TestBed.inject(DataExport), 'backup')
+      .mockResolvedValue({ result: 'downloaded', fileName: 'festa-backup-2030-06-01.json' });
+    await renderAdmin();
+    const link = el().querySelector<HTMLAnchorElement>('[data-testid="more-import"]');
+    expect(link?.getAttribute('href')).toBe('/mais/importar');
+    expect(link?.textContent).toContain('Importar arquivo');
+    expect(text()).not.toContain('Em breve');
+
+    el().querySelector<HTMLButtonElement>('[data-testid="more-backup"]')?.click();
+    await settle();
+    expect(backup).toHaveBeenCalledOnce();
+    expect(el().querySelector('[data-testid="data-result"]')?.textContent).toContain(
+      'Arquivo baixado: festa-backup-2030-06-01.json'
+    );
+  });
+
+  it('builds the guests CSV, and shows a failed export translated', async () => {
+    useDeviceLanguage('en-US');
+    const csv = vi
+      .spyOn(TestBed.inject(DataExport), 'guestsCsv')
+      .mockResolvedValue({ result: 'shared', fileName: 'party-guests-2030-06-01.csv' });
+    await renderAdmin();
+    el().querySelector<HTMLButtonElement>('[data-testid="more-csv"]')?.click();
+    await settle();
+    expect(csv).toHaveBeenCalledOnce();
+    expect(el().querySelector('[data-testid="data-result"]')?.textContent).toContain(
+      'File shared: party-guests-2030-06-01.csv'
+    );
+
+    el().querySelector<HTMLButtonElement>('[data-testid="more-backup"]')?.click();
+    backend.expectOne('/api/export').flush(...apiError(403, 'admin-only'));
+    await settle();
+    expect(el().querySelector('[data-testid="data-result"] .text-bad')?.textContent).toContain(
+      'Only an administrator can do this'
+    );
+    backend.match(() => true).forEach(req => req.flush(THIS_DEVICE)); // the demotion check asks who we are
   });
 });
 

@@ -18,7 +18,7 @@ import type {
   Role,
 } from '@shared/auth';
 import type { Issue } from '@shared/errors';
-import type { ImportSummary } from '@shared/import';
+import type { ExportFile, ImportSummary } from '@shared/import';
 import type { Observable } from 'rxjs';
 
 /** Prefix of every call to our own API (same origin, Static Web Apps managed functions). */
@@ -126,6 +126,11 @@ export class ApiClient {
   importData(file: unknown, mode: ImportMode, dryRun: boolean): Promise<ImportOutcome> {
     const params: Record<string, string> = dryRun ? { mode, dryRun: '1' } : { mode };
     return call(this.http.post<ImportOutcome>(`${API_BASE}/import`, file, { params }));
+  }
+
+  /** The backup: every live doc in the import format (it imports back as it is). */
+  exportData(): Promise<ExportFile> {
+    return call(this.http.get<ExportFile>(`${API_BASE}/export`));
   }
 }
 
