@@ -10,4 +10,8 @@ export const COMMON_TEXT = {
   navTasks: { pt: 'Tarefas', en: 'Tasks' },
   navTables: { pt: 'Mesas', en: 'Tables' },
   navMore: { pt: 'Mais', en: 'More' },
+  /** The desktop sidebar names "Mais" after what an admin finds there. */
+  navAdmin: { pt: 'Admin', en: 'Admin' },
+  underConstruction: { pt: 'Em construção', en: 'In progress' },
+  comingHere: { pt: 'O que esta tela vai mostrar', en: 'What this screen will show' },
 } satisfies Messages;

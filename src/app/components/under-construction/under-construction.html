@@ -1,0 +1,13 @@
+<header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
+  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ heading() }}</h1>
+  <span class="pill-warn">{{ common('underConstruction') }}</span>
+</header>
+
+<section class="card flex flex-col gap-2" aria-labelledby="under-construction-title">
+  <h2 id="under-construction-title" class="text-[15px] font-semibold">{{ common('comingHere') }}</h2>
+  <ul class="flex list-disc flex-col gap-1.5 pl-5 text-[15px] text-muted marker:text-line-strong">
+    @for (item of items(); track item) {
+      <li>{{ item }}</li>
+    }
+  </ul>
+</section>

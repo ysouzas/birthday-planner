@@ -5,14 +5,18 @@
     class="hidden w-56 shrink-0 flex-col gap-1 border-r border-line bg-surface px-3.5 py-7 lg:flex">
     <span class="font-display px-2.5 pb-4 text-lg font-bold">{{ t('appName') }}</span>
     @for (item of items; track item.label) {
-      <span
-        [class]="
-          $first
-            ? 'rounded-lg bg-ink px-3 py-2.5 text-sm font-semibold text-canvas'
-            : 'rounded-lg px-3 py-2.5 text-sm text-muted'
-        "
-        >{{ t(item.label) }}</span
-      >
+      @if (item.path; as path) {
+        <a
+          [routerLink]="path"
+          routerLinkActive
+          #side="routerLinkActive"
+          ariaCurrentWhenActive="page"
+          [class]="side.isActive ? `${sideClass} bg-ink font-semibold text-canvas` : `${sideClass} text-muted`"
+          >{{ t(sideLabel(item)) }}</a
+        >
+      } @else {
+        <span [class]="`${sideClass} text-muted`">{{ t(item.label) }}</span>
+      }
     }
     @if (identity(); as me) {
       <p class="mt-auto flex flex-col gap-0.5 border-t border-line px-2.5 pt-4 text-sm" data-testid="signed-in-as">
@@ -35,15 +39,31 @@
     [attr.aria-label]="t('navTabs')"
     class="fixed inset-x-0 bottom-0 flex border-t border-line bg-surface/95 px-1 pt-1.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] backdrop-blur lg:hidden">
     @for (item of items; track item.label) {
-      <span [class]="$first ? `${tabClass} font-semibold text-accent` : `${tabClass} text-muted`">
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          class="size-[22px] fill-none stroke-current stroke-[1.7] [stroke-linecap:round] [stroke-linejoin:round]">
-          <path [attr.d]="item.icon" />
-        </svg>
-        {{ t(item.label) }}
-      </span>
+      @if (item.path; as path) {
+        <a
+          [routerLink]="path"
+          routerLinkActive
+          #tab="routerLinkActive"
+          ariaCurrentWhenActive="page"
+          [class]="tab.isActive ? `${tabClass} font-semibold text-accent` : `${tabClass} text-muted`">
+          <ng-container [ngTemplateOutlet]="icon" [ngTemplateOutletContext]="{ $implicit: item.icon }" />
+          {{ t(item.label) }}
+        </a>
+      } @else {
+        <span [class]="`${tabClass} text-muted`">
+          <ng-container [ngTemplateOutlet]="icon" [ngTemplateOutletContext]="{ $implicit: item.icon }" />
+          {{ t(item.label) }}
+        </span>
+      }
     }
   </nav>
 </div>
+
+<ng-template #icon let-path>
+  <svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    class="size-[22px] fill-none stroke-current stroke-[1.7] [stroke-linecap:round] [stroke-linejoin:round]">
+    <path [attr.d]="path" />
+  </svg>
+</ng-template>

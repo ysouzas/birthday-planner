@@ -71,7 +71,9 @@ section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-x
   padding `pb-28` so nothing hides behind the bar. A fixed **tab bar** at the bottom (`bg-surface/95 backdrop-blur`,
   top border) with bottom padding `max(env(safe-area-inset-bottom), 0.5rem)` to clear the home indicator. Five tabs,
   icon (22 px, `currentColor`) + label (11 px): **Convidados · Orçamentos · Tarefas · Mesas · Mais**. Active tab in
-  `accent` and semibold, the rest `muted`. "Mais" opens Admin, Configurações and Backup.
+  `accent` and semibold, the rest `muted`. "Mais" opens Admin, Configurações and Backup. Routes: `/convidados`
+  (where the app opens), `/orcamentos`, `/tarefas`, `/mesas`, `/mais`; `/progresso` (build progress) is linked from
+  Mais. The active item has `aria-current="page"`.
 - **Desktop (≥ 1024 px, `lg:`):** a left **sidebar** (`w-56`, `bg-surface`, right border) with the app name and the
   same sections (Admin instead of Mais); the active item is `bg-ink text-canvas`. Content `px-7 py-7`. Lists become
   wide tables and the detail opens in a panel beside the list (Convidados desktop: table + guest panel).
