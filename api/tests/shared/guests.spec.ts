@@ -362,6 +362,16 @@ describe('guest patch', () => {
     ]);
   });
 
+  it('anyone may be in a family box, the crew too', () => {
+    const byId = guestsById([guest('a')]);
+    expect(guestLinkIssues(guest('x', { ageGroup: 'staff', groupId: 'f1' }), byId)).toEqual([]);
+    expect(guestLinkIssues(guest('x', { groupId: 'f1' }), byId)).toEqual([]);
+    expect(sanitizeGuestPatch({ groupId: null }).patch).toEqual({ groupId: undefined });
+    expect(sanitizeGuestPatch({ groupId: 'no spaces' }).issues).toEqual([
+      { code: 'field-invalid', params: { field: 'groupId' } },
+    ]);
+  });
+
   it('parents for anyone but the crew, each another adult', () => {
     const byId = guestsById([guest('a'), guest('b'), child('k', 'confirmed', [])]);
     expect(guestLinkIssues(guest('x', { ageGroup: 'staff', parentIds: ['a'] }), byId)).toEqual([

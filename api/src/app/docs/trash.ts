@@ -3,6 +3,7 @@
  * every device's sync drops it) and adds a `trash:<undoId>` entry kept TRASH_DAYS days. Table Storage has no TTL:
  * reading the trash deletes the expired entries and hard-deletes their tombstones.
  */
+import { groupsById, relinkGroup, unlinkGroup } from '../../shared/groups.js';
 import { isActive, MAX_PARENTS, unlinkGuest, validParentIds } from '../../shared/guests.js';
 import { TRASH_DAYS } from '../../shared/sync.js';
 import { refuse } from '../errors.js';
@@ -11,7 +12,7 @@ import { isDeleted, storeOf, TARGETS } from './kinds.js';
 import { writtenRow } from './rows.js';
 import { isoAt } from './time.js';
 
-import type { Budget, Guest, Id } from '../../shared/models.js';
+import type { AffinityGroup, Budget, Guest, Id } from '../../shared/models.js';
 import type { AnyDoc, MutationOp, MutationResult, MutationTarget, TrashItem } from '../../shared/sync.js';
 import type { Caller } from '../access/ports.js';
 import type { Doc, DocRepo, DocsDeps, StoredDoc, StoredTrash } from './ports.js';
@@ -69,7 +70,31 @@ async function unlinkChanges(deps: DocsDeps, guestId: Id): Promise<{ changes: Ch
   };
 }
 
-/** The `delete` op: tombstone + trash entry; for a guest, the links to it are cleared too. */
+/**
+ * Deleting a family box removes its lines from the other boxes, in the same write. The tombstone keeps its own lines
+ * (a restore draws them again); guests keep pointing at it, and a box that is gone counts as none.
+ */
+async function ungroupChanges(deps: DocsDeps, groupId: Id): Promise<{ changes: Change[]; unlinkedIds: Id[] }> {
+  const all = await deps.docs.group.listAll();
+  const rows = rowsById(all);
+  const unlinked = unlinkGroup(
+    groupId,
+    all.map(row => row.doc)
+  );
+  return { changes: unlinked.map(next => ({ old: rows.get(next.id) ?? null, next })), unlinkedIds: [] };
+}
+
+const NO_LINKS = { changes: [], unlinkedIds: [] };
+
+/** What else a delete writes: the links to a guest or the lines to a family box. */
+function linkChanges(deps: DocsDeps, target: MutationTarget, docId: Id) {
+  if (target === 'guest') {
+    return unlinkChanges(deps, docId);
+  }
+  return target === 'group' ? ungroupChanges(deps, docId) : Promise.resolve(NO_LINKS);
+}
+
+/** The `delete` op: tombstone + trash entry; for a guest or a family box, the links to it are cleared too. */
 export async function deleteDoc(deps: DocsDeps, op: MutationOp, caller: Caller): Promise<MutationResult> {
   const repo = repoOf(deps, op.target);
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -79,7 +104,7 @@ export async function deleteDoc(deps: DocsDeps, op: MutationOp, caller: Caller):
     }
     const context = writeContext(deps, caller);
     const tombstone = { ...row.doc, deletedAt: context.at } as AnyDoc;
-    const links = op.target === 'guest' ? await unlinkChanges(deps, op.docId) : { changes: [], unlinkedIds: [] };
+    const links = await linkChanges(deps, op.target, op.docId);
     const written = [{ old: row, next: tombstone }, ...links.changes].map((change, index) =>
       writtenRow(op.target, change, context, index === 0 ? op.opId : undefined)
     );
@@ -141,7 +166,7 @@ export async function emptyTrash(deps: DocsDeps): Promise<{ deleted: number }> {
   for (const entry of entries) {
     await deps.trash.delete(entry.undoId);
   }
-  for (const target of ['guest', 'budget', 'task', 'table'] as const) {
+  for (const target of ['guest', 'budget', 'task', 'table', 'group'] as const) {
     const repo: DocRepo<Doc> = deps.docs[target];
     const old = (await repo.listAll()).filter(
       row => row.doc.deletedAt !== undefined && isPast(row.doc.deletedAt, now - TRASH_DAYS * DAY_MS)
@@ -212,6 +237,17 @@ async function restoreBudget(deps: DocsDeps, row: StoredDoc | null, revived: Bud
   return [{ old: row, next: revived.status === 'chosen' && taken ? { ...revived, status: 'received' } : revived }];
 }
 
+/** A restored family box draws its lines again to the boxes that still exist. */
+async function restoreGroup(deps: DocsDeps, row: StoredDoc | null, revived: AffinityGroup): Promise<Change[]> {
+  const all = await deps.docs.group.listAll();
+  const rows = rowsById(all);
+  const byId = groupsById(all.map(other => other.doc).filter(other => other.id !== revived.id));
+  return relinkGroup(revived, byId).map(next => ({
+    old: next.id === revived.id ? row : (rows.get(next.id) ?? null),
+    next,
+  }));
+}
+
 async function restoreChanges(deps: DocsDeps, entry: StoredTrash, row: StoredDoc | null): Promise<Change[]> {
   const revived = withoutKey(row?.doc ?? entry.doc, 'deletedAt');
   if (entry.target === 'guest') {
@@ -219,6 +255,9 @@ async function restoreChanges(deps: DocsDeps, entry: StoredTrash, row: StoredDoc
   }
   if (entry.target === 'budget') {
     return restoreBudget(deps, row, revived as Budget);
+  }
+  if (entry.target === 'group') {
+    return restoreGroup(deps, row, revived as AffinityGroup);
   }
   return [{ old: row, next: revived }];
 }

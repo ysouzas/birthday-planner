@@ -9,8 +9,8 @@
  * | `log`        | inverted time + id        | one activity line (`expiresAt`)         |
  * | `meta`       | name                      | reserved for auth bookkeeping           |
  *
- * `Guests`, `Budgets`, `Tasks`, `PartyTables` (PartitionKey = `EVENT_ID`, RowKey = doc id) and `Meta` (same
- * partition, RowKey `event` or `trash:<undoId>`). A doc row holds:
+ * `Guests`, `Budgets`, `Tasks`, `PartyTables`, `AffinityGroups` (PartitionKey = `EVENT_ID`, RowKey = doc id) and
+ * `Meta` (same partition, RowKey `event` or `trash:<undoId>`). A doc row holds:
  * | `doc`            | the whole doc as JSON (id, eventId, updatedAt, updatedBy, deletedAt? included) |
  * | `updatedAt`      | the same ISO string, for the sync filter                                       |
  * | `deletedAt`      | optional, set on a tombstone                                                   |
@@ -44,7 +44,13 @@ import type { MutationTarget } from '../shared/sync.js';
 import type { TableEntityResult, TransactionAction } from '@azure/data-tables';
 
 /** Where each kind of doc lives; `Meta` holds the event row and the trash. */
-const DOC_TABLES = { guest: 'Guests', budget: 'Budgets', task: 'Tasks', table: 'PartyTables' } as const;
+const DOC_TABLES = {
+  guest: 'Guests',
+  budget: 'Budgets',
+  task: 'Tasks',
+  table: 'PartyTables',
+  group: 'AffinityGroups',
+} as const;
 const META_TABLE = 'Meta';
 
 const TABLES = ['Auth', ...Object.values(DOC_TABLES), META_TABLE] as const;
@@ -328,7 +334,7 @@ export async function listLog(): Promise<(StoredActivity & { key: string })[]> {
 export const deleteLog = async (key: string): Promise<boolean> => deleteRow(AUTH_PARTITIONS.log, key);
 
 // ---------------------------------------------------------------------------
-// Documents (Guests, Budgets, Tasks, PartyTables, and the event row in Meta)
+// Documents (Guests, Budgets, Tasks, PartyTables, AffinityGroups, and the event row in Meta)
 // ---------------------------------------------------------------------------
 
 export const DEFAULT_EVENT_ID = 'party-1';
@@ -498,6 +504,7 @@ export const docRepos = (): DocRepos => ({
   budget: docRepo(DOC_TABLES.budget),
   task: docRepo(DOC_TABLES.task),
   table: docRepo(DOC_TABLES.table),
+  group: docRepo(DOC_TABLES.group),
 });
 
 /** The event row: `Meta` / `event`, the same columns as any doc row. */
@@ -514,7 +521,7 @@ export const eventRepo = (): EventRepo => ({
 const TRASH_PREFIX = 'trash:';
 /** The first key after every `trash:` key (a semicolon follows the colon), so a range query reads only trash. */
 const TRASH_END = 'trash;';
-const TRASH_TARGETS: readonly MutationTarget[] = ['guest', 'budget', 'task', 'table'];
+const TRASH_TARGETS: readonly MutationTarget[] = ['guest', 'budget', 'task', 'table', 'group'];
 
 type TrashEntity = {
   partitionKey: string;

@@ -13,7 +13,17 @@ import { docsDeps } from '../../src/lib/docs.js';
 import { resetThrottle } from '../../src/lib/rate-limit.js';
 import { validateImport } from '../../src/shared/import.js';
 import { seedDevice } from '../support/devices.js';
-import { ADMIN, budget, eventDoc, guest, seedBudget, seedEvent, seedGuest } from '../support/docs.js';
+import {
+  ADMIN,
+  affinityGroup,
+  budget,
+  eventDoc,
+  guest,
+  seedBudget,
+  seedEvent,
+  seedGroup,
+  seedGuest,
+} from '../support/docs.js';
 import { call } from '../support/fake-functions.js';
 import { resetStore, rows } from '../support/fake-tables.js';
 
@@ -73,7 +83,7 @@ describe('app/docs import and export', () => {
     expect(outcome).toEqual({
       dryRun: false,
       mode: 'merge',
-      summary: { guests: 3, staff: 0, budgets: 1, tasks: 1, tables: 0 },
+      summary: { guests: 3, staff: 0, budgets: 1, tasks: 1, tables: 0, groups: 0 },
       warnings: [],
       changes: { created: 5, updated: 0, unchanged: 0, deleted: 0 },
       event: 'created',
@@ -99,6 +109,20 @@ describe('app/docs import and export', () => {
     // Kept docs: a one-sided couple is dropped, a second chosen budget in the category is demoted.
     expect((await docsDeps().docs.guest.get('x01'))?.doc).not.toHaveProperty('partnerId');
     expect((await docsDeps().docs.budget.get('x02'))?.doc.status).toBe('received');
+  });
+
+  it('imports family boxes; a kept box loses a line the file no longer shows back', async () => {
+    seedGroup(affinityGroup('x01', { order: 9, links: [{ groupId: 'f1', kind: 'friends' }] }));
+    const groups = [
+      { id: 'f1', name: 'Família A', links: [{ groupId: 'f2', kind: 'acquaintances' }] },
+      { id: 'f2', name: 'Família B', links: [{ groupId: 'f1', kind: 'acquaintances' }] },
+    ];
+    const outcome = await importFile(docsDeps(), file({ groups }), 'merge', false, ADMIN);
+    expect(outcome.summary.groups).toBe(2);
+    expect((await docsDeps().docs.group.get('f2'))?.doc).toMatchObject({ name: 'Família B', order: 2 });
+    expect((await docsDeps().docs.group.get('x01'))?.doc.links).toEqual([]);
+    const exported = await exportAll(docsDeps());
+    expect(exported.groups.map(group => group.id)).toEqual(['f1', 'f2', 'x01']);
   });
 
   it('replaces: what the file does not name goes to the trash; deleted docs named again come back', async () => {

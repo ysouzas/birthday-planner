@@ -29,7 +29,7 @@ const FILE = {
 const outcome = (overrides: Partial<ImportOutcome> = {}): ImportOutcome => ({
   dryRun: true,
   mode: 'merge',
-  summary: { guests: 2, staff: 0, budgets: 0, tasks: 1, tables: 0 },
+  summary: { guests: 2, staff: 0, budgets: 0, tasks: 1, tables: 0, groups: 0 },
   warnings: [],
   changes: { created: 2, updated: 1, unchanged: 0, deleted: 0 },
   event: 'unchanged',

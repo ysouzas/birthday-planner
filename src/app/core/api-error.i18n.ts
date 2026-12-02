@@ -83,6 +83,16 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, Record<Lang, string>> = {
     pt: 'Dois convidados não podem ser pais um do outro',
     en: "Two guests cannot be each other's parents",
   },
+  'guest-group-invalid': {
+    pt: 'Esta família não existe (pode ter sido excluída)',
+    en: 'This family box does not exist (it may have been deleted)',
+  },
+
+  // Affinity families
+  'group-link-invalid': {
+    pt: 'Uma ligação une duas famílias diferentes',
+    en: 'A line joins two different family boxes',
+  },
 
   // Budgets
   'budget-tier-required': {
@@ -144,6 +154,18 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, Record<Lang, string>> = {
   'import-table-ignored': {
     pt: 'Convidado {id}: a mesa {tableId} não está no arquivo, a fixação foi ignorada',
     en: 'Guest {id}: table {tableId} is not in the file, the pin was ignored',
+  },
+  'import-group-ignored': {
+    pt: 'Convidado {id}: a família {groupId} não está no arquivo e foi ignorada',
+    en: 'Guest {id}: family box {groupId} is not in the file, it was ignored',
+  },
+  'import-group-link-invalid': {
+    pt: 'Família {id}: a ligação com {groupId} precisa apontar para outra família do arquivo',
+    en: 'Family {id}: line to {groupId} must point at another family in the file',
+  },
+  'import-group-link-not-mutual': {
+    pt: 'As famílias {id} e {groupId} não mostram a mesma ligação dos dois lados',
+    en: 'Families {id} and {groupId} do not show the same line on both sides',
   },
 
   'doc-deleted': {

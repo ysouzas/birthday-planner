@@ -7,6 +7,7 @@
  */
 import { BUDGET_DEFAULTS, BUDGET_FIELD_READERS, budgetConsistencyIssues, MAX_AMOUNT } from './budgets.js';
 import type { Issue } from './errors.js';
+import { GROUP_PATCH_READERS, linksReader } from './groups.js';
 import {
   byOrder,
   docId,
@@ -31,7 +32,7 @@ import {
 } from './guests.js';
 import type { FieldReaders } from './guests.js';
 import { HEADCOUNT_BASES, isDocId, TABLE_LAYOUTS, WILDCARD_MODES } from './models.js';
-import type { BaseDoc, Budget, EventDoc, Guest, Id, IsoDateTime, PartyTable, Task } from './models.js';
+import type { AffinityGroup, BaseDoc, Budget, EventDoc, Guest, Id, IsoDateTime, PartyTable, Task } from './models.js';
 import { MAX_TABLE_CAPACITY, TABLE_FIELD_READERS } from './seating.js';
 import { TASK_FIELD_READERS } from './tasks.js';
 
@@ -39,7 +40,7 @@ export const SCHEMA_VERSION = 1;
 /** Written on export; any string is accepted on import (older files used another name). */
 export const EXPORT_APP = 'birthday-planner';
 
-export const MAX_IMPORT_ITEMS = { guests: 1000, budgets: 200, tasks: 500, tables: 200 } as const;
+export const MAX_IMPORT_ITEMS = { guests: 1000, budgets: 200, tasks: 500, tables: 200, groups: 300 } as const;
 export type ImportCollection = keyof typeof MAX_IMPORT_ITEMS;
 
 export const MAX_EVENT_NAME = 100;
@@ -101,6 +102,11 @@ const ITEM_READERS = {
     capacity: withDefault(TABLE_FIELD_READERS.capacity, DEFAULT_EVENT_SETTINGS.defaultTableCapacity),
     order: withDefault(TABLE_FIELD_READERS.order, position),
   }),
+  groups: (position: number): FieldReaders<PortableDoc<AffinityGroup>> => ({
+    id: docId,
+    ...withDefaults(GROUP_PATCH_READERS, { order: position }),
+    links: withDefault(linksReader, []),
+  }),
 };
 
 export interface ImportData {
@@ -110,6 +116,8 @@ export interface ImportData {
   budgets: PortableDoc<Budget>[];
   tasks: PortableDoc<Task>[];
   tables: PortableDoc<PartyTable>[];
+  /** Affinity families ("Família" boxes); missing in older files. */
+  groups: PortableDoc<AffinityGroup>[];
 }
 
 /** For the confirmation screen ("62 guests, 2 budgets"). */
@@ -120,6 +128,7 @@ export interface ImportSummary {
   budgets: number;
   tasks: number;
   tables: number;
+  groups: number;
 }
 
 export interface ImportResult {
@@ -168,6 +177,7 @@ export function validateImport(file: unknown): ImportResult {
   const budgets = readCollection(file, 'budgets', ITEM_READERS.budgets, issues);
   const tasks = readCollection(file, 'tasks', ITEM_READERS.tasks, issues);
   const tables = readCollection(file, 'tables', ITEM_READERS.tables, issues);
+  const groups = readCollection(file, 'groups', ITEM_READERS.groups, issues);
   if (issues.length > 0) {
     // Links are checked only between items that read cleanly, so one bad item does not cascade.
     return { ok: false, data: null, issues, warnings, summary: null };
@@ -177,6 +187,8 @@ export function validateImport(file: unknown): ImportResult {
     ...duplicateIdIssues('budgets', budgets),
     ...duplicateIdIssues('tasks', tasks),
     ...duplicateIdIssues('tables', tables),
+    ...duplicateIdIssues('groups', groups),
+    ...groupLinkIssues(groups),
     ...partnerIssues(guests),
     ...parentIssues(guests),
     ...budgetIssues(budgets)
@@ -184,10 +196,10 @@ export function validateImport(file: unknown): ImportResult {
   if (issues.length > 0) {
     return { ok: false, data: null, issues, warnings, summary: null };
   }
-  const pinnedGuests = dropMissingTablePins(guests, tables, warnings);
+  const pinnedGuests = dropInvalidGroups(dropMissingTablePins(guests, tables, warnings), groups, warnings);
   return {
     ok: true,
-    data: { event, guests: pinnedGuests, budgets, tasks, tables },
+    data: { event, guests: pinnedGuests, budgets, tasks, tables, groups },
     issues: [],
     warnings,
     summary: {
@@ -196,6 +208,7 @@ export function validateImport(file: unknown): ImportResult {
       budgets: budgets.length,
       tasks: tasks.length,
       tables: tables.length,
+      groups: groups.length,
     },
   };
 }
@@ -347,6 +360,39 @@ function budgetIssues(budgets: readonly PortableDoc<Budget>[]): Issue[] {
   ];
 }
 
+/** Every line points at another family of the file, which shows the same line (same kind) back. */
+function groupLinkIssues(groups: readonly PortableDoc<AffinityGroup>[]): Issue[] {
+  const byId = new Map(groups.map(group => [group.id, group]));
+  return groups.flatMap(group =>
+    group.links.flatMap((link): Issue[] => {
+      const other = byId.get(link.groupId);
+      const params = { id: group.id, groupId: link.groupId };
+      if (!other || other.id === group.id) {
+        return [{ code: 'import-group-link-invalid', params }];
+      }
+      const back = other.links.find(candidate => candidate.groupId === group.id);
+      return back?.kind === link.kind ? [] : [{ code: 'import-group-link-not-mutual', params }];
+    })
+  );
+}
+
+/** A family box that is not in the file is dropped with a warning. */
+function dropInvalidGroups(
+  guests: PortableDoc<Guest>[],
+  groups: readonly PortableDoc<AffinityGroup>[],
+  warnings: Issue[]
+): PortableDoc<Guest>[] {
+  const groupIds = new Set(groups.map(group => group.id));
+  return guests.map(guest => {
+    if (guest.groupId === undefined || groupIds.has(guest.groupId)) {
+      return guest;
+    }
+    warnings.push({ code: 'import-group-ignored', params: { id: guest.id, groupId: guest.groupId } });
+    const { groupId: _groupId, ...outside } = guest;
+    return outside;
+  });
+}
+
 /** A pin to a table that is not in the file is dropped with a warning (seating is automatic anyway). */
 function dropMissingTablePins(
   guests: PortableDoc<Guest>[],
@@ -384,6 +430,7 @@ export interface ExportInput {
   budgets: readonly Budget[];
   tasks: readonly Task[];
   tables: readonly PartyTable[];
+  groups: readonly AffinityGroup[];
   /** Server clock. */
   exportedAt: IsoDateTime;
 }
@@ -399,5 +446,6 @@ export function buildExport(input: ExportInput): ExportFile {
     budgets: input.budgets.filter(isActive).map(budget => portable(budget, ITEM_READERS.budgets())),
     tasks: activeByOrder(input.tasks).map(task => portable(task, ITEM_READERS.tasks(0))),
     tables: activeByOrder(input.tables).map(table => portable(table, ITEM_READERS.tables(0))),
+    groups: activeByOrder(input.groups).map(group => portable(group, ITEM_READERS.groups(0))),
   };
 }

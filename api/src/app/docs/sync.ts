@@ -66,14 +66,15 @@ async function readKind<T extends AnyDoc>(
 export async function sync(deps: DocsDeps, since: string | undefined): Promise<SyncResponse> {
   const now = deps.now();
   const from = incrementalSince(since, now);
-  const [guest, budget, task, table, eventRow] = await Promise.all([
+  const [guest, budget, task, table, group, eventRow] = await Promise.all([
     readKind(deps.docs.guest, from, now),
     readKind(deps.docs.budget, from, now),
     readKind(deps.docs.task, from, now),
     readKind(deps.docs.table, from, now),
+    readKind(deps.docs.group, from, now),
     deps.event.get(),
   ]);
-  const pages: KindPage<AnyDoc>[] = [guest, budget, task, table];
+  const pages: KindPage<AnyDoc>[] = [guest, budget, task, table, group];
   const eventDoc = eventRow?.doc ?? null;
   const event = eventDoc && (from === null || timeOf(eventDoc) > Date.parse(from)) ? eventDoc : null;
   const seen = [...pages.flatMap(page => page.docs), ...(event ? [event] : [])].map(timeOf);
@@ -84,6 +85,6 @@ export async function sync(deps: DocsDeps, since: string | undefined): Promise<S
     cursor: isoAt(cursor),
     full: from === null,
     event,
-    docs: { guest: guest.docs, budget: budget.docs, task: task.docs, table: table.docs },
+    docs: { guest: guest.docs, budget: budget.docs, task: task.docs, table: table.docs, group: group.docs },
   };
 }

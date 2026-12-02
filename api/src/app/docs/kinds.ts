@@ -3,7 +3,8 @@
  * it can hold, its trash label, and the rows it lives in.
  */
 import { BUDGET_DEFAULTS, BUDGET_FIELD_READERS, sanitizeBudgetPatch } from '../../shared/budgets.js';
-import { GUEST_PATCH_READERS, sanitizeGuestPatch, sanitizePatch, withDefaults } from '../../shared/guests.js';
+import { GROUP_PATCH_READERS, sanitizeGroupPatch } from '../../shared/groups.js';
+import { accepted, GUEST_PATCH_READERS, sanitizeGuestPatch, sanitizePatch, withDefaults } from '../../shared/guests.js';
 import { DEFAULT_EVENT_SETTINGS, EVENT_FIELD_READERS } from '../../shared/import.js';
 import { sanitizeTablePatch, TABLE_FIELD_READERS } from '../../shared/seating.js';
 import { EVENT_DOC_ID } from '../../shared/sync.js';
@@ -17,7 +18,7 @@ import type { MutationTarget } from '../../shared/sync.js';
 import type { Fields } from './fields.js';
 import type { Doc, DocsDeps, StoredDoc } from './ports.js';
 
-export const MUTATION_TARGETS: readonly MutationTarget[] = ['guest', 'budget', 'task', 'table', 'event'];
+export const MUTATION_TARGETS: readonly MutationTarget[] = ['guest', 'budget', 'task', 'table', 'group', 'event'];
 
 /** Used only when nothing ever named the event (a placeholder, like the app's). */
 export const DEFAULT_EVENT_NAME = 'Festa de 1 ano';
@@ -68,6 +69,13 @@ export const TARGETS: Record<MutationTarget, TargetSpec> = {
       order: 0,
     }),
     fields: Object.keys(TABLE_FIELD_READERS),
+    label: doc => textOf(doc, 'name'),
+  },
+  group: {
+    sanitize: fields => asFields(sanitizeGroupPatch(fields)),
+    // A new box has no lines yet: they are drawn afterwards, both sides at once (`link`).
+    newDocReaders: { ...withDefaults(GROUP_PATCH_READERS, { order: 0 }), links: () => accepted([]) },
+    fields: [...Object.keys(GROUP_PATCH_READERS), 'links'],
     label: doc => textOf(doc, 'name'),
   },
   event: {

@@ -42,7 +42,7 @@ export interface EventDoc extends BaseDoc {
   headcountBasis: HeadcountBasis;
   /** Ceiling the couple wants to spend. */
   plannedBudget?: Money;
-  /** Label per affinity level (index 0 = level 1). */
+  /** Label per affinity level (index 0 = level 1). Kept in the file, no longer used: affinity is by families. */
   affinityLabels: string[];
   tableLayout: TableLayout;
   /** Only for `separate`. */
@@ -71,9 +71,11 @@ export interface Guest extends BaseDoc {
   partnerId?: Id;
   /** Only for child/infant, up to 2 adults. */
   parentIds?: Id[];
-  /** 0, 1 or several affinity levels (1-based); [] = no level. */
+  /** 0, 1 or several affinity levels (1-based). Kept in the file, no longer used: affinity is by families. */
   affinityLevels: number[];
-  /** A host of the party ("dono da festa"): close to every level, and sits at the hosts table with the family. */
+  /** The affinity family ("Família" box) the guest is in; never on staff. The whole family unit shares it. */
+  groupId?: Id;
+  /** A host of the party ("dono da festa"): close to everyone, and sits at the hosts table with the family. */
   host?: boolean;
   /** Only when pinned by hand. */
   tableId?: Id;
@@ -182,7 +184,7 @@ export interface PartyTable extends BaseDoc {
   name: string;
   /** Seats (table) or seats per row (layout `rows`). */
   capacity: number;
-  /** Preferred affinity level; empty = no level. */
+  /** Preferred affinity level. Kept in the file, no longer used: seating is by families and their lines. */
   affinityLevel?: number;
   /** The hosts table: the automatic seating puts the hosts here and nobody else (others only by a pin). */
   forHosts?: boolean;
@@ -191,6 +193,35 @@ export interface PartyTable extends BaseDoc {
   order: number;
 }
 
+/** How close two families are: friends (strong) or acquaintances (weaker). */
+export const AFFINITY_KINDS = ['friends', 'acquaintances'] as const;
+export type AffinityKind = (typeof AFFINITY_KINDS)[number];
+
+/** A line between two families; symmetric: the other family lists this one with the same kind. */
+export interface AffinityLink {
+  groupId: Id;
+  kind: AffinityKind;
+}
+
+/** Where a box sits on the Afinidade canvas (canvas units, its top-left corner). */
+export interface CanvasPosition {
+  x: number;
+  y: number;
+}
+
+/**
+ * An affinity family ("Família" box, spec 17): guests point at it with `Guest.groupId`, lines link it to other
+ * families. The hosts' family (a box with a host in it) counts as linked to every family without any line.
+ */
+export interface AffinityGroup extends BaseDoc {
+  name: string;
+  order: number;
+  /** Missing = placed automatically on the canvas. */
+  position?: CanvasPosition;
+  /** Symmetric, at most one per other family. Changed only through `linkGroups` (both sides at once). */
+  links: AffinityLink[];
+}
+
 /** Every kind of synced document, as the sync and the mutation queue name them. */
-export const DOC_KINDS = ['guest', 'budget', 'task', 'table'] as const;
+export const DOC_KINDS = ['guest', 'budget', 'task', 'table', 'group'] as const;
 export type DocKind = (typeof DOC_KINDS)[number];

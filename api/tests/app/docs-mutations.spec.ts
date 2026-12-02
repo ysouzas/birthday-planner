@@ -8,6 +8,7 @@ import { resetClock, setClock } from '../../src/lib/clock.js';
 import { docsDeps } from '../../src/lib/docs.js';
 import { MAX_REMEMBERED_OPS } from '../../src/app/docs/fields.js';
 import {
+  affinityGroup,
   budget,
   DEVICE_A,
   DEVICE_B,
@@ -16,6 +17,7 @@ import {
   IMPORTED_AT,
   seedBudget,
   seedEvent,
+  seedGroup,
   seedGuest,
 } from '../support/docs.js';
 import { failNext, resetStore, RestError, rows } from '../support/fake-tables.js';
@@ -419,6 +421,92 @@ describe('app/docs mutations', () => {
       });
       expect((await one(DEVICE_A, op({ action: 'delete' })))?.status).toBe('applied');
       expect(await docsDeps().trash.list()).toHaveLength(1);
+    });
+  });
+
+  describe('family boxes', () => {
+    const groupOp = (fields: Partial<MutationOp>) => op({ target: 'group', docId: 'f1', ...fields });
+    const storedGroup = async (id: string) => (await docsDeps().docs.group.get(id))?.doc;
+
+    it('creates a box without lines, whatever the put sends, and patches name and position', async () => {
+      const created = await one(
+        DEVICE_A,
+        groupOp({ action: 'put', fields: { name: 'Família A', links: [{ groupId: 'f2', kind: 'friends' }] } })
+      );
+      expect(created?.doc).toMatchObject({ id: 'f1', name: 'Família A', order: 0, links: [] });
+      const moved = await one(
+        DEVICE_B,
+        groupOp({ baseUpdatedAt: at(1), fields: { position: { x: 120, y: -40 }, name: ' Família B ' } })
+      );
+      expect(moved?.doc).toMatchObject({ name: 'Família B', position: { x: 120, y: -40 } });
+      const bad = await one(DEVICE_B, groupOp({ baseUpdatedAt: at(2), fields: { position: { x: 'far' } } }));
+      expect(bad?.error).toEqual({ code: 'field-invalid', params: { field: 'position.x' } });
+    });
+
+    it('draws, changes and removes a line on both boxes at once, without conflicts', async () => {
+      seedGroup(affinityGroup('f1'));
+      seedGroup(affinityGroup('f2'));
+      const link = (kind: string | null, base = IMPORTED_AT, caller = DEVICE_A) =>
+        one(caller, groupOp({ baseUpdatedAt: base, fields: { link: { groupId: 'f2', kind } } }));
+      expect((await link('friends'))?.doc).toMatchObject({ links: [{ groupId: 'f2', kind: 'friends' }] });
+      expect((await storedGroup('f2'))?.links).toEqual([{ groupId: 'f1', kind: 'friends' }]);
+      // Another device on an older copy changes the kind: the last word wins on both sides.
+      expect((await link('acquaintances', IMPORTED_AT, DEVICE_B))?.status).toBe('applied');
+      expect((await storedGroup('f1'))?.links).toEqual([{ groupId: 'f2', kind: 'acquaintances' }]);
+      expect((await storedGroup('f2'))?.links).toEqual([{ groupId: 'f1', kind: 'acquaintances' }]);
+      await link(null);
+      expect([(await storedGroup('f1'))?.links, (await storedGroup('f2'))?.links]).toEqual([[], []]);
+    });
+
+    it('refuses a line to itself, to a missing box or of an unknown kind', async () => {
+      seedGroup(affinityGroup('f1'));
+      const results = await apply(
+        DEVICE_A,
+        groupOp({ baseUpdatedAt: IMPORTED_AT, fields: { link: { groupId: 'f1', kind: 'friends' } } }),
+        groupOp({ baseUpdatedAt: IMPORTED_AT, fields: { link: { groupId: 'f9', kind: 'friends' } } }),
+        groupOp({ baseUpdatedAt: IMPORTED_AT, fields: { link: { groupId: 'f2', kind: 'family' } } }),
+        groupOp({ baseUpdatedAt: IMPORTED_AT, fields: { links: [{ groupId: 'f2', kind: 'friends' }] } })
+      );
+      expect(results.map(result => result.error?.code ?? result.status)).toEqual([
+        'group-link-invalid',
+        'group-link-invalid',
+        'field-invalid',
+        'applied',
+      ]);
+      expect((await storedGroup('f1'))?.links).toEqual([]);
+    });
+
+    it('deleting a box removes its lines from the others; the tombstone keeps its own', async () => {
+      seedGroup(affinityGroup('f1', { links: [{ groupId: 'f2', kind: 'friends' }] }));
+      seedGroup(affinityGroup('f2', { links: [{ groupId: 'f1', kind: 'friends' }] }));
+      const result = await one(DEVICE_A, groupOp({ action: 'delete' }));
+      expect(result?.doc).toMatchObject({ deletedAt: at(1), links: [{ groupId: 'f2', kind: 'friends' }] });
+      expect((await storedGroup('f2'))?.links).toEqual([]);
+      const [entry] = await docsDeps().trash.list();
+      expect(entry).toMatchObject({ target: 'group', docId: 'f1', label: 'Família f1' });
+    });
+
+    it('a guest goes only into a box that exists; the crew may too', async () => {
+      seedGroup(affinityGroup('f1'));
+      seedGroup(affinityGroup('f2', { deletedAt: IMPORTED_AT }));
+      seedGuest(guest('g01'));
+      seedGuest(guest('s01', { ageGroup: 'staff' }));
+      const results = await apply(
+        DEVICE_A,
+        op({ baseUpdatedAt: IMPORTED_AT, fields: { groupId: 'f1' } }),
+        op({ baseUpdatedAt: IMPORTED_AT, fields: { groupId: 'f2' } }),
+        op({ baseUpdatedAt: IMPORTED_AT, fields: { groupId: 'f9' } }),
+        op({ docId: 's01', baseUpdatedAt: IMPORTED_AT, fields: { groupId: 'f1' } }),
+        op({ baseUpdatedAt: IMPORTED_AT, fields: { groupId: null } })
+      );
+      expect(results.map(result => result.error?.code ?? result.status)).toEqual([
+        'applied',
+        'guest-group-invalid',
+        'guest-group-invalid',
+        'applied',
+        'applied',
+      ]);
+      expect(await stored('g01')).not.toHaveProperty('groupId');
     });
   });
 

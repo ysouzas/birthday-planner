@@ -3,13 +3,14 @@ import { computed, inject, Service, signal } from '@angular/core';
 import { DOC_KINDS } from '@shared/models';
 import { EVENT_DOC_ID } from '@shared/sync';
 
+import { groupLinkEffects } from './group-links';
 import { guestLinkEffects } from './guest-links';
 import { LocalDb } from './local-db';
 import { MutationQueue } from './mutation-queue';
 
 import type { DbChange, QueuedOp, Snapshot, StoredDoc } from './local-db';
 import type { NewOp, ServerDoc } from './mutation-queue';
-import type { BaseDoc, DocKind, EventDoc, Guest, Id, IsoDateTime } from '@shared/models';
+import type { AffinityGroup, BaseDoc, DocKind, EventDoc, Guest, Id, IsoDateTime } from '@shared/models';
 import type { AnyDoc, DocByKind, MutationAction, MutationOp, MutationTarget, SyncResponse } from '@shared/sync';
 import type { Signal } from '@angular/core';
 
@@ -34,7 +35,13 @@ const SERVER_FIELDS: readonly string[] = ['id', 'eventId', 'updatedAt', 'updated
 
 /** One value per doc kind (a new kind fails to compile here until it is added). */
 function perKind<T>(make: (kind: DocKind) => T): Record<DocKind, T> {
-  return { guest: make('guest'), budget: make('budget'), task: make('task'), table: make('table') };
+  return {
+    guest: make('guest'),
+    budget: make('budget'),
+    task: make('task'),
+    table: make('table'),
+    group: make('group'),
+  };
 }
 
 const emptyDocs = (): DocsByKind => perKind(() => new Map<Id, AnyDoc>());
@@ -71,12 +78,17 @@ function applyOp<D extends BaseDoc>(current: D | undefined, entry: QueuedOp): D 
   }
 }
 
-/** Other docs an op changes on the server too (a couple, links to a deleted guest), worked out on the view. */
+/**
+ * Other docs an op changes on the server too (a couple, links to a deleted guest, both ends of a line between two
+ * family boxes), worked out on the view. They land after the op, so an effect may also answer the op's own doc when
+ * the server does not store the op's fields as sent (a box's `link`).
+ */
 type LinkEffects = (view: DocMap, op: MutationOp) => readonly AnyDoc[];
 
 /** Per kind, what the server does to other docs; kinds not listed change only their own doc. */
 const LINK_EFFECTS: Partial<Record<DocKind, LinkEffects>> = {
   guest: (view, op) => guestLinkEffects(view as ReadonlyMap<Id, Guest>, op),
+  group: (view, op) => groupLinkEffects(view as ReadonlyMap<Id, AffinityGroup>, op),
 };
 
 function overlay(docs: DocMap, ops: readonly QueuedOp[], effects?: LinkEffects): DocMap {

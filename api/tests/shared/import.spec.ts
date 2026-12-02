@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BUDGET_DEFAULTS } from '../../src/shared/budgets.js';
 import { buildExport, DEFAULT_EVENT_SETTINGS, MAX_IMPORT_ITEMS, validateImport } from '../../src/shared/import.js';
-import type { Budget, EventDoc, Guest, PartyTable, Task } from '../../src/shared/models.js';
+import type { AffinityGroup, Budget, EventDoc, Guest, PartyTable, Task } from '../../src/shared/models.js';
 
 /** A small file in the format of spec section 12 (placeholder names only). */
 function sampleFile(): Record<string, unknown> & {
@@ -78,7 +78,7 @@ describe('validateImport', () => {
     const result = validateImport(sampleFile());
     expect(result.issues).toEqual([]);
     expect(result.ok).toBe(true);
-    expect(result.summary).toEqual({ guests: 5, staff: 1, budgets: 1, tasks: 0, tables: 0 });
+    expect(result.summary).toEqual({ guests: 5, staff: 1, budgets: 1, tasks: 0, tables: 0, groups: 0 });
     expect(result.data?.event).toEqual({ name: 'Festa de 1 ano', headcountBasis: 'confirmedAndPending' });
   });
 
@@ -130,6 +130,57 @@ describe('validateImport', () => {
       fixedAmount: 180,
     });
     expect(result.data?.tasks).toEqual([]);
+    expect(result.data?.groups).toEqual([]);
+  });
+
+  it('reads family boxes with their lines, and older files with levels still import', () => {
+    const file = sampleFile();
+    file['groups'] = [
+      { id: 'f1', name: 'Família A', links: [{ groupId: 'f2', kind: 'friends' }], position: { x: 10, y: 20 } },
+      { id: 'f2', name: 'Família B', order: 5, links: [{ groupId: 'f1', kind: 'friends' }] },
+    ];
+    file.guests[0] = { ...file.guests[0], groupId: 'f1' };
+    const result = validateImport(file);
+    expect(result.issues).toEqual([]);
+    expect(result.summary?.groups).toBe(2);
+    expect(result.data?.groups).toEqual([
+      {
+        id: 'f1',
+        name: 'Família A',
+        order: 1,
+        position: { x: 10, y: 20 },
+        links: [{ groupId: 'f2', kind: 'friends' }],
+      },
+      { id: 'f2', name: 'Família B', order: 5, links: [{ groupId: 'f1', kind: 'friends' }] },
+    ]);
+    expect(result.data?.guests[0]).toMatchObject({ groupId: 'f1', affinityLevels: [1] });
+  });
+
+  it('lines point at another box of the file that shows the same line back', () => {
+    const file = sampleFile();
+    file['groups'] = [
+      { id: 'f1', name: 'Família A', links: [{ groupId: 'f2', kind: 'friends' }] },
+      { id: 'f2', name: 'Família B', links: [{ groupId: 'f1', kind: 'acquaintances' }] },
+      { id: 'f3', name: 'Família C', links: [{ groupId: 'f9', kind: 'friends' }] },
+      { id: 'f4', name: 'Família D', links: [{ groupId: 'f4', kind: 'friends' }] },
+    ];
+    expect(validateImport(file).issues).toEqual([
+      { code: 'import-group-link-not-mutual', params: { id: 'f1', groupId: 'f2' } },
+      { code: 'import-group-link-not-mutual', params: { id: 'f2', groupId: 'f1' } },
+      { code: 'import-group-link-invalid', params: { id: 'f3', groupId: 'f9' } },
+      { code: 'import-group-link-invalid', params: { id: 'f4', groupId: 'f4' } },
+    ]);
+  });
+
+  it('drops a family box that is not in the file with a warning; the crew may be in a box', () => {
+    const file = sampleFile();
+    file['groups'] = [{ id: 'f1', name: 'Família A' }];
+    file.guests[0] = { ...file.guests[0], groupId: 'f9' };
+    file.guests[4] = { ...file.guests[4], groupId: 'f1' };
+    const result = validateImport(file);
+    expect(result.ok).toBe(true);
+    expect(result.warnings).toContainEqual({ code: 'import-group-ignored', params: { id: 'g01', groupId: 'f9' } });
+    expect(result.data?.guests.map(guest => guest.groupId ?? null)).toEqual([null, null, null, null, 'f1', null]);
   });
 
   it('refuses what is not an export', () => {
@@ -310,6 +361,18 @@ describe('buildExport', () => {
     { ...base, id: 't01', title: 'Book the venue', dueDate: null, assignee: null, done: false, order: 1 },
   ];
   const tables: PartyTable[] = [{ ...base, id: 'tb01', name: 'Table 1', capacity: 10, order: 1 }];
+  const groups: AffinityGroup[] = [
+    { ...base, id: 'f2', name: 'Família B', order: 2, links: [{ groupId: 'f1', kind: 'acquaintances' }] },
+    {
+      ...base,
+      id: 'f1',
+      name: 'Família A',
+      order: 1,
+      position: { x: 0, y: 40 },
+      links: [{ groupId: 'f2', kind: 'acquaintances' }],
+    },
+    { ...base, id: 'f3', name: 'Gone', order: 3, links: [], deletedAt: '2026-11-02T10:00:00.000Z' },
+  ];
 
   it('writes the import format: active docs by order, no server fields', () => {
     const withMeta = { ...guests[0], fieldUpdatedAt: { name: 'x' } } as Guest;
@@ -319,7 +382,16 @@ describe('buildExport', () => {
       budgets,
       tasks,
       tables,
+      groups,
       exportedAt: '2026-12-02T10:00:00.000Z',
+    });
+    expect(file.groups.map(group => group.id)).toEqual(['f1', 'f2']);
+    expect(file.groups[0]).toEqual({
+      id: 'f1',
+      name: 'Família A',
+      order: 1,
+      position: { x: 0, y: 40 },
+      links: [{ groupId: 'f2', kind: 'acquaintances' }],
     });
     expect(file).toMatchObject({ app: 'birthday-planner', schemaVersion: 1, exportedAt: '2026-12-02T10:00:00.000Z' });
     expect(file.guests.map(g => g.id)).toEqual(['g01', 'g02']);
@@ -341,7 +413,15 @@ describe('buildExport', () => {
   });
 
   it('round-trips through validateImport', () => {
-    const file = buildExport({ event, guests, budgets, tasks, tables, exportedAt: '2026-12-02T10:00:00.000Z' });
+    const file = buildExport({
+      event,
+      guests,
+      budgets,
+      tasks,
+      tables,
+      groups,
+      exportedAt: '2026-12-02T10:00:00.000Z',
+    });
     const result = validateImport(JSON.parse(JSON.stringify(file)));
     expect(result.issues).toEqual([]);
     expect(result.warnings).toEqual([]);
@@ -352,6 +432,7 @@ describe('buildExport', () => {
       budgets: file.budgets,
       tasks: file.tasks,
       tables: file.tables,
+      groups: file.groups,
     });
   });
 });

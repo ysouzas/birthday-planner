@@ -12,7 +12,17 @@ import { resetAuthCache } from '../../src/lib/auth.js';
 import { resetClock, setClock } from '../../src/lib/clock.js';
 import { docsDeps } from '../../src/lib/docs.js';
 import { seedDevice } from '../support/devices.js';
-import { budget, DEVICE_A, DEVICE_B, guest, IMPORTED_AT, seedBudget, seedGuest } from '../support/docs.js';
+import {
+  affinityGroup,
+  budget,
+  DEVICE_A,
+  DEVICE_B,
+  guest,
+  IMPORTED_AT,
+  seedBudget,
+  seedGroup,
+  seedGuest,
+} from '../support/docs.js';
 import { call } from '../support/fake-functions.js';
 import { resetStore, rows } from '../support/fake-tables.js';
 
@@ -148,6 +158,25 @@ describe('app/docs trash', () => {
     await patch('b02', { status: 'chosen' }, 'budget');
     const restored = await restoreFromTrash(docsDeps(), undoId, DEVICE_A);
     expect(restored.doc).toMatchObject({ status: 'received' });
+  });
+
+  it('a restored family box draws its lines again to the boxes that still exist', async () => {
+    seedGroup(
+      affinityGroup('f1', {
+        links: [
+          { groupId: 'f2', kind: 'friends' },
+          { groupId: 'f3', kind: 'acquaintances' },
+        ],
+      })
+    );
+    seedGroup(affinityGroup('f2', { links: [{ groupId: 'f1', kind: 'friends' }] }));
+    seedGroup(affinityGroup('f3', { links: [{ groupId: 'f1', kind: 'acquaintances' }] }));
+    const undoId = await remove('f1', 'group');
+    await remove('f3', 'group');
+    const restored = await restoreFromTrash(docsDeps(), undoId, DEVICE_A);
+    expect(restored.doc).toMatchObject({ links: [{ groupId: 'f2', kind: 'friends' }] });
+    expect(restored.doc).not.toHaveProperty('deletedAt');
+    expect((await docsDeps().docs.group.get('f2'))?.doc.links).toEqual([{ groupId: 'f1', kind: 'friends' }]);
   });
 
   it('cleans expired entries lazily: the entry and its tombstone go, a later delete of the same doc stays', async () => {
