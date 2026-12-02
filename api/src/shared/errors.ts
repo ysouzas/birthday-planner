@@ -33,6 +33,34 @@ export const API_ERRORS = {
   // Documents
   'doc-not-found': 'Not found',
   conflict: 'Someone else changed the same field. Choose which value to keep',
+
+  // Validation
+  'field-too-many': '{field} can have at most {max} items',
+  'field-repeated': '{field} has repeated values',
+
+  // Guests
+  'guest-partner-invalid': 'A couple is two different adults on the list',
+  'guest-parents-only-children': 'Only children and infants can have parents',
+  'guest-parent-invalid': 'A parent must be another adult on the list',
+
+  // Budgets
+  'budget-tier-required': 'A per-person budget needs at least one price tier',
+  'budget-tiers-repeated': 'Two price tiers start at the same number of adults',
+  'budget-fixed-amount-required': 'A fixed-price budget needs its amount',
+  'budget-choose-required': 'Use "Choose" to pick a budget',
+
+  // Import
+  'import-not-object': 'This file is not a Birthday Planner export',
+  'import-schema-version': 'This file version is not supported: {version}',
+  'import-list-invalid': '{collection} must be a list',
+  'import-too-many': 'Too many {collection}: at most {max}',
+  'import-duplicate-id': 'The id {id} appears more than once in {collection}',
+  'import-partner-missing': 'Guest {id}: partner {partnerId} is not in the file',
+  'import-partner-not-mutual': 'Guests {id} and {partnerId} do not point at each other as partners',
+  'import-parent-invalid': 'Guest {id}: parent {parentId} is not an adult in the file',
+  'import-chosen-repeated': 'More than one chosen budget for {category}',
+  'import-parents-ignored': 'Guest {id} is not a child: its parents were ignored',
+  'import-table-ignored': 'Guest {id}: table {tableId} is not in the file, the pin was ignored',
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;
