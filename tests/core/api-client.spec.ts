@@ -53,3 +53,22 @@ describe('ApiClient · data routes', () => {
     expect(real.request.params.has('dryRun')).toBe(false);
   });
 });
+
+describe('ApiClient · trash and export', () => {
+  it('lists, restores and empties the trash, and fetches the export', () => {
+    const backend = setUpHttp();
+    const api = TestBed.inject(ApiClient);
+
+    void api.trash();
+    backend.expectOne({ method: 'GET', url: '/api/trash' });
+
+    void api.restoreTrash('u 1');
+    backend.expectOne({ method: 'POST', url: '/api/trash/u%201/restore' });
+
+    void api.emptyTrash();
+    backend.expectOne({ method: 'DELETE', url: '/api/trash' });
+
+    void api.exportData();
+    backend.expectOne({ method: 'GET', url: '/api/export' });
+  });
+});

@@ -84,6 +84,14 @@ export const MORE_TEXT = {
   action_changeDeviceRole: { pt: 'Mudou o papel de um aparelho', en: 'Changed a device’s role' },
   action_revokeDevice: { pt: 'Revogou um aparelho', en: 'Revoked a device' },
 
+  partyTitle: { pt: 'Festa', en: 'Party' },
+  trash: { pt: 'Lixeira', en: 'Trash' },
+  trashHint: { pt: 'O que foi excluído nos últimos 7 dias', en: 'What was deleted in the last 7 days' },
+  trashCountOne: { pt: '1 item na lixeira', en: '1 item in the trash' },
+  trashCountMany: { pt: '{n} itens na lixeira', en: '{n} items in the trash' },
+  settings: { pt: 'Configurações da festa', en: 'Party settings' },
+  settingsHint: { pt: 'Nome, data, teto e mesas', en: 'Name, date, ceiling and tables' },
+
   appTitle: { pt: 'App', en: 'App' },
   appProgress: { pt: 'Progresso do app', en: 'App progress' },
   appProgressHint: { pt: 'O que já está pronto e o que falta', en: 'What is ready and what is left' },

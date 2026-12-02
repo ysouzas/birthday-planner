@@ -7,6 +7,7 @@ import { AppUpdate } from '@core/app-update';
 import { I18n } from '@core/i18n';
 import { Identity } from '@core/identity';
 import { relativeTime } from '@core/relative-time';
+import { TrashState } from '@core/trash-state';
 import { ACCESS_ROUTE } from '@core/token.interceptor';
 
 import { DataTools } from './data-tools';
@@ -50,6 +51,7 @@ export class More {
   private readonly appUpdate = inject(AppUpdate);
   private readonly router = inject(Router);
   protected readonly admin = inject(AdminState);
+  protected readonly trash = inject(TrashState);
   protected readonly t = this.i18n.for(MORE_TEXT);
 
   protected readonly me = this.identity.identity;
@@ -73,9 +75,25 @@ export class More {
   protected readonly updateResult = signal<UpdateCheck | null>(null);
   protected readonly confirmingSignOut = signal(false);
 
+  /** Read by screen readers instead of the bare number in the pill. */
+  protected readonly trashCountLabel = computed(() => {
+    const n = this.trash.count();
+    return n === 1 ? this.t('trashCountOne') : this.t('trashCountMany', { n });
+  });
+
+  /** A row of a card list that opens another screen. */
+  protected readonly rowClass =
+    'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg py-2.5 text-left focus-visible:outline-2 focus-visible:outline-accent';
+  protected readonly chevronClass =
+    'size-4 flex-none fill-none stroke-current stroke-2 text-muted [stroke-linecap:round] [stroke-linejoin:round]';
   protected readonly sectionTitleClass = 'font-display text-[13px] font-bold tracking-[0.06em] text-muted uppercase';
   protected readonly buttonClass =
     'flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
+
+  constructor() {
+    // Any device: the count on the Lixeira row.
+    void this.trash.load();
+  }
 
   /** The error of the last action on this request or device, if it failed. */
   protected errorFor(id: string): string | null {
