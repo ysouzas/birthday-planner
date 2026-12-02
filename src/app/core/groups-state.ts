@@ -6,6 +6,9 @@ import { byOrder, DocState } from './doc-state';
 
 import type { AffinityKind, Id } from '@shared/models';
 
+/** The hosts' family box, created by the app (`HostsGroup`): a fixed id, so every device writes the same box. */
+export const HOSTS_GROUP_ID = 'hosts';
+
 /**
  * Affinity families ("Família" boxes, docs/SPEC.md section 17): the live list in its manual order, plus create,
  * rename and the lines between boxes through the queue. The drawing places the boxes by itself: no place is saved.
@@ -27,6 +30,11 @@ export class GroupsState extends DocState<'group'> {
   create(name: string): Promise<Id> {
     const order = this.groups().reduce((max, group) => Math.max(max, group.order), 0) + 1;
     return this.put({ name, order, links: [] });
+  }
+
+  /** The hosts' family box, first in the list. */
+  async createHosts(name: string): Promise<void> {
+    await this.put({ name, order: 0, links: [] }, HOSTS_GROUP_ID);
   }
 
   rename(id: Id, name: string): Promise<void> {

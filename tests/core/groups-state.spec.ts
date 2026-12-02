@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { GroupsState } from '@core/groups-state';
+import { GroupsState, HOSTS_GROUP_ID } from '@core/groups-state';
 import { MutationQueue } from '@core/mutation-queue';
 
 import { seedGuests } from '../helpers/guests';
@@ -34,6 +34,20 @@ describe('GroupsState', () => {
       ['put', { name: 'Família D', order: 4, links: [] }],
     ]);
     expect(state.get(id)?.name).toBe('Família C');
+  });
+
+  it('creates the hosts’ box with its fixed id, first in the list', async () => {
+    const state = TestBed.inject(GroupsState);
+    await state.createHosts('Donos da festa');
+    expect(queued()).toEqual([
+      {
+        target: 'group',
+        docId: HOSTS_GROUP_ID,
+        action: 'put',
+        fields: { name: 'Donos da festa', order: 0, links: [] },
+      },
+    ]);
+    expect(state.groups()[0]?.id).toBe(HOSTS_GROUP_ID);
   });
 
   it('renames with a one-field patch', async () => {
