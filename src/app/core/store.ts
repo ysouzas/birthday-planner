@@ -3,13 +3,14 @@ import { computed, inject, Service, signal } from '@angular/core';
 import { DOC_KINDS } from '@shared/models';
 import { EVENT_DOC_ID } from '@shared/sync';
 
+import { guestLinkEffects } from './guest-links';
 import { LocalDb } from './local-db';
 import { MutationQueue } from './mutation-queue';
 
 import type { DbChange, QueuedOp, Snapshot, StoredDoc } from './local-db';
 import type { NewOp, ServerDoc } from './mutation-queue';
-import type { BaseDoc, DocKind, EventDoc, Id, IsoDateTime } from '@shared/models';
-import type { AnyDoc, DocByKind, MutationAction, MutationTarget, SyncResponse } from '@shared/sync';
+import type { BaseDoc, DocKind, EventDoc, Guest, Id, IsoDateTime } from '@shared/models';
+import type { AnyDoc, DocByKind, MutationAction, MutationOp, MutationTarget, SyncResponse } from '@shared/sync';
 import type { Signal } from '@angular/core';
 
 type DocMap = ReadonlyMap<Id, AnyDoc>;
@@ -70,16 +71,27 @@ function applyOp<D extends BaseDoc>(current: D | undefined, entry: QueuedOp): D 
   }
 }
 
-function overlay(docs: DocMap, ops: readonly QueuedOp[]): DocMap {
+/** Other docs an op changes on the server too (a couple, links to a deleted guest), worked out on the view. */
+type LinkEffects = (view: DocMap, op: MutationOp) => readonly AnyDoc[];
+
+/** Per kind, what the server does to other docs; kinds not listed change only their own doc. */
+const LINK_EFFECTS: Partial<Record<DocKind, LinkEffects>> = {
+  guest: (view, op) => guestLinkEffects(view as ReadonlyMap<Id, Guest>, op),
+};
+
+function overlay(docs: DocMap, ops: readonly QueuedOp[], effects?: LinkEffects): DocMap {
   if (!ops.length) {
     return docs;
   }
   const view = new Map(docs);
   for (const entry of ops) {
+    // Worked out before the op lands: pairing needs the former partners.
+    const others = effects?.(view, entry.op) ?? [];
     const doc = applyOp(view.get(entry.op.docId), entry);
     if (doc) {
       view.set(entry.op.docId, doc);
     }
+    others.forEach(other => view.set(other.id, other));
   }
   return view;
 }
@@ -239,7 +251,8 @@ export class Store {
       view = computed(() =>
         overlay(
           this.server().docs[kind],
-          this.queue.ops().filter(e => e.op.target === kind)
+          this.queue.ops().filter(e => e.op.target === kind),
+          LINK_EFFECTS[kind]
         )
       );
       this.views.set(kind, view);
