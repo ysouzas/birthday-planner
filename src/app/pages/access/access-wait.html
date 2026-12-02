@@ -1,0 +1,48 @@
+@if (ended(); as end) {
+  <h1 #heading tabindex="-1" class="font-display text-[28px] leading-tight font-bold tracking-tight outline-none">
+    {{ t(end.title) }}
+  </h1>
+  <p class="text-[15px] leading-normal text-muted" role="status">{{ t(end.text) }}</p>
+  <button
+    type="button"
+    class="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-4 text-base font-semibold text-on-accent transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80"
+    (click)="askedAgain.emit()">
+    {{ t('askAgain') }}
+  </button>
+} @else if (request(); as req) {
+  <h1 #heading tabindex="-1" class="font-display text-[28px] leading-tight font-bold tracking-tight outline-none">
+    {{ t('showCode') }}
+  </h1>
+  <p class="text-[15px] leading-normal text-muted">{{ t('waitIntro') }}</p>
+
+  <p
+    class="card mt-2 py-7 text-center font-display text-[44px] leading-none font-bold tracking-[0.08em] tabular-nums select-all">
+    <span class="sr-only">{{ t('codeLabel', { code: spokenCode() }) }}</span>
+    <span aria-hidden="true" data-testid="access-code">{{ code() }}</span>
+  </p>
+
+  <div class="flex flex-col items-center gap-2" role="status" aria-live="polite">
+    <span class="pill-warn px-3.5 py-1.5 text-[13px] font-semibold">
+      <span class="size-2 rounded-full bg-warn-fill" aria-hidden="true"></span>
+      {{ t('waiting') }}
+    </span>
+    @if (retrying()) {
+      <span class="text-[13px] text-muted">{{ t('retrying') }}</span>
+    }
+  </div>
+
+  <div class="card flex items-center justify-between gap-3 text-sm">
+    <span class="sr-only">{{ t('requestFor') }}</span>
+    <span class="min-w-0 truncate font-medium">{{ req.name }}</span>
+    <span class="min-w-0 truncate text-muted">{{ req.deviceLabel }}</span>
+  </div>
+
+  <p class="text-center text-[13px] text-muted">{{ t('validFor', { minutes }) }}</p>
+
+  <button
+    type="button"
+    class="mt-auto flex min-h-12 w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-[15px] font-semibold text-ink transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80 lg:mt-2"
+    (click)="cancelled.emit()">
+    {{ t('cancel') }}
+  </button>
+}

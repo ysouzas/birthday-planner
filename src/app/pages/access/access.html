@@ -1,0 +1,116 @@
+<main
+  class="flex min-h-dvh justify-center px-6 pt-[max(env(safe-area-inset-top),3.5rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)] lg:items-center lg:py-10">
+  <div class="flex w-full max-w-sm flex-col gap-4 lg:card lg:flex-none lg:px-8 lg:py-8">
+    @if (waiting()) {
+      <app-access-wait
+        [request]="flow.pending()"
+        [outcome]="flow.outcome()"
+        [retrying]="flow.retrying()"
+        (cancelled)="flow.cancel()"
+        (askedAgain)="flow.askAgain()" />
+    } @else {
+      <div
+        class="flex size-16 items-center justify-center rounded-[18px] bg-ink font-display text-[34px] font-bold text-surface"
+        aria-hidden="true">
+        1
+      </div>
+      <h1 class="mt-2 font-display text-[32px] leading-[1.1] font-bold tracking-tight">{{ common('appName') }}</h1>
+      <p class="text-[15px] leading-normal text-muted">{{ adminMode() ? t('adminIntro') : t('intro') }}</p>
+
+      <form class="flex flex-col gap-4" novalidate (submit)="send($event)">
+        <div class="flex flex-col gap-1.5">
+          <label for="access-name" class="text-[13px] font-semibold">{{ t('nameLabel') }}</label>
+          <input
+            id="access-name"
+            type="text"
+            autocomplete="name"
+            autocapitalize="words"
+            enterkeyhint="next"
+            class="min-h-12 rounded-[10px] border border-line-strong bg-surface px-3.5 py-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad"
+            [formField]="accessForm.name"
+            [attr.aria-invalid]="fieldError('name') ? true : null"
+            [attr.aria-describedby]="fieldError('name') ? 'access-name-error' : null" />
+          @if (fieldError('name'); as error) {
+            <p id="access-name-error" class="text-[13px] text-bad">{{ error }}</p>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="access-device" class="text-[13px] font-semibold">{{ t('deviceLabel') }}</label>
+          <input
+            id="access-device"
+            type="text"
+            autocomplete="off"
+            enterkeyhint="next"
+            class="min-h-12 rounded-[10px] border border-line-strong bg-surface px-3.5 py-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad"
+            [formField]="accessForm.deviceLabel"
+            [attr.aria-invalid]="fieldError('deviceLabel') ? true : null"
+            [attr.aria-describedby]="fieldError('deviceLabel') ? 'access-device-error' : null" />
+          @if (fieldError('deviceLabel'); as error) {
+            <p id="access-device-error" class="text-[13px] text-bad">{{ error }}</p>
+          }
+        </div>
+
+        @if (adminMode()) {
+          <div class="flex flex-col gap-1.5">
+            <label for="access-admin-key" class="text-[13px] font-semibold">{{ t('adminKeyLabel') }}</label>
+            <input
+              id="access-admin-key"
+              type="password"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              enterkeyhint="go"
+              class="min-h-12 rounded-[10px] border border-line-strong bg-surface px-3.5 py-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad"
+              [formField]="accessForm.adminKey"
+              [attr.aria-invalid]="fieldError('adminKey') ? true : null"
+              [attr.aria-describedby]="fieldError('adminKey') ? 'access-admin-key-error' : null" />
+            @if (fieldError('adminKey'); as error) {
+              <p id="access-admin-key-error" class="text-[13px] text-bad">{{ error }}</p>
+            }
+          </div>
+        }
+
+        @if (formError(); as error) {
+          <p id="access-form-error" class="rounded-[10px] bg-bad-bg px-3.5 py-3 text-[13px] text-bad" role="alert">
+            {{ error }}
+          </p>
+        }
+
+        <button
+          type="submit"
+          class="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-4 text-base font-semibold text-on-accent transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80 disabled:opacity-60"
+          [disabled]="busy()"
+          [attr.aria-describedby]="formError() ? 'access-form-error' : null">
+          @if (adminMode()) {
+            {{ busy() ? t('signingIn') : t('enterAsAdmin') }}
+          } @else {
+            {{ busy() ? t('requesting') : t('requestAccess') }}
+          }
+        </button>
+      </form>
+
+      @if (adminMode()) {
+        <button
+          type="button"
+          class="mx-auto min-h-11 px-3 text-[13px] text-muted underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+          (click)="setAdminMode(false)">
+          {{ t('notAdmin') }}
+        </button>
+      } @else if (flow.bootstrapOpen()) {
+        <button
+          type="button"
+          class="mx-auto min-h-11 px-3 text-[13px] text-muted underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+          (click)="setAdminMode(true)">
+          {{ t('iAmAdmin') }}
+        </button>
+      }
+
+      @if (suggestInstall) {
+        <p class="mt-auto rounded-[10px] bg-info-bg px-3.5 py-3 text-[13px] leading-[1.45] text-info lg:mt-2">
+          {{ t('installTip') }}
+        </p>
+      }
+    }
+  </div>
+</main>

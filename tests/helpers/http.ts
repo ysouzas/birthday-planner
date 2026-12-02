@@ -35,10 +35,3 @@ export const GRANTED: AccessGranted = {
   label: 'iPhone',
   role: 'user',
 };
-
-/** Lets pending promises (fetch-free HttpTestingController answers, crypto.subtle) settle. */
-export async function settle(times = 5): Promise<void> {
-  for (let i = 0; i < times; i++) {
-    await Promise.resolve();
-  }
-}
