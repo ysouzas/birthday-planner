@@ -1,6 +1,6 @@
 import { boxOfGuests, familyUnits, groupsById, hostBoxIds, unitGroupId } from '@shared/groups';
 
-import { ACQUAINTANCES_WEIGHT, FRIENDS_WEIGHT, HOSTS_WEIGHT } from './affinity-layout';
+import { ACQUAINTANCES_WEIGHT, FRIENDS_WEIGHT } from './affinity-layout';
 
 import type { LayoutLink } from './affinity-layout';
 import type { AffinityGroup, AffinityKind, Guest, Id } from '@shared/models';
@@ -85,19 +85,13 @@ export function lineViews(boxes: readonly BoxView[], groups: readonly AffinityGr
   return [...lines.values()];
 }
 
-/** What pulls boxes together in the drawing: each line by its kind, and the hosts' box a little to every box. */
-export function layoutLinks(boxes: readonly BoxView[], lines: readonly LineView[]): LayoutLink[] {
-  const drawn = lines.map(line => ({
+/** What pulls boxes together in the drawing: each line by its kind (the hosts' box sits apart, on top). */
+export function layoutLinks(lines: readonly LineView[]): LayoutLink[] {
+  return lines.map(line => ({
     from: line.from,
     to: line.to,
     weight: line.kind === 'friends' ? FRIENDS_WEIGHT : ACQUAINTANCES_WEIGHT,
   }));
-  const hosts = boxes
-    .filter(box => box.hosts)
-    .flatMap(host =>
-      boxes.filter(other => other.id !== host.id).map(other => ({ from: host.id, to: other.id, weight: HOSTS_WEIGHT }))
-    );
-  return [...drawn, ...hosts];
 }
 
 /** A name short enough for a box on the canvas. */

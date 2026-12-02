@@ -1,4 +1,4 @@
-import { BOX_GAP, boxAt, edgePoint, layoutBoxes } from '@pages/affinity/affinity-layout';
+import { BOX_GAP, boxAt, edgePoint, layoutBoxes, tangle } from '@pages/affinity/affinity-layout';
 
 import type { LayoutBox, LayoutLink, Rect } from '@pages/affinity/affinity-layout';
 
@@ -89,6 +89,41 @@ describe('affinity layout', () => {
     expect(edgePoint(rect, { x: 500, y: 50 })).toEqual({ x: 200, y: 50 });
     expect(edgePoint(rect, { x: 100, y: -300 })).toEqual({ x: 100, y: 0 });
     expect(edgePoint(rect, { x: 100, y: 50 })).toEqual({ x: 100, y: 50 });
+  });
+
+  it('three bands: the hosts’ box on top, the linked families, the families without lines underneath', () => {
+    const { boxes, links } = bigParty();
+    const hosts = { ...box('hosts', 80), hosts: true };
+    const { rects } = layoutBoxes([...boxes, hosts], [...links, friends('hosts', 'f0')], 900);
+    const get = (id: string) => rects.get(id) as Rect;
+    const linked = boxes.filter((_, n) => n < 25).map(b => get(b.id));
+    const loose = boxes.filter((_, n) => n >= 26).map(b => get(b.id));
+    expect(get('hosts').y).toBe(0);
+    expect(Math.abs(centre(get('hosts')).x - 450)).toBeLessThanOrEqual(1);
+    expect(Math.min(...linked.map(rect => rect.y))).toBeGreaterThan(get('hosts').y + get('hosts').height);
+    const linkedBottom = Math.max(...linked.map(rect => rect.y + rect.height));
+    expect(Math.min(...loose.map(rect => rect.y))).toBeGreaterThan(linkedBottom);
+    // The five families without lines sit in tidy rows: four fit across 900 units, so two rows.
+    expect(new Set(loose.map(rect => rect.y)).size).toBe(2);
+  });
+
+  it('counts lines running across boxes, and lines crossing each other', () => {
+    const rects = new Map([
+      ['a', { x: 0, y: 0, width: 100, height: 50 }],
+      ['b', { x: 400, y: 0, width: 100, height: 50 }],
+      ['c', { x: 200, y: 0, width: 100, height: 50 }],
+      ['d', { x: 200, y: -300, width: 100, height: 50 }],
+      ['e', { x: 200, y: 300, width: 100, height: 50 }],
+    ]);
+    // a—b runs across c (4); d—e crosses a—b (1) and runs across c too (4).
+    expect(tangle(rects, [['a', 'b']])).toBe(4);
+    expect(
+      tangle(rects, [
+        ['a', 'b'],
+        ['d', 'e'],
+      ])
+    ).toBe(9);
+    expect(tangle(rects, [['a', 'c']])).toBe(0);
   });
 
   it('finds the box under a point', () => {

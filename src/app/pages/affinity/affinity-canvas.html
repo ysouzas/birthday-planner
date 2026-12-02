@@ -8,9 +8,9 @@
     [attr.aria-label]="t('canvasLabel', { boxes: boxes().length, lines: lines().length })">
     @for (line of segments(); track line.key) {
       <line
-        class="stroke-ink"
-        stroke-width="2"
         stroke-linecap="round"
+        [attr.class]="lineClass(line)"
+        [attr.stroke-width]="lineWidth(line)"
         [attr.data-testid]="`line-${line.key}`"
         [attr.data-kind]="line.kind"
         [attr.x1]="line.x1"

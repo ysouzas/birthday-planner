@@ -1,4 +1,4 @@
-import { ACQUAINTANCES_WEIGHT, FRIENDS_WEIGHT, HOSTS_WEIGHT } from '@pages/affinity/affinity-layout';
+import { ACQUAINTANCES_WEIGHT, FRIENDS_WEIGHT } from '@pages/affinity/affinity-layout';
 import {
   BOX_WIDTH,
   boxViews,
@@ -52,7 +52,7 @@ describe('affinity view helpers', () => {
     expect(box).not.toHaveProperty('position');
   });
 
-  it('pulls by the kind of each line, and the hosts’ box a little to every box', () => {
+  it('pulls by the kind of each line; the hosts’ box draws none (it sits apart, on top)', () => {
     const guests = guestList().map(g => (g.id === 'd' ? { ...g, host: true } : g));
     const groups = [
       affinityGroup('f1', { order: 1, links: [{ groupId: 'f3', kind: 'acquaintances' }] }),
@@ -67,12 +67,9 @@ describe('affinity view helpers', () => {
       affinityGroup('f4', { order: 4, links: [{ groupId: 'f3', kind: 'friends' }] }),
     ];
     const boxes = boxViews(groups, guests);
-    expect(layoutLinks(boxes, lineViews(boxes, groups))).toEqual([
+    expect(layoutLinks(lineViews(boxes, groups))).toEqual([
       { from: 'f1', to: 'f3', weight: ACQUAINTANCES_WEIGHT },
       { from: 'f3', to: 'f4', weight: FRIENDS_WEIGHT },
-      { from: 'f2', to: 'f1', weight: HOSTS_WEIGHT },
-      { from: 'f2', to: 'f3', weight: HOSTS_WEIGHT },
-      { from: 'f2', to: 'f4', weight: HOSTS_WEIGHT },
     ]);
   });
 

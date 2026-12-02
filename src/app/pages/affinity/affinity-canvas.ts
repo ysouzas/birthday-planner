@@ -114,9 +114,7 @@ export class AffinityCanvas {
   /** The width the drawing has on screen, in CSS pixels (rounded to WIDTH_STEP). */
   private readonly frameWidth = signal(DEFAULT_FRAME_WIDTH);
   private readonly layoutWidth = computed(() => Math.max(MIN_LAYOUT_WIDTH, this.frameWidth()) - 2 * MARGIN);
-  private readonly layout = computed(() =>
-    layoutBoxes(this.boxes(), layoutLinks(this.boxes(), this.lines()), this.layoutWidth())
-  );
+  private readonly layout = computed(() => layoutBoxes(this.boxes(), layoutLinks(this.lines()), this.layoutWidth()));
   /** Two boxes the pulled line was dropped between: the chooser asks the kind. */
   protected readonly dropped = signal<{ from: Id; to: Id } | null>(null);
   protected readonly pull = signal<Pull | null>(null);
@@ -205,6 +203,23 @@ export class AffinityCanvas {
     if (width > 0) {
       this.frameWidth.set(Math.max(WIDTH_STEP, Math.round(width / WIDTH_STEP) * WIDTH_STEP));
     }
+  }
+
+  /** The box whose lines stand out: the one a line is pulled from, the one a line starts from, or the one picked. */
+  private readonly focusId = computed(() => this.pull()?.from ?? this.linkFromId() ?? this.selectedId());
+
+  /** Lines stay in the background so the boxes read first; with a box picked, its lines stand out, the rest fade. */
+  protected lineClass(line: LineView): string {
+    const focus = this.focusId();
+    if (focus === null) {
+      return 'stroke-muted';
+    }
+    return line.from === focus || line.to === focus ? 'stroke-ink' : 'stroke-line-strong';
+  }
+
+  protected lineWidth(line: LineView): number {
+    const focus = this.focusId();
+    return focus !== null && (line.from === focus || line.to === focus) ? 2.5 : 1.5;
   }
 
   /** The hosts' box is always green (outlined thicker when picked); the others show picking and pulling. */

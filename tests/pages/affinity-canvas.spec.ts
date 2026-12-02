@@ -58,6 +58,22 @@ function render(
 }
 
 describe('AffinityCanvas', () => {
+  it('keeps the lines in the background; the lines of the picked box stand out', () => {
+    const groups = [
+      ...groupList(),
+      affinityGroup('f3', { order: 3, name: 'Família C', links: [{ groupId: 'f2', kind: 'friends' }] }),
+    ].map(group =>
+      group.id === 'f2' ? { ...group, links: [...group.links, { groupId: 'f3', kind: 'friends' as const }] } : group
+    );
+    const line = (el: HTMLElement, key: string) => el.querySelector(`[data-testid="line-${key}"]`);
+    const calm = render(groups).el;
+    expect(line(calm, 'f1|f2')?.getAttribute('class')).toBe('stroke-muted');
+    const picked = render(groups, 'f3').el;
+    expect(line(picked, 'f2|f3')?.getAttribute('class')).toBe('stroke-ink');
+    expect(line(picked, 'f2|f3')?.getAttribute('stroke-width')).toBe('2.5');
+    expect(line(picked, 'f1|f2')?.getAttribute('class')).toBe('stroke-line-strong');
+  });
+
   it('outlines the box being edited and the one a line starts from', () => {
     const { box } = render(groupList(), 'f1', 'f2');
     expect(box('f1').querySelector('rect')?.getAttribute('stroke-width')).toBe('3');
