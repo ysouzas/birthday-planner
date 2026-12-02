@@ -4,6 +4,7 @@ import { EVENT_DOC_ID } from '@shared/sync';
 
 import { Store } from './store';
 
+import type { DocPatch } from './doc-state';
 import type { DocFields } from './store';
 import type { EventDoc } from '@shared/models';
 
@@ -24,8 +25,8 @@ export class EventState {
     return this.store.mutate('event', EVENT_DOC_ID, 'put', fields);
   }
 
-  /** Changes only the given fields. */
-  patch(fields: Partial<DocFields<EventDoc>>): Promise<void> {
+  /** Changes only the given fields; null clears an optional one (date, venue note, ceiling, maximum tables). */
+  patch(fields: DocPatch<DocFields<EventDoc>>): Promise<void> {
     return this.store.mutate('event', EVENT_DOC_ID, 'patch', fields);
   }
 }

@@ -1,0 +1,181 @@
+import { TestBed } from '@angular/core/testing';
+
+import { EventState } from '@core/event-state';
+import { Identity } from '@core/identity';
+import { Settings } from '@pages/settings/settings';
+
+import { textOf } from '../helpers/dom';
+import { partyEvent, seedGuests } from '../helpers/guests';
+import { GRANTED, setUpHttp } from '../helpers/http';
+import { useDeviceLanguage } from '../helpers/language';
+import { eventDoc, useFakeIndexedDb } from '../helpers/sync';
+
+import type { ComponentFixture } from '@angular/core/testing';
+import type { EventDoc } from '@shared/models';
+import type { MockInstance } from 'vitest';
+
+useFakeIndexedDb();
+
+let fixture: ComponentFixture<Settings>;
+let patch: MockInstance<EventState['patch']>;
+let put: MockInstance<EventState['put']>;
+
+const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
+const byTestId = <T extends HTMLElement = HTMLElement>(id: string): T | null =>
+  el().querySelector<T>(`[data-testid="${id}"]`);
+
+async function render(
+  event: EventDoc | null = partyEvent(),
+  role: 'admin' | 'user' = 'admin',
+  language = 'pt-BR'
+): Promise<void> {
+  useDeviceLanguage(language);
+  TestBed.inject(Identity).signIn({ ...GRANTED, role });
+  await seedGuests([], event);
+  patch = vi.spyOn(TestBed.inject(EventState), 'patch').mockResolvedValue();
+  put = vi.spyOn(TestBed.inject(EventState), 'put').mockResolvedValue();
+  fixture = TestBed.createComponent(Settings);
+  fixture.detectChanges();
+  await fixture.whenStable();
+}
+
+async function type(id: string, value: string): Promise<void> {
+  const input = byTestId<HTMLInputElement>(id);
+  if (!input) {
+    throw new Error(`No field ${id}`);
+  }
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+  await fixture.whenStable();
+}
+
+async function save(): Promise<void> {
+  byTestId<HTMLButtonElement>('settings-save')?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+}
+
+const radio = (label: string): HTMLButtonElement => {
+  const found = [...el().querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(r => textOf(r) === label);
+  if (!found) {
+    throw new Error(`No option ${label}`);
+  }
+  return found;
+};
+
+beforeEach(() => setUpHttp());
+
+describe('Settings', () => {
+  it('shows the event as it is, in Portuguese, without level names', async () => {
+    await render(partyEvent());
+    expect(textOf(el())).toContain('Configurações da festa');
+    expect(byTestId<HTMLInputElement>('settings-name')?.value).toBe('Festa de 1 ano');
+    expect(byTestId<HTMLInputElement>('settings-capacity')?.value).toBe('10');
+    expect(byTestId<HTMLInputElement>('settings-capacity-confirmed')?.checked).toBe(false);
+    expect(radio('Confirmados e pendentes').getAttribute('aria-checked')).toBe('true');
+    expect(radio('Mesas separadas').getAttribute('aria-checked')).toBe('true');
+    expect(textOf(el())).not.toContain('Família');
+  });
+
+  it('in English', async () => {
+    await render(partyEvent(), 'admin', 'en-US');
+    expect(textOf(el())).toContain('Party settings');
+    expect(textOf(el())).toContain('Spending ceiling (€)');
+  });
+
+  it('sends only the changed fields, the ceiling read with a comma', async () => {
+    await render();
+    await type('settings-name', '  Festa A ');
+    await type('settings-budget', '5500,50');
+    await save();
+    expect(patch).toHaveBeenCalledExactlyOnceWith({ name: 'Festa A', plannedBudget: 5500.5 });
+    expect(byTestId('settings-status')?.textContent).toContain('Salvo.');
+  });
+
+  it('clears an optional field with null', async () => {
+    await render(eventDoc({ date: '2027-01-10', venueNote: 'Espaço A', plannedBudget: 5000 }));
+    await type('settings-date', '');
+    await type('settings-venue', '');
+    await type('settings-budget', '');
+    await save();
+    expect(patch).toHaveBeenCalledExactlyOnceWith({ date: null, venueNote: null, plannedBudget: null });
+  });
+
+  it('changes the basis, the layout and the checkboxes; rows hide what only separate tables use', async () => {
+    await render();
+    radio('Só confirmados').click();
+    byTestId<HTMLInputElement>('settings-capacity-confirmed')?.click();
+    byTestId<HTMLInputElement>('settings-infant-seat')?.click();
+    fixture.detectChanges();
+    expect(byTestId('settings-wildcard')).not.toBeNull();
+    radio('Em fila').click();
+    fixture.detectChanges();
+    expect(byTestId('settings-wildcard')).toBeNull();
+    expect(byTestId('settings-max-tables')).toBeNull();
+    expect(textOf(byTestId('settings-tables'))).toContain('Lugares por fila');
+    await save();
+    expect(patch).toHaveBeenCalledExactlyOnceWith({
+      headcountBasis: 'confirmedOnly',
+      tableLayout: 'rows',
+      tableCapacityConfirmed: true,
+      infantTakesSeat: true,
+    });
+  });
+
+  it('sets the wildcard mode and the maximum tables', async () => {
+    await render();
+    const select = byTestId<HTMLSelectElement>('settings-wildcard');
+    if (!select) {
+      throw new Error('No select');
+    }
+    select.value = 'fill-only';
+    select.dispatchEvent(new Event('input'));
+    select.dispatchEvent(new Event('change'));
+    await type('settings-max-tables', '8');
+    await save();
+    expect(patch).toHaveBeenCalledExactlyOnceWith({ wildcardMode: 'fill-only', maxTables: 8 });
+  });
+
+  it('refuses what the API would refuse, marks the fields and sends nothing', async () => {
+    await render();
+    await type('settings-name', '   ');
+    await type('settings-budget', '5.500,00');
+    await type('settings-capacity', '0');
+    await save();
+    expect(patch).not.toHaveBeenCalled();
+    expect(textOf(el())).toContain('Informe o nome, com até 100 caracteres.');
+    expect(textOf(el())).toContain('Use só números, como 5500 ou 5500,50.');
+    expect(textOf(el())).toContain('Um número inteiro de 1 a 200.');
+    expect(byTestId('settings-capacity')?.getAttribute('aria-invalid')).toBe('true');
+    expect(byTestId('settings-capacity')?.getAttribute('aria-describedby')).toBe('settings-capacity-error');
+    expect(byTestId('settings-status')?.textContent).toContain('Corrija os campos marcados antes de salvar.');
+  });
+
+  it('says when nothing changed', async () => {
+    await render();
+    await save();
+    expect(patch).not.toHaveBeenCalled();
+    expect(byTestId('settings-status')?.textContent).toContain('Nada mudou.');
+  });
+
+  it('creates the event with the defaults when the server has none yet', async () => {
+    await render(null);
+    await type('settings-name', 'Festa A');
+    await save();
+    expect(put).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        name: 'Festa A',
+        affinityLabels: [],
+        defaultTableCapacity: 10,
+        tableLayout: 'separate',
+      })
+    );
+  });
+
+  it('a user device sees only that it is admin only', async () => {
+    await render(partyEvent(), 'user');
+    expect(byTestId('not-admin')?.textContent).toContain('Só um administrador pode mudar as configurações.');
+    expect(byTestId('settings-form')).toBeNull();
+  });
+});

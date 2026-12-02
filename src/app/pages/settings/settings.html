@@ -1,0 +1,192 @@
+<header class="flex min-h-11 items-center gap-2 pt-2 lg:pt-0">
+  <a
+    routerLink="/mais"
+    class="-ml-2 flex size-11 flex-none items-center justify-center rounded-lg text-muted focus-visible:outline-2 focus-visible:outline-accent"
+    [attr.aria-label]="t('back')">
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      class="size-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
+      <path d="M15 5l-7 7 7 7" />
+    </svg>
+  </a>
+  <div class="flex min-w-0 flex-col">
+    <h1 class="font-display text-[26px] leading-tight font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+    <p class="text-xs text-muted">{{ t('subtitle') }}</p>
+  </div>
+</header>
+
+@if (!isAdmin()) {
+  <p class="card text-sm text-muted" data-testid="not-admin">{{ t('notAdmin') }}</p>
+} @else if (!ready()) {
+  <p class="card text-sm text-muted" role="status" data-testid="settings-loading">{{ t('loading') }}</p>
+} @else {
+  <form class="flex flex-col gap-3" novalidate data-testid="settings-form" (submit)="save($event)">
+    <section class="card flex flex-col gap-3" aria-labelledby="settings-party-title">
+      <h2 id="settings-party-title" [class]="sectionTitleClass">{{ t('partyTitle') }}</h2>
+      <label [class]="labelClass">
+        {{ t('name') }}
+        <input
+          type="text"
+          autocomplete="off"
+          data-testid="settings-name"
+          [class]="inputClass"
+          [formField]="settingsForm.name"
+          [attr.aria-invalid]="errorOf('name') ? true : null"
+          [attr.aria-describedby]="errorOf('name') ? 'settings-name-error' : null" />
+      </label>
+      @if (errorOf('name'); as error) {
+        <p id="settings-name-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+      }
+      <label [class]="labelClass">
+        {{ t('date') }}
+        <input
+          type="date"
+          data-testid="settings-date"
+          [class]="inputClass"
+          [formField]="settingsForm.date"
+          [attr.aria-invalid]="errorOf('date') ? true : null"
+          [attr.aria-describedby]="errorOf('date') ? 'settings-date-error' : null" />
+      </label>
+      @if (errorOf('date'); as error) {
+        <p id="settings-date-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+      }
+      <label [class]="labelClass">
+        {{ t('venueNote') }}
+        <textarea
+          rows="2"
+          data-testid="settings-venue"
+          [class]="inputClass"
+          [formField]="settingsForm.venueNote"
+          [attr.aria-invalid]="errorOf('venueNote') ? true : null"
+          [attr.aria-describedby]="
+            errorOf('venueNote') ? 'settings-venue-error settings-venue-hint' : 'settings-venue-hint'
+          "></textarea>
+      </label>
+      <p id="settings-venue-hint" class="-mt-1.5 text-xs text-muted">{{ t('venueNoteHint') }}</p>
+      @if (errorOf('venueNote'); as error) {
+        <p id="settings-venue-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+      }
+    </section>
+
+    <section class="card flex flex-col gap-3" aria-labelledby="settings-budget-title">
+      <h2 id="settings-budget-title" [class]="sectionTitleClass">{{ t('budgetTitle') }}</h2>
+      <label [class]="labelClass">
+        {{ t('plannedBudget') }}
+        <input
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          data-testid="settings-budget"
+          [class]="inputClass"
+          [formField]="settingsForm.plannedBudget"
+          [attr.aria-invalid]="errorOf('plannedBudget') ? true : null"
+          [attr.aria-describedby]="
+            errorOf('plannedBudget') ? 'settings-budget-error settings-budget-hint' : 'settings-budget-hint'
+          " />
+      </label>
+      <p id="settings-budget-hint" class="-mt-1.5 text-xs text-muted">{{ t('plannedBudgetHint') }}</p>
+      @if (errorOf('plannedBudget'); as error) {
+        <p id="settings-budget-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+      }
+    </section>
+
+    <section class="card flex flex-col gap-2" aria-labelledby="settings-count-title">
+      <h2 id="settings-count-title" [class]="sectionTitleClass">{{ t('countTitle') }}</h2>
+      <app-segmented
+        labelledBy="settings-count-title"
+        [options]="basisOptions()"
+        [value]="model().headcountBasis"
+        (changed)="setBasis($event)" />
+      <p class="text-[13px] text-muted">{{ t('basisHint') }}</p>
+    </section>
+
+    <section class="card flex flex-col gap-3" aria-labelledby="settings-tables-title" data-testid="settings-tables">
+      <h2 id="settings-tables-title" [class]="sectionTitleClass">{{ t('tablesTitle') }}</h2>
+      <p id="settings-layout-label" class="-mb-1 text-[13px] font-semibold">{{ t('layoutLabel') }}</p>
+      <app-segmented
+        labelledBy="settings-layout-label"
+        [options]="layoutOptions()"
+        [value]="model().tableLayout"
+        (changed)="setLayout($event)" />
+      <p class="-mt-1 text-[13px] text-muted">
+        {{ separate() ? t('layoutHint_separate') : t('layoutHint_rows') }}
+      </p>
+
+      <label [class]="labelClass">
+        {{ separate() ? t('capacity') : t('capacity_rows') }}
+        <input
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          data-testid="settings-capacity"
+          [class]="inputClass"
+          [formField]="settingsForm.defaultTableCapacity"
+          [attr.aria-invalid]="errorOf('defaultTableCapacity') ? true : null"
+          [attr.aria-describedby]="errorOf('defaultTableCapacity') ? 'settings-capacity-error' : null" />
+      </label>
+      @if (errorOf('defaultTableCapacity'); as error) {
+        <p id="settings-capacity-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+      }
+
+      <label [class]="checkClass">
+        <input
+          type="checkbox"
+          class="size-5 flex-none accent-accent"
+          data-testid="settings-capacity-confirmed"
+          [formField]="settingsForm.tableCapacityConfirmed" />
+        {{ t('capacityConfirmed') }}
+      </label>
+      <label [class]="checkClass">
+        <input
+          type="checkbox"
+          class="size-5 flex-none accent-accent"
+          data-testid="settings-infant-seat"
+          [formField]="settingsForm.infantTakesSeat" />
+        {{ t('infantTakesSeat') }}
+      </label>
+
+      @if (separate()) {
+        <label [class]="labelClass">
+          {{ t('maxTables') }}
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            data-testid="settings-max-tables"
+            [class]="inputClass"
+            [formField]="settingsForm.maxTables"
+            [attr.aria-invalid]="errorOf('maxTables') ? true : null"
+            [attr.aria-describedby]="
+              errorOf('maxTables') ? 'settings-max-error settings-max-hint' : 'settings-max-hint'
+            " />
+        </label>
+        <p id="settings-max-hint" class="-mt-1.5 text-xs text-muted">{{ t('maxTablesHint') }}</p>
+        @if (errorOf('maxTables'); as error) {
+          <p id="settings-max-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+        }
+
+        <label [class]="labelClass">
+          {{ t('wildcardLabel') }}
+          <select data-testid="settings-wildcard" [class]="inputClass" [formField]="settingsForm.wildcardMode">
+            @for (option of wildcardOptions(); track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+      }
+    </section>
+
+    <button type="submit" data-testid="settings-save" [class]="mainClass">{{ t('save') }}</button>
+    <div class="flex flex-wrap items-center gap-2">
+      <p class="text-[13px] text-muted empty:hidden" role="status" aria-live="polite" data-testid="settings-status">
+        @if (status(); as message) {
+          {{ message }}
+        }
+      </p>
+      @if (pending()) {
+        <span class="pill-warn" data-testid="settings-pending">{{ t('pending') }}</span>
+      }
+    </div>
+  </form>
+}
