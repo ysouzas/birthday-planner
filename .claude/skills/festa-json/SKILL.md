@@ -1,0 +1,239 @@
+---
+name: festa-json
+description: Turns a vendor quote (a .md made from the vendor's PDF or e-mail) or a guest list (pasted text, spreadsheet, notes) into the Birthday Planner import JSON (schemaVersion 1, docs/SPEC.md section 12) for Admin › Importar: id rules, age groups, symmetric couples, parentIds only on child/infant pointing to adults, affinityLevels, budgets with price tiers, kids menu, staff price, VAT, extras and payments, plus validation and the privacy rules for the output file. Use whenever the user sends a quote, a proposal, a price table or a guest list, asks for "the JSON", "o arquivo de import", or wants data converted for the Import screen.
+---
+
+# Quote or guest list → import JSON
+
+Produce the file the app's **Admin › Importar** screen accepts, exactly as `docs/SPEC.md` section 12 and
+`api/src/shared/models.ts` define it. The server validates the same rules (`api/src/shared/import.ts`), so anything
+that breaks them is refused. Business meaning of each field: the `festa-rules` skill.
+
+## Privacy first (the repo is public)
+
+- The input and the output contain **real names, phones, e-mails and addresses**. They never go into the repository:
+  not in fixtures, tests, docs, skills, commit messages, issues or screenshots.
+- Write the output **outside the repo**, e.g. the session scratchpad or
+  `%USERPROFILE%\Documents\birthday-planner\party-import.json`. Always name it `*-import.json` (gitignored, a safety
+  net if it ever lands in the working tree). Never `git add` it.
+- Do not copy the source `.md` into the repo either. The app does not keep it: only the imported data.
+- In the chat answer give the file path, the counts and the warnings. Do not paste the full JSON with real data unless
+  the user asks for it.
+- Examples in this skill use placeholders (`Convidado A`, `Espaço A`); keep it that way.
+
+## Envelope
+
+Always the full envelope, even for one budget:
+
+```json
+{
+  "app": "birthday-planner",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-02T10:00:00.000Z",
+  "event": { "id": "party-1", "name": "Festa de 1 ano", "date": null, "headcountBasis": "confirmedAndPending" },
+  "guests": [],
+  "budgets": [],
+  "tasks": [],
+  "tables": []
+}
+```
+
+- `exportedAt` = now (ISO, UTC). `event.id` is always `party-1`.
+- Empty arrays for what the input does not bring. Import with **Juntar** (merge, upsert by id) adds or updates only
+  what is in the file; **Substituir** (replace) sends everything else to the trash, so never suggest replace for a
+  partial file.
+- Docs carry no `eventId`, `updatedAt`, `updatedBy` or `deletedAt`: the server fills them.
+- Open question: whether a merge import may omit `event` or overwrite event fields with a minimal block. Until
+  `shared/import.ts` says otherwise, send the minimal block above and tell the user that event settings (date, ceiling,
+  affinity labels) are edited in Configurações.
+
+## Id rules
+
+- Any string of 1 to 64 characters from `[A-Za-z0-9_-]` (`DOC_ID_PATTERN`), unique per kind in the file.
+- **Stable ids:** a re-import updates by id. When regenerating a file, reuse the ids of the previous file or of an
+  export (Admin › Exportar backup); never renumber existing people or budgets, or the import creates duplicates.
+- Conventions for new ids:
+  - guests `g01`, `g02`... in list order (`g001` once there are more than 99);
+  - budgets `b-<vendor-slug>-<n>` (`b-venue-a-1`, `b-venue-a-2` for option II), slug lowercase ASCII with `-`;
+  - fixed items `<budgetId>-x<n>`, payments `<budgetId>-p<n>`;
+  - tasks `t01`..., tables `tb01`....
+
+## Guests
+
+```json
+[
+  {
+    "id": "g01",
+    "order": 1,
+    "name": "Convidado A",
+    "ageGroup": "adult",
+    "rsvp": "confirmed",
+    "partnerId": "g02",
+    "affinityLevels": [1]
+  },
+  {
+    "id": "g02",
+    "order": 2,
+    "name": "Convidado B",
+    "ageGroup": "adult",
+    "rsvp": "pending",
+    "partnerId": "g01",
+    "affinityLevels": [1, 2]
+  },
+  {
+    "id": "g03",
+    "order": 3,
+    "name": "Criança C",
+    "ageGroup": "child",
+    "rsvp": "pending",
+    "parentIds": ["g01", "g02"],
+    "affinityLevels": [1]
+  },
+  {
+    "id": "g04",
+    "order": 4,
+    "name": "Bebê D",
+    "ageGroup": "infant",
+    "rsvp": "pending",
+    "parentIds": ["g02"],
+    "affinityLevels": [1]
+  },
+  {
+    "id": "g05",
+    "order": 5,
+    "name": "Fotógrafo E",
+    "ageGroup": "staff",
+    "rsvp": "confirmed",
+    "affinityLevels": [],
+    "notes": "Equipe da fotografia"
+  }
+]
+```
+
+- Required: `id`, `order` (1-based list position), `name` (as written, trimmed, ≤ 60 chars), `ageGroup`, `rsvp`,
+  `affinityLevels`. Optional: `partnerId`, `parentIds`, `phone`, `dietary`, `notes`. Never `tableId` / `tableLocked`
+  (seating is automatic) unless the user asks to pin someone.
+- `ageGroup` by age on the party date: up to 3 years `infant`, 4 to 12 `child`, 13+ `adult`; vendor crew
+  (photographers, staff the venue must feed) `staff`, with no partner, no parents and `affinityLevels: []`. Age unknown
+  for a child → ask; never guess between `infant` and `child` (it changes the price).
+- `rsvp`: `confirmed` for "sim / vai / confirmado / ✓", `declined` for "não / não vai / ✗", otherwise `pending`.
+- **Couples are symmetric:** if A has `partnerId: B`, then B has `partnerId: A`. One partner per person. A couple must
+  be clear in the list ("A e B", "A + esposa"); a nameless plus-one ("A + esposa") becomes its own guest named after the
+  link ("Esposa de A") only if the user agrees; otherwise ask.
+- **`parentIds` only on `child` / `infant`**, at most 2, each pointing to an `adult` in the same file. Never on adults
+  or staff. Children listed under a couple get both; under one person, that one.
+- `affinityLevels`: whole numbers from 1 (closest) upward, as many as apply (`[1, 2]` sits on the border between two
+  levels), `[]` = "Sem nível". Levels map to the event's `affinityLabels` (e.g. 1 Família próxima, 2 Família,
+  3 Amigos próximos, 4 Conhecidos); a list with headings by group gives the level per heading. Missing = `[]`.
+- `phone` only if the list has it, as written with country code; `dietary` for restrictions ("sem glúten").
+
+## Budgets (one doc per option)
+
+A quote with "Opção I" and "Opção II" is **two** budgets of the same category and vendor.
+
+```json
+{
+  "id": "b-venue-a-1",
+  "category": "venue",
+  "vendor": "Espaço A",
+  "title": "Menu servido · Opção I",
+  "status": "received",
+  "pricingMode": "perPerson",
+  "priceTiers": [{ "fromAdults": 50, "adultPrice": 54 }],
+  "childPrice": 18,
+  "staffPrice": 18,
+  "infantFree": true,
+  "minAdults": 50,
+  "fixedAmount": null,
+  "fixedItems": [
+    { "id": "b-venue-a-1-x1", "description": "Hora extra", "amount": 150, "optional": true, "included": false }
+  ],
+  "vatPercent": 15,
+  "pricesIncludeVat": false,
+  "payments": [
+    {
+      "id": "b-venue-a-1-p1",
+      "description": "Sinal",
+      "amount": 575,
+      "dueDate": null,
+      "paidAt": null,
+      "isDeposit": true
+    },
+    {
+      "id": "b-venue-a-1-p2",
+      "description": "Restante",
+      "amount": null,
+      "dueDate": null,
+      "paidAt": null,
+      "isDeposit": false
+    }
+  ],
+  "contact": { "name": "", "phone": "", "email": "", "website": "", "address": "" },
+  "includes": ["Espaço por 5 h", "Mesas e cadeiras"],
+  "excludes": ["Bolo", "Animação"],
+  "notes": "",
+  "validUntil": "2027-01-31"
+}
+```
+
+- `category`: `venue` (espaço, quinta, salão, buffet with venue), `catering`, `cake` (bolo e doces), `decor`, `photo`,
+  `entertainment` (animação, DJ), `invitations`, `favors` (lembranças), `other`.
+- `status`: `received` for a quote in hand, `requested` when only asked. **Never `chosen`** from an import unless the
+  user says the contract is signed (one `chosen` per category). `discarded` only on request.
+- `vendor` and `title` short; the option name goes in `title` ("Menu servido · Opção I").
+- **Per person** (`pricingMode: "perPerson"`): `priceTiers` sorted by `fromAdults` ascending, at least one, no
+  duplicate `fromAdults`. "50 a 79 adultos: 56 €" → `{ "fromAdults": 50, "adultPrice": 56 }`; "até 49" →
+  `fromAdults: 0`; a single price with a minimum of N → one tier at N plus `minAdults: N`. `childPrice` = kids menu;
+  `infantFree: true` when "até 3 anos não paga". `fixedAmount: null`.
+- **Fixed** (`pricingMode: "fixed"`): `fixedAmount` = the price, `priceTiers: []`, `childPrice: 0`, `minAdults: null`.
+- `staffPrice`: the crew meal per person; `null` when the quote does not say (the app warns "equipe a confirmar").
+- **VAT:** "+ IVA" → `pricesIncludeVat: false` and `vatPercent` (e.g. 15, or the rate stated); "IVA incluído" →
+  `pricesIncludeVat: true` and `vatPercent: 0`. Rate not stated on a "+ IVA" quote → ask.
+- `fixedItems`: extras with an amount. Optional extras (hora extra, mesa redonda) `optional: true, included: false`;
+  mandatory fees `optional: false, included: true`. Per-unit prices with unknown quantity: amount per unit and the unit
+  in `description` ("Mesa redonda (cada)"), not included.
+- **Payments** are gross amounts (VAT included): "sinal de 500 + IVA" at 15 % → `575`. The last payment ("restante")
+  has `amount: null` = whatever is left. `dueDate` only for a fixed date (`yyyy-MM-dd`); a relative deadline ("até
+  72 h antes") goes in `description`. `paidAt: null` unless the user says it is paid.
+- `contact`: copy from the quote into the output file (real data stays outside the repo); empty strings for missing
+  fields, never `null`.
+- `includes` / `excludes`: short items, one per line of the quote. `validUntil` from "validade da proposta".
+- Money: numbers in EUR with a dot decimal, no symbol, no thousands separator. Copy prices exactly; never round.
+- Values read from a messy table, or that look inconsistent, start `notes` with "A conferir: ..." and are listed in
+  the answer so the user checks them before choosing.
+
+## Tasks and tables (only when asked)
+
+- Task: `{ "id": "t01", "title": "Pagar o sinal", "dueDate": null, "assignee": null, "done": false, "order": 1 }`,
+  optional `budgetCategory`, `notes`. `assignee` must be the name of a person with an approved device, or `null`.
+- Table: `{ "id": "tb01", "name": "Mesa 1", "capacity": 10, "affinityLevel": 1, "order": 1 }`. Usually not needed:
+  seating is automatic.
+
+## Ask, do not guess
+
+Stop and ask (one short list of questions) when: a child's age is unknown, a couple or parent link is ambiguous, a
+price could be per person or per group, the VAT rate is missing, two options are mixed in one table, or a name is
+illegible. Never invent a value, a partner, an age or a price.
+
+## Validate before answering
+
+1. The JSON parses; envelope keys present; `app`, `schemaVersion: 1`.
+2. Every id matches `^[A-Za-z0-9_-]{1,64}$` and is unique per kind; ids of an earlier file reused.
+3. Enums valid (`ageGroup`, `rsvp`, `category`, `status`, `pricingMode`); `order` 1..N without gaps.
+4. Couples symmetric and existing; nobody is their own partner; `parentIds` only on `child` / `infant`, ≤ 2, each an
+   `adult`; staff has no links and `affinityLevels: []`.
+5. `affinityLevels` are whole numbers ≥ 1, no duplicates.
+6. Budgets: tiers sorted, ≥ 1 in `perPerson`; amounts ≥ 0; one `amount: null` payment at most; at most one `chosen`
+   per category.
+7. Counts match the source: adults, paying children, infants and staff (e.g. "46 adultos + 13 crianças + 3 bebês, 2 da
+   equipe").
+
+Run the checks with a throwaway Node script kept in the session scratchpad (never in the repo), passing the output
+path as an argument. Once `api/src/shared/import.ts` exists, also run the real validator (build it with
+`cd api && npm run build`), importing it from `api/dist/shared/import.js`, and fix every issue it reports.
+
+## Answer format
+
+- The output path, then: "N convidados (A adultos, C crianças, B bebês, S equipe), M orçamentos (novos / atualizados)".
+- The "a conferir" list and any assumption made (e.g. "Opção II tratada como orçamento separado").
+- Remind: import in Admin › Importar with **Juntar com o que existe**, check the summary screen, then confirm.
