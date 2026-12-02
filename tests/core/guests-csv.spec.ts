@@ -45,7 +45,7 @@ describe('csvCell', () => {
 });
 
 describe('guestsCsv', () => {
-  const csv = guestsCsv(guestList(), ['Família'], TEXT);
+  const csv = guestsCsv(guestList(), TEXT);
 
   it('starts with the UTF-8 byte order mark and ends every row with CRLF', () => {
     expect(csv.startsWith(CSV_BOM)).toBe(true);
@@ -56,14 +56,14 @@ describe('guestsCsv', () => {
     expect(rows(csv)[0]).toBe('Nome;Tipo;Confirmação;Afinidade;Par;Telefone;Restrição alimentar;Observações');
   });
 
-  it('writes one row per guest with the effective RSVP, level labels and partner name', () => {
+  it('writes one row per guest with the effective RSVP, numbered levels and partner name', () => {
     const [, a, b, c, , , f, g, s] = rows(csv);
-    expect(a).toBe('Guest A;Adulto;Confirmado;Família;Guest B;;Sem glúten;');
-    expect(b).toBe("Guest B;Adulto;Não vai;Família;Guest A;'+1 202 555 0100;;");
+    expect(a).toBe('Guest A;Adulto;Confirmado;Nível 1;Guest B;;Sem glúten;');
+    expect(b).toBe("Guest B;Adulto;Não vai;Nível 1;Guest A;'+1 202 555 0100;;");
     expect(c).toBe('Child C;Criança;Confirmado;;;;;');
     // Baby F answered confirmed, but both parents decline: the effective answer is "Não vai".
     expect(f).toBe('Baby F;Bebê;Não vai;;;;;');
-    expect(g).toBe('Guest G;Adulto;Pendente;Família, Nível 2;;;;');
+    expect(g).toBe('Guest G;Adulto;Pendente;Nível 1, Nível 2;;;;');
     expect(s).toBe('Crew S;Equipe;Confirmado;;;;;Fotografia');
   });
 });

@@ -170,8 +170,9 @@ describe('Guests', () => {
       expect(shownIds(el)).toEqual(['a']);
       await search(fixture, el, 'nivel 2');
       expect(shownIds(el)).toEqual(['d', 'f', 'g']);
+      // Level names on the event are not used: only "Nível N".
       await search(fixture, el, 'amigos');
-      expect(shownIds(el)).toEqual(['d', 'f', 'g']);
+      expect(shownIds(el)).toEqual([]);
       await search(fixture, el, 'crew');
       expect(shownIds(el)).toEqual(['s']);
     });

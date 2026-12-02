@@ -9,6 +9,8 @@ import {
   guestLinkIssues,
   guestsById,
   headcount,
+  levelOptions,
+  levelsInUse,
   missingFieldIssues,
   NEW_GUEST_REQUIRED,
   roundMoney,
@@ -411,6 +413,28 @@ describe('parent links of adults', () => {
     const daughter = guest('d', { rsvp: 'confirmed', affinityLevels: [3], parentIds: ['mom'] });
     expect(effectiveRsvp(daughter, byId)).toBe('confirmed');
     expect(effectiveLevels(daughter, byId)).toEqual({ everyone: false, levels: [3] });
+  });
+});
+
+describe('levels', () => {
+  it('lists the levels in use, ascending, without deleted guests', () => {
+    const list = [
+      guest('a', { affinityLevels: [3, 1] }),
+      guest('b', { affinityLevels: [1] }),
+      guest('x', { affinityLevels: [7], deletedAt: '2026-11-02T10:00:00.000Z' }),
+    ];
+    expect(levelsInUse(list)).toEqual([1, 3]);
+  });
+
+  it('offers at least four levels, and always the next one after the highest in use', () => {
+    expect(levelOptions([])).toEqual([1, 2, 3, 4]);
+    expect(levelOptions([guest('a', { affinityLevels: [3] })])).toEqual([1, 2, 3, 4]);
+    expect(levelOptions([guest('a', { affinityLevels: [4] })])).toEqual([1, 2, 3, 4, 5]);
+    expect(levelOptions([guest('a', { affinityLevels: [6] })])).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('never offers past the highest level allowed', () => {
+    expect(levelOptions([guest('a', { affinityLevels: [20] })])).toHaveLength(20);
   });
 });
 

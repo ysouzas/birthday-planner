@@ -45,19 +45,18 @@ const csvRow = (cells: readonly string[]): string => cells.map(csvCell).join(CSV
 
 /**
  * The guest list as CSV for Excel: one row per guest (staff included, typed as such) in list order, with the
- * effective RSVP (a child follows its parents), the level labels and the partner's name. Starts with the BOM, `;`
+ * effective RSVP (a child follows its parents), the levels ("Nível 1", numbers only) and the partner's name. Starts with the BOM, `;`
  * between columns, CRLF between rows.
  */
-export function guestsCsv(guests: readonly Guest[], affinityLabels: readonly string[], text: GuestsCsvText): string {
+export function guestsCsv(guests: readonly Guest[], text: GuestsCsvText): string {
   const byId = guestsById(guests);
-  const levelName = (level: number): string => affinityLabels[level - 1]?.trim() || text.level(level);
   const header = csvRow(Object.values(text.headers));
   const rows = guests.map(guest =>
     csvRow([
       guest.name,
       text.ageGroup[guest.ageGroup],
       text.rsvp[effectiveRsvp(guest, byId)],
-      guest.affinityLevels.map(levelName).join(LIST_SEPARATOR),
+      guest.affinityLevels.map(text.level).join(LIST_SEPARATOR),
       (guest.partnerId && byId.get(guest.partnerId)?.name) ?? '',
       guest.phone ?? '',
       guest.dietary ?? '',

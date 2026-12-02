@@ -101,8 +101,8 @@ export class Tables {
     return n === 1 ? this.t(one) : this.t(many, { n });
   }
 
-  protected levelTitle(level: number, label: string): string {
-    return label ? this.t('levelLabel', { n: level, label }) : this.t('level', { n: level });
+  protected levelTitle(level: number): string {
+    return this.t('level', { n: level });
   }
 
   // Pinning --------------------------------------------------------------------------------------------------------

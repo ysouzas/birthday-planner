@@ -18,6 +18,7 @@ import {
   headcount,
   isChildAge,
   isStaff,
+  levelsInUse,
 } from '@shared/guests';
 
 import { GuestLevels } from './guest-levels';
@@ -27,7 +28,6 @@ import { GuestRowItem } from './guest-row';
 import {
   AGE_TEXT,
   childHint,
-  knownLevels,
   levelFilter,
   matchesFilters,
   matchesSearch,
@@ -103,8 +103,8 @@ export class Guests {
   private readonly byId = computed(() => guestsById(this.state.guests()));
   private readonly guests = computed(() => this.state.guests().filter(guest => !isStaff(guest)));
   private readonly crew = computed(() => this.state.guests().filter(isStaff));
-  private readonly labels = computed(() => this.event()?.affinityLabels ?? []);
-  private readonly knownLevels = computed(() => knownLevels(this.state.guests(), this.labels()));
+  /** Levels are numbers only (spec 17): a chip per level someone has. */
+  private readonly levelsInUse = computed(() => levelsInUse(this.state.guests()));
 
   protected readonly counts = computed(() => countsByStatus(this.state.guests()));
   private readonly people = computed(() =>
@@ -142,7 +142,7 @@ export class Guests {
     { label: this.t('filterAll'), filter: null },
     { label: this.t('filterAdults'), filter: 'adults' },
     { label: this.t('filterChildren'), filter: 'children' },
-    ...this.knownLevels().map(n => ({
+    ...this.levelsInUse().map(n => ({
       label: this.t('level', { n }),
       filter: levelFilter(n),
     })),
@@ -153,8 +153,8 @@ export class Guests {
     const byId = this.byId();
     const filters = this.filters();
     const query = normalize(this.query());
-    const known = this.knownLevels();
-    const levelNames = (n: number): string[] => [this.t('level', { n }), this.labels()[n - 1] ?? ''];
+    const known = this.levelsInUse();
+    const levelNames = (n: number): string[] => [this.t('level', { n })];
     return (guest: Guest): boolean => {
       const affinity = effectiveLevels(guest, byId);
       return (

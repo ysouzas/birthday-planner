@@ -108,7 +108,6 @@ export const GUESTS_TEXT = {
   fieldPhone: { pt: 'Telefone', en: 'Phone' },
   fieldNotes: { pt: 'Observações', en: 'Notes' },
   fieldTable: { pt: 'Mesa', en: 'Table' },
-  levelNamed: { pt: 'Nível {n} · {label}', en: 'Level {n} · {label}' },
   tableAuto: { pt: 'Automática (veja em Mesas)', en: 'Automatic (see Tables)' },
   tablePinned: { pt: '{name} · fixado', en: '{name} · pinned' },
   callPhone: { pt: 'Ligar para {phone}', en: 'Call {phone}' },
@@ -119,10 +118,6 @@ export const GUESTS_TEXT = {
   noPartner: { pt: 'Sem par', en: 'No partner' },
   noParent: { pt: 'Ninguém', en: 'Nobody' },
   parentSlot: { pt: 'Pai ou mãe {n}', en: 'Parent {n}' },
-  noLevels: {
-    pt: 'Nenhum nível ainda. Os níveis são definidos nas configurações da festa.',
-    en: 'No levels yet. Levels are set in the party settings.',
-  },
   childrenHint: {
     pt: 'Para ligar um filho, abra a criança e escolha os pais.',
     en: 'To link a child, open the child and pick the parents.',

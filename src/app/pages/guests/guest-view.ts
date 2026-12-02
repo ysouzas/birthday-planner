@@ -94,13 +94,6 @@ export function searchLevels(affinity: Affinity, known: readonly number[]): read
   return affinity.everyone ? known : affinity.levels;
 }
 
-/** Every level used by a guest or named on the event, ascending. */
-export function knownLevels(guests: readonly Guest[], labels: readonly string[]): number[] {
-  const levels = new Set<number>(labels.map((_label, index) => index + 1));
-  guests.forEach(guest => guest.affinityLevels.forEach(level => levels.add(level)));
-  return [...levels].sort((a, b) => a - b);
-}
-
 type TextKey = keyof typeof GUESTS_TEXT;
 
 /** The pill of a row: the effective RSVP, or "Equipe" for the crew. */

@@ -1,7 +1,7 @@
 import { seatingView } from '@pages/tables/seating-view';
 import { autoSeat } from '@shared/seating';
 
-import { smallParty } from '../helpers/seating';
+import { partyTable, smallParty } from '../helpers/seating';
 import { guest } from '../helpers/sync';
 
 describe('seatingView', () => {
@@ -31,16 +31,20 @@ describe('seatingView', () => {
     expect(view.people).toBe(7);
   });
 
-  it('groups by level, with labels, people per level and the no-level list', () => {
+  it('a table of a level nobody has still gets its block', () => {
+    const { guests, tables, event } = smallParty();
+    const view = seatingView(guests, [...tables, partyTable('t5', { affinityLevel: 5, order: 5 })], event);
+    expect(view.blocks.flatMap(block => (block.kind === 'level' ? [block.level] : []))).toEqual([1, 2, 5]);
+  });
+
+  it('groups by the levels in use (numbers only), with people per level and the no-level list', () => {
     const { guests, tables, event } = smallParty();
     const view = seatingView(guests, tables, event);
 
-    expect(
-      view.blocks.map(block => (block.kind === 'level' ? [block.level, block.label, block.people] : block.kind))
-    ).toEqual([
-      [1, 'Close family', 3],
-      [2, 'Family', 1],
-      [3, 'Friends', 0],
+    // Level 3 has a label on the event but nobody and no table: no block.
+    expect(view.blocks.map(block => (block.kind === 'level' ? [block.level, block.people] : block.kind))).toEqual([
+      [1, 3],
+      [2, 1],
     ]);
     const level2 = view.blocks[1];
     expect(level2.tables.map(table => table.stored)).toEqual([false]);

@@ -366,6 +366,21 @@ export function effectiveLevels(guest: Guest, byId: GuestsById): Affinity {
   };
 }
 
+/** How many levels are offered before anyone uses them (levels are numbers only, spec 17). */
+export const MIN_LEVEL_OPTIONS = 4;
+
+/** Every level an active guest uses, ascending. */
+export function levelsInUse(guests: readonly Guest[]): number[] {
+  return [...new Set(guests.filter(isActive).flatMap(guest => guest.affinityLevels))].sort((a, b) => a - b);
+}
+
+/** The levels a guest can pick: 1..max(4, highest in use + 1), so a new level is created just by using it. */
+export function levelOptions(guests: readonly Guest[]): number[] {
+  const highest = Math.max(0, ...levelsInUse(guests));
+  const count = Math.min(MAX_AFFINITY_LEVEL, Math.max(MIN_LEVEL_OPTIONS, highest + 1));
+  return Array.from({ length: count }, (_level, index) => index + 1);
+}
+
 export interface Family {
   /** One adult, or a couple (the one first on the list first). */
   adults: Guest[];
