@@ -2,9 +2,11 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
+import { SyncBar } from '@components/sync-bar/sync-bar';
 import { COMMON_TEXT } from '@core/common.i18n';
 import { I18n } from '@core/i18n';
 import { Identity } from '@core/identity';
+import { Sync } from '@core/sync';
 
 import { SHELL_TEXT } from './shell.i18n';
 
@@ -23,7 +25,7 @@ interface NavItem {
 /** Frame of every signed-in screen: the page plus the navigation (tab bar on phones, sidebar on desktop). */
 @Component({
   selector: 'app-shell',
-  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, SyncBar],
   templateUrl: './shell.html',
 })
 export class Shell {
@@ -37,6 +39,8 @@ export class Shell {
   constructor() {
     // Picks up a role changed by an admin; a revoked device gets a 401 and goes to the access screen.
     void this.session.refresh();
+    // The shell renders only for a signed-in device: keep its offline copy in step with the server.
+    void inject(Sync).start();
   }
 
   protected readonly focusClass =
