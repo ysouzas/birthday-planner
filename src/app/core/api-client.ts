@@ -6,11 +6,16 @@ import { firstValueFrom } from 'rxjs';
 import type {
   AccessGranted,
   AccessRequestCreated,
+  AccessRequestInfo,
   AccessRequestInput,
   AccessRequestState,
+  ActivityEntry,
+  ApproveInput,
   BootstrapInput,
   BootstrapState,
   DeviceIdentity,
+  DeviceInfo,
+  Role,
 } from '@shared/auth';
 import type { Observable } from 'rxjs';
 
@@ -49,6 +54,43 @@ export class ApiClient {
   /** Who the server says this device is (name and role may have changed since access). */
   me(): Promise<DeviceIdentity> {
     return call(this.http.get<DeviceIdentity>(`${AUTH}/me`));
+  }
+
+  // Admin routes below: the API answers 403 `admin-only` to any other device, whatever the app shows.
+
+  /** Access requests still waiting, oldest first. */
+  accessRequests(): Promise<AccessRequestInfo[]> {
+    return call(this.http.get<AccessRequestInfo[]>(`${AUTH}/requests`));
+  }
+
+  /** Approves a request with the role the new device gets; it picks up its token on its next status poll. */
+  approveAccessRequest(requestId: string, role: Role): Promise<void> {
+    const body: ApproveInput = { role };
+    return call(this.http.post<void>(`${AUTH}/requests/${encodeURIComponent(requestId)}/approve`, body));
+  }
+
+  rejectAccessRequest(requestId: string): Promise<void> {
+    return call(this.http.post<void>(`${AUTH}/requests/${encodeURIComponent(requestId)}/reject`, null));
+  }
+
+  /** Every approved device; `current` marks this one. */
+  devices(): Promise<DeviceInfo[]> {
+    return call(this.http.get<DeviceInfo[]>(`${AUTH}/devices`));
+  }
+
+  /** Makes a device admin or user. Demoting the last admin answers 409 `last-admin`. */
+  changeDeviceRole(deviceId: string, role: Role): Promise<DeviceInfo> {
+    return call(this.http.patch<DeviceInfo>(`${AUTH}/devices/${encodeURIComponent(deviceId)}`, { role }));
+  }
+
+  /** Disconnects a device: its token stops working. Revoking the last admin answers 409 `last-admin`. */
+  revokeDevice(deviceId: string): Promise<void> {
+    return call(this.http.delete<void>(`${AUTH}/devices/${encodeURIComponent(deviceId)}`));
+  }
+
+  /** The newest lines of the activity log, newest first. */
+  activity(limit: number): Promise<ActivityEntry[]> {
+    return call(this.http.get<ActivityEntry[]>(`${API_BASE}/activity`, { params: { limit } }));
   }
 }
 
