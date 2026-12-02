@@ -14,6 +14,14 @@
         >{{ t(item.label) }}</span
       >
     }
+    @if (identity(); as me) {
+      <p class="mt-auto flex flex-col gap-0.5 border-t border-line px-2.5 pt-4 text-sm" data-testid="signed-in-as">
+        <span class="truncate font-medium">{{ me.name }}</span>
+        <span class="truncate text-xs text-muted">{{
+          me.role === 'admin' ? shell('roleAdmin') : shell('roleUser')
+        }}</span>
+      </p>
+    }
   </nav>
 
   <main

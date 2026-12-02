@@ -3,6 +3,9 @@ import { RouterOutlet } from '@angular/router';
 
 import { COMMON_TEXT } from '@core/common.i18n';
 import { I18n } from '@core/i18n';
+import { Identity } from '@core/identity';
+
+import { SHELL_TEXT } from './shell.i18n';
 
 interface NavItem {
   label: keyof typeof COMMON_TEXT;
@@ -17,7 +20,17 @@ interface NavItem {
   templateUrl: './shell.html',
 })
 export class Shell {
-  protected readonly t = inject(I18n).for(COMMON_TEXT);
+  private readonly i18n = inject(I18n);
+  private readonly session = inject(Identity);
+  protected readonly t = this.i18n.for(COMMON_TEXT);
+  protected readonly shell = this.i18n.for(SHELL_TEXT);
+  /** Who is signed in, shown discreetly at the foot of the desktop sidebar. */
+  protected readonly identity = this.session.identity;
+
+  constructor() {
+    // Picks up a role changed by an admin; a revoked device gets a 401 and goes to the access screen.
+    void this.session.refresh();
+  }
 
   protected readonly tabClass = 'flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[11px]';
 
