@@ -1,0 +1,56 @@
+<div class="flex items-center justify-between gap-3">
+  <div class="min-w-0">
+    <p class="truncate text-[15px] font-medium">{{ name() }}</p>
+    <p class="truncate text-xs text-muted">
+      {{ device().role === 'admin' ? t('roleAdmin') : t('roleUser') }} · {{ seen() }}
+    </p>
+  </div>
+  @if (device().current) {
+    <span class="pill-ok flex-none">{{ t('thisDevice') }}</span>
+  }
+</div>
+
+<div class="flex gap-2">
+  <button
+    #roleButton
+    type="button"
+    [class]="`${actionClass} border-line-strong bg-surface text-ink`"
+    [disabled]="busy()"
+    [attr.aria-expanded]="confirming() === 'role'"
+    (click)="confirming.set('role')">
+    {{ otherRole() === 'admin' ? t('makeAdmin') : t('makeUser') }}
+  </button>
+  <button
+    #revokeButton
+    type="button"
+    [class]="`${actionClass} border-line-strong bg-surface text-bad`"
+    [disabled]="busy()"
+    [attr.aria-expanded]="confirming() === 'revoke'"
+    (click)="confirming.set('revoke')">
+    {{ t('revoke') }}
+  </button>
+</div>
+
+@switch (confirming()) {
+  @case ('role') {
+    <app-confirm-row
+      [tone]="otherRole() === 'admin' ? 'ok' : 'bad'"
+      [message]="roleConfirm()"
+      [confirmLabel]="otherRole() === 'admin' ? t('makeAdmin') : t('makeUser')"
+      [busy]="busy()"
+      (confirmed)="confirm()"
+      (cancelled)="cancel()" />
+  }
+  @case ('revoke') {
+    <app-confirm-row
+      [message]="revokeConfirm()"
+      [confirmLabel]="t('revoke')"
+      [busy]="busy()"
+      (confirmed)="confirm()"
+      (cancelled)="cancel()" />
+  }
+}
+
+@if (error(); as message) {
+  <p class="rounded-[10px] bg-bad-bg px-3 py-2.5 text-[13px] text-bad" role="alert">{{ message }}</p>
+}

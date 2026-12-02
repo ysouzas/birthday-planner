@@ -1,20 +1,193 @@
 <header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
   <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+  @if (me(); as who) {
+    <span class="pill-info min-w-0" data-testid="who"
+      ><span class="truncate">{{
+        t('whoRole', { name: who.name, role: who.role === 'admin' ? t('roleAdmin') : t('roleUser') })
+      }}</span></span
+    >
+  }
 </header>
 
-<nav class="card py-0.5" [attr.aria-label]="t('title')">
-  <a
-    routerLink="/progresso"
-    class="flex min-h-11 items-center justify-between gap-3 rounded-lg py-2.5 focus-visible:outline-2 focus-visible:outline-accent">
-    <span class="flex min-w-0 flex-col">
-      <span class="text-sm font-medium">{{ t('appProgress') }}</span>
-      <span class="text-xs text-muted">{{ t('appProgressHint') }}</span>
-    </span>
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      class="size-4 flex-none fill-none stroke-current stroke-2 text-muted [stroke-linecap:round] [stroke-linejoin:round]">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  </a>
-</nav>
+@if (isAdmin()) {
+  <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-requests-title" data-testid="requests">
+    <h2 id="more-requests-title" [class]="sectionTitleClass">{{ t('requestsTitle') }}</h2>
+    <p class="sr-only" role="status" aria-live="polite">{{ requestsAnnouncement() }}</p>
+    <div class="card py-0">
+      @if (!admin.requestsLoaded()) {
+        <p class="py-3 text-sm text-muted">{{ t('loading') }}</p>
+      } @else {
+        <ul class="divide-y divide-line">
+          @for (request of admin.requests(); track request.requestId) {
+            <li>
+              <app-request-card
+                [request]="request"
+                [now]="admin.now()"
+                [busy]="admin.busy() !== null"
+                [error]="errorFor(request.requestId)"
+                (approved)="approve(request.requestId, $event)"
+                (rejected)="reject(request.requestId)" />
+            </li>
+          } @empty {
+            <li class="py-3 text-sm text-muted">{{ t('requestsEmpty') }}</li>
+          }
+        </ul>
+      }
+      @if (admin.requestsError(); as failure) {
+        <p class="border-t border-line py-3 text-[13px] text-bad">{{ failure.message }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-data-title">
+    <h2 id="more-data-title" [class]="sectionTitleClass">{{ t('dataTitle') }}</h2>
+    <ul class="card divide-y divide-line py-0.5">
+      @for (row of dataRows; track row.label) {
+        <li class="flex min-h-11 items-center justify-between gap-3 py-2.5 text-muted">
+          <span class="flex min-w-0 flex-col">
+            <span class="text-sm">{{ t(row.label) }}</span>
+            <span class="text-xs">{{ t(row.hint) }}</span>
+          </span>
+          <span class="pill-neutral">{{ t('soon') }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-devices-title" data-testid="devices">
+    <h2 id="more-devices-title" [class]="sectionTitleClass">{{ t('devicesTitle') }}</h2>
+    <div class="card py-0">
+      @if (!admin.devicesLoaded()) {
+        <p class="py-3 text-sm text-muted">{{ t('loading') }}</p>
+      } @else {
+        <ul class="divide-y divide-line">
+          @for (device of admin.devices(); track device.deviceId) {
+            <li>
+              <app-device-row
+                [device]="device"
+                [now]="admin.now()"
+                [busy]="admin.busy() !== null"
+                [error]="errorFor(device.deviceId)"
+                (roleChanged)="changeRole(device.deviceId, $event)"
+                (revoked)="revoke(device.deviceId)" />
+            </li>
+          } @empty {
+            <li class="py-3 text-sm text-muted">{{ t('devicesEmpty') }}</li>
+          }
+        </ul>
+      }
+      @if (admin.devicesError(); as failure) {
+        <div class="flex flex-col gap-2 border-t border-line py-3">
+          <p class="text-[13px] text-bad" role="alert">{{ failure.message }}</p>
+          <button type="button" [class]="buttonClass" (click)="admin.loadDevices()">{{ t('retry') }}</button>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-activity-title">
+    <h2 id="more-activity-title" [class]="sectionTitleClass">{{ t('activityTitle') }}</h2>
+    <div class="card flex flex-col gap-2 py-2">
+      <button
+        type="button"
+        class="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg text-left text-sm focus-visible:outline-2 focus-visible:outline-accent"
+        aria-controls="more-activity-list"
+        [attr.aria-expanded]="activityOpen()"
+        (click)="toggleActivity()">
+        <span class="flex flex-col">
+          <span class="font-medium">{{ activityOpen() ? t('activityHide') : t('activityShow') }}</span>
+          <span class="text-xs text-muted">{{ t('activityHint', { n: activityLimit }) }}</span>
+        </span>
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          class="size-4 flex-none fill-none stroke-current stroke-2 text-muted transition-transform [stroke-linecap:round] [stroke-linejoin:round] motion-reduce:transition-none"
+          [class.rotate-180]="activityOpen()">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      @if (activityOpen()) {
+        <div id="more-activity-list" class="border-t border-line" data-testid="activity">
+          @if (admin.activityLoading() && !admin.activityLoaded()) {
+            <p class="py-3 text-sm text-muted">{{ t('loading') }}</p>
+          } @else if (admin.activityError(); as failure) {
+            <div class="flex flex-col gap-2 py-3">
+              <p class="text-[13px] text-bad" role="alert">{{ failure.message }}</p>
+              <button type="button" [class]="buttonClass" (click)="admin.loadActivity()">{{ t('retry') }}</button>
+            </div>
+          } @else {
+            <ul class="divide-y divide-line">
+              @for (entry of admin.activity(); track entry.id) {
+                <li class="flex min-h-11 items-center justify-between gap-3 py-2.5">
+                  <span class="flex min-w-0 flex-col">
+                    <span class="truncate text-sm">{{ actionLabel(entry) }}</span>
+                    <span class="truncate text-xs text-muted">{{ who(entry) }} · {{ when(entry.at) }}</span>
+                  </span>
+                  @if (refused(entry)) {
+                    <span class="pill-bad">{{ t('activityRefused', { status: entry.status }) }}</span>
+                  } @else {
+                    <span class="pill-ok">{{ t('activityDone') }}</span>
+                  }
+                </li>
+              } @empty {
+                <li class="py-3 text-sm text-muted">{{ t('activityEmpty') }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </div>
+  </section>
+}
+
+<section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-app-title">
+  <h2 id="more-app-title" [class]="sectionTitleClass">{{ t('appTitle') }}</h2>
+  <div class="card py-0.5">
+    <a
+      routerLink="/progresso"
+      class="flex min-h-11 items-center justify-between gap-3 rounded-lg py-2.5 focus-visible:outline-2 focus-visible:outline-accent">
+      <span class="flex min-w-0 flex-col">
+        <span class="text-sm font-medium">{{ t('appProgress') }}</span>
+        <span class="text-xs text-muted">{{ t('appProgressHint') }}</span>
+      </span>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        class="size-4 flex-none fill-none stroke-current stroke-2 text-muted [stroke-linecap:round] [stroke-linejoin:round]">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </a>
+  </div>
+</section>
+
+<section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-this-device-title">
+  <h2 id="more-this-device-title" [class]="sectionTitleClass">{{ t('thisDeviceTitle') }}</h2>
+  <div class="card flex flex-col gap-3">
+    @if (me(); as who) {
+      <p class="truncate text-sm">{{ t('deviceName', { name: who.name, label: who.label }) }}</p>
+    }
+    <button type="button" [class]="buttonClass" [disabled]="checking()" (click)="checkUpdate()">
+      {{ checking() ? t('checkingUpdate') : t('checkUpdate') }}
+    </button>
+    <p class="text-[13px] text-muted empty:hidden" role="status" aria-live="polite" data-testid="update-result">
+      @if (updateResult(); as result) {
+        {{ updateText(result) }}
+      }
+    </p>
+    <button
+      #signOutButton
+      type="button"
+      [class]="`${buttonClass} text-bad`"
+      [attr.aria-expanded]="confirmingSignOut()"
+      (click)="confirmingSignOut.set(true)">
+      {{ t('signOut') }}
+    </button>
+    @if (confirmingSignOut()) {
+      <app-confirm-row
+        [message]="t('signOutConfirm')"
+        [confirmLabel]="t('signOut')"
+        (confirmed)="signOut()"
+        (cancelled)="cancelSignOut(signOutButton)" />
+    }
+  </div>
+</section>

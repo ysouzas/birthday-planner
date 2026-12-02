@@ -140,14 +140,24 @@ shows the reason and **Pedir de novo**.
 
 ### Mais › Admin
 
-Signed-in person and role ("Convidado A · Admin"). Sections:
+Route `/mais` (`pages/more`); the desktop sidebar calls it "Admin" on an admin device. Header: "Mais" and a
+`pill-info` with the signed-in person and role ("Convidado A · Admin"). Admin sections, in this order (state in
+`core/admin-state.ts`, online only; the API checks the role on every call):
 
-- **Pedidos de acesso:** name, device, "há 2 min", the code in large type, "Confira se o código é o mesmo que aparece
-  no aparelho dela.", **Aprovar como usuário** (role choice) and **Recusar**.
-- **Dados:** Importar arquivo (JSON), Exportar backup (tudo em um JSON), Convidados em CSV (para abrir no Excel).
-- **Aparelhos:** name · device, role, "visto agora / ontem", `pill-ok` Ativo for this device, **Revogar** for others.
-- **Atividade** (últimos 180 dias), **Lixeira** (count), **Configurações da festa** (data, teto, níveis de afinidade,
-  mesas).
+- **Pedidos de acesso:** name, device, "há 2 minutos", the code in large type, "Confira se o código é o mesmo que
+  aparece no aparelho da pessoa.", **Aprovar como usuário** (ok tone), **Recusar**, and a secondary **Aprovar como
+  admin** that asks first. Fetched every 5 s while visible (paused when hidden); empty: "Nenhum pedido agora."; the
+  count is announced in a polite live region.
+- **Dados:** Importar arquivo, Exportar backup, Convidados em CSV, shown muted with "Em breve" until they land.
+- **Aparelhos:** name · device, role · "visto agora / ontem", `pill-ok` "Este aparelho"; **Tornar admin / usuário**
+  and **Revogar**, each asked first. `last-admin` refusals shown translated; revoking this device signs it out.
+- **Atividade:** behind **Ver atividade**, the last 50 lines (action, who, when, `pill-ok` Feito / `pill-bad`
+  Recusado · status).
+- Later: **Lixeira** (count), **Configurações da festa** (data, teto, níveis de afinidade, mesas).
+
+Everyone sees **App** (a "Progresso do app" link to `/progresso`) and **Este aparelho**: **Procurar atualização**
+(`AppUpdate.check()`, the result in a live region) and **Sair deste aparelho** (asked first). Confirmations are an inline row (`components/confirm-row`) under the action:
+it takes focus, Escape cancels, focus goes back to the button. Desktop: the page is `max-w-2xl`.
 
 ### Offline e conflito
 
