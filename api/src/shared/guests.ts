@@ -160,6 +160,17 @@ export const distinctListOf =
       : read;
   };
 
+/** The same readers, where a missing key takes the value in `defaults` (fields without one are unchanged). */
+export function withDefaults<T>(readers: FieldReaders<T>, defaults: Partial<T>): FieldReaders<T> {
+  const fallbacks: Partial<Record<string, unknown>> = defaults;
+  return Object.fromEntries(
+    Object.entries<FieldReader<unknown>>(readers).map(([key, reader]) => [
+      key,
+      Object.hasOwn(fallbacks, key) ? withDefault(reader, fallbacks[key]) : reader,
+    ])
+  ) as FieldReaders<T>;
+}
+
 /** A nested object read field by field (`field.key` in messages); unknown keys are dropped. */
 export const recordOf =
   <T>(readers: FieldReaders<T>): FieldReader<T> =>
@@ -453,7 +464,13 @@ export type GuestPatch = Pick<
   | 'notes'
 >;
 
-export const affinityLevelsReader = distinctListOf(integerIn(1, MAX_AFFINITY_LEVEL), MAX_AFFINITY_LEVEL);
+const levelListReader = distinctListOf(integerIn(1, MAX_AFFINITY_LEVEL), MAX_AFFINITY_LEVEL);
+
+/** Whole levels from 1, no repeats, sorted ascending. */
+export const affinityLevelsReader: FieldReader<number[]> = (value, field) => {
+  const read = levelListReader(value, field);
+  return read.ok ? accepted([...read.value].sort((a, b) => a - b)) : read;
+};
 
 export const GUEST_PATCH_READERS: FieldReaders<GuestPatch> = {
   order: numberIn(0, MAX_ORDER),
@@ -473,9 +490,7 @@ export const NEW_GUEST_REQUIRED: readonly (keyof GuestPatch & string)[] = ['name
 
 /** Whitelist, types and lengths of a guest patch (links are checked on the merged doc with guestLinkIssues). */
 export function sanitizeGuestPatch(input: unknown): PatchResult<GuestPatch> {
-  const result = sanitizePatch(input, GUEST_PATCH_READERS);
-  const levels = result.patch.affinityLevels;
-  return levels ? { ...result, patch: { ...result.patch, affinityLevels: [...levels].sort((a, b) => a - b) } } : result;
+  return sanitizePatch(input, GUEST_PATCH_READERS);
 }
 
 /** Parent links of a guest as it will be saved: only children have parents, up to 2, each another active adult. */
