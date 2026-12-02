@@ -1,17 +1,304 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 
-import { UnderConstruction } from '@components/under-construction/under-construction';
+import { FilterChip } from '@components/filter-chip/filter-chip';
+import { KpiTile } from '@components/kpi-tile/kpi-tile';
+import { StatusPill } from '@components/status-pill/status-pill';
+import { EventState } from '@core/event-state';
+import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
+import { Store } from '@core/store';
+import { Viewport } from '@core/viewport';
+import { countsByStatus, effectiveRsvp, families, guestsById, headcount, isChildAge, isStaff } from '@shared/guests';
 
+import { GuestRowItem } from './guest-row';
+import {
+  AGE_TEXT,
+  childHint,
+  knownLevels,
+  LEVEL_CLASS,
+  levelFilter,
+  matchesFilters,
+  matchesSearch,
+  normalize,
+  parentNames,
+  STATUS_TEXT,
+  STATUS_TONE,
+} from './guest-view';
 import { GUESTS_TEXT } from './guests.i18n';
 
-/** Placeholder until the real Guests screen lands (docs/ui.md). */
+import type { GuestFilter, GuestRow, RowStatus } from './guest-view';
+import type { KpiTone } from '@components/kpi-tile/kpi-tile';
+import type { PillTone } from '@components/status-pill/status-pill';
+import type { Family, GuestsById } from '@shared/guests';
+import type { Guest, Id } from '@shared/models';
+
+type TextKey = keyof typeof GUESTS_TEXT;
+
+/** One household card: adults first, then the children. */
+interface FamilyCard {
+  key: Id;
+  rows: GuestRow[];
+}
+
+interface Kpi {
+  label: TextKey;
+  value: number;
+  tone: KpiTone;
+  /** The filter it sets; null = everyone. */
+  filter: GuestFilter | null;
+}
+
+interface Chip {
+  label: string;
+  filter: GuestFilter | null;
+}
+
+/**
+ * Convidados (docs/SPEC.md sections 7.1 and 10, docs/ui.md "Convidados"): totals that filter, the RSVP bar, search,
+ * chips, families grouped (adults, then children indented) and the crew apart. Phone: cards; desktop: a wide table.
+ * Every number comes from the shared rules over the local copy.
+ */
 @Component({
   selector: 'app-guests',
-  imports: [UnderConstruction],
-  template: '<app-under-construction [heading]="t(\'title\')" [items]="items()" />',
+  imports: [FilterChip, GuestRowItem, KpiTile, StatusPill],
+  templateUrl: './guests.html',
+  host: { class: 'flex w-full flex-col gap-3' },
 })
 export class Guests {
-  protected readonly t = inject(I18n).for(GUESTS_TEXT);
-  protected readonly items = computed(() => [this.t('item1'), this.t('item2'), this.t('item3'), this.t('item4')]);
+  private readonly i18n = inject(I18n);
+  private readonly store = inject(Store);
+  private readonly state = inject(GuestsState);
+  private readonly event = inject(EventState).event;
+  protected readonly desktop = inject(Viewport).desktop;
+  protected readonly t = this.i18n.for(GUESTS_TEXT);
+
+  protected readonly query = signal('');
+  protected readonly filters = signal<ReadonlySet<GuestFilter>>(new Set());
+
+  /** Cold start without a copy: a placeholder instead of a misleading "no guests". */
+  protected readonly loading = computed(
+    () => !this.store.loaded() || (this.store.syncedAt() === null && this.state.guests().length === 0)
+  );
+  protected readonly empty = computed(() => this.state.guests().length === 0);
+
+  private readonly byId = computed(() => guestsById(this.state.guests()));
+  private readonly guests = computed(() => this.state.guests().filter(guest => !isStaff(guest)));
+  private readonly crew = computed(() => this.state.guests().filter(isStaff));
+  private readonly labels = computed(() => this.event()?.affinityLabels ?? []);
+
+  protected readonly counts = computed(() => countsByStatus(this.state.guests()));
+  private readonly people = computed(() =>
+    headcount(this.state.guests(), this.event()?.headcountBasis ?? 'confirmedAndPending')
+  );
+
+  protected readonly kpis = computed((): Kpi[] => {
+    const guests = this.guests();
+    const counts = this.counts();
+    return [
+      { label: 'kpiGuests', value: guests.length, tone: 'plain', filter: null },
+      { label: 'kpiAdults', value: guests.filter(g => !isChildAge(g)).length, tone: 'plain', filter: 'adults' },
+      { label: 'kpiChildren', value: guests.filter(isChildAge).length, tone: 'plain', filter: 'children' },
+      { label: 'kpiConfirmed', value: counts.confirmed, tone: 'ok', filter: 'confirmed' },
+      { label: 'kpiPending', value: counts.pending, tone: 'warn', filter: 'pending' },
+      { label: 'kpiDeclined', value: counts.declined, tone: 'bad', filter: 'declined' },
+    ];
+  });
+
+  protected readonly rsvpBarLabel = computed(() => this.t('rsvpBar', { ...this.counts() }));
+
+  /** "3 bebês até 3 anos não pagam. 13 crianças pagam o menu infantil. 2 da equipe não contam aqui." */
+  protected readonly headcountNote = computed(() => {
+    const { infants, payingChildren, staff } = this.people();
+    return [
+      this.plural(infants, 'infantsOne', 'infantsMany'),
+      this.plural(payingChildren, 'payingOne', 'payingMany'),
+      this.plural(staff, 'staffOne', 'staffMany'),
+    ]
+      .filter(Boolean)
+      .join(' ');
+  });
+
+  protected readonly chips = computed((): Chip[] => [
+    { label: this.t('filterAll'), filter: null },
+    { label: this.t('filterAdults'), filter: 'adults' },
+    { label: this.t('filterChildren'), filter: 'children' },
+    ...knownLevels(this.state.guests(), this.labels()).map(n => ({
+      label: this.t('level', { n }),
+      filter: levelFilter(n),
+    })),
+    { label: this.t('filterNoLevel'), filter: 'noLevel' },
+  ]);
+
+  private readonly visible = computed(() => {
+    const byId = this.byId();
+    const filters = this.filters();
+    const query = normalize(this.query());
+    const levelNames = (n: number): string[] => [this.t('level', { n }), this.labels()[n - 1] ?? ''];
+    return (guest: Guest): boolean =>
+      matchesFilters(guest, effectiveRsvp(guest, byId), filters) && matchesSearch(guest, query, levelNames);
+  });
+
+  protected readonly cards = computed((): FamilyCard[] =>
+    families(this.state.guests()).flatMap(family => {
+      const rows = this.familyRows(family);
+      return rows.length ? [{ key: rows[0].guest.id, rows }] : [];
+    })
+  );
+
+  /** The crew, apart: shown with no filter on (they are not guests), and found by the search. */
+  protected readonly staffRows = computed((): GuestRow[] => {
+    const visible = this.visible();
+    return this.filters().size
+      ? []
+      : this.crew()
+          .filter(visible)
+          .map(guest => this.staffRow(guest));
+  });
+
+  /** Desktop table: families in order, then the crew. */
+  protected readonly tableRows = computed(() => [...this.cards().flatMap(card => card.rows), ...this.staffRows()]);
+
+  protected readonly shownLabel = computed(() => {
+    const n = this.cards().reduce((sum, card) => sum + card.rows.length, 0);
+    return this.plural(n, 'shownOne', 'shownMany') || this.t('noMatch');
+  });
+
+  protected readonly filtering = computed(() => this.filters().size > 0 || this.query().trim() !== '');
+
+  protected readonly levelClass = LEVEL_CLASS;
+  protected readonly sectionTitleClass = 'font-display text-[13px] font-bold tracking-[0.06em] text-muted uppercase';
+
+  protected statusTone(status: RowStatus): PillTone {
+    return STATUS_TONE[status];
+  }
+
+  protected statusText(status: RowStatus): string {
+    return this.t(STATUS_TEXT[status]);
+  }
+
+  protected ageText(guest: Guest): string {
+    return this.t(AGE_TEXT[guest.ageGroup]);
+  }
+
+  protected levelText(level: number): string {
+    return this.t('level', { n: level });
+  }
+
+  protected isOn(filter: GuestFilter | null): boolean {
+    const filters = this.filters();
+    return filter === null ? filters.size === 0 : filters.has(filter);
+  }
+
+  /** A total shows only what it counts; pressing it again shows everyone. */
+  protected isOnly(filter: GuestFilter | null): boolean {
+    const filters = this.filters();
+    return filter === null ? filters.size === 0 : filters.size === 1 && filters.has(filter);
+  }
+
+  protected selectOnly(filter: GuestFilter | null): void {
+    this.filters.set(filter === null || this.isOnly(filter) ? new Set() : new Set([filter]));
+  }
+
+  /** Chips add up ("any"); "Todos" clears them. */
+  protected toggle(filter: GuestFilter | null): void {
+    if (filter === null) {
+      this.filters.set(new Set());
+      return;
+    }
+    const next = new Set(this.filters());
+    if (!next.delete(filter)) {
+      next.add(filter);
+    }
+    this.filters.set(next);
+  }
+
+  protected clearFilters(): void {
+    this.filters.set(new Set());
+    this.query.set('');
+  }
+
+  protected search(value: string): void {
+    this.query.set(value);
+  }
+
+  private familyRows(family: Family): GuestRow[] {
+    const byId = this.byId();
+    const visible = this.visible();
+    const childCount = family.children.length;
+    const rows: GuestRow[] = [];
+    family.adults.forEach((adult, index) => {
+      if (!visible(adult)) {
+        return;
+      }
+      const partner = family.adults.find(other => other.id !== adult.id);
+      const isFirst = index === 0;
+      rows.push({
+        ...this.baseRow(adult, byId),
+        indent: false,
+        // The card says it once, on the first adult it shows; the table on every adult.
+        line: rows.length === 0 ? this.familyLine(partner, childCount) : '',
+        family: this.familyLine(partner, isFirst ? childCount : 0) || this.t('none'),
+      });
+    });
+    for (const child of family.children.filter(visible)) {
+      const parents = parentNames(child, byId);
+      rows.push({
+        ...this.baseRow(child, byId),
+        indent: family.adults.length > 0,
+        line: this.childLine(child, byId),
+        family: parents.length ? this.t('parentsOf', { names: this.joinNames(parents) }) : this.t('none'),
+      });
+    }
+    return rows;
+  }
+
+  private baseRow(guest: Guest, byId: GuestsById): Pick<GuestRow, 'guest' | 'status' | 'pending'> {
+    return { guest, status: effectiveRsvp(guest, byId), pending: this.state.isPending(guest.id) };
+  }
+
+  private staffRow(guest: Guest): GuestRow {
+    return {
+      guest,
+      status: 'staff',
+      indent: false,
+      line: guest.notes ?? '',
+      family: this.t('none'),
+      pending: this.state.isPending(guest.id),
+    };
+  }
+
+  /** "Casal com Guest B · 2 filhos", "1 filho" or nothing. */
+  private familyLine(partner: Guest | undefined, children: number): string {
+    return [
+      partner ? this.t('coupleWith', { name: partner.name }) : '',
+      this.plural(children, 'childrenOne', 'childrenMany'),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  /** "Criança · só vale com um dos pais", "Bebê · até 3 anos", "Criança · os pais não vão". */
+  private childLine(child: Guest, byId: GuestsById): string {
+    const hint = childHint(child, byId);
+    const age = this.ageText(child);
+    if (hint === 'parentsDeclined' || hint === 'waitsForParent') {
+      return `${age} · ${this.t(`hint_${hint}`)}`;
+    }
+    if (child.ageGroup === 'infant') {
+      return `${age} · ${this.t('hint_infant')}`;
+    }
+    return hint === 'withParent' ? `${age} · ${this.t('hint_withParent')}` : age;
+  }
+
+  private joinNames(names: string[]): string {
+    return new Intl.ListFormat(this.i18n.locale(), { type: 'conjunction' }).format(names);
+  }
+
+  /** The text for `n` (singular or plural), or '' when there is none. */
+  private plural(n: number, one: TextKey, many: TextKey): string {
+    if (n === 0) {
+      return '';
+    }
+    return n === 1 ? this.t(one) : this.t(many, { n });
+  }
 }
