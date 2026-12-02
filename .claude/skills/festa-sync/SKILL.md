@@ -43,6 +43,9 @@ async setRsvp(id: Id, rsvp: Rsvp): Promise<void> {
 `Store.mutate(kind, id, patch)` records `{ opId, kind, docId, patch, baseUpdatedAt: current?.updatedAt ?? null, at }`.
 Creating = `mutate` with every field and `baseUpdatedAt: null` (PUT). Delete = op `delete` → server soft delete;
 the shell shows "Excluído · Desfazer" for 10 s (`core/undo.ts`, calls `trash/{undoId}/restore`).
+Couples and deletes are ONE op on the edited guest (`{ partnerId }`, null unpairs; `delete`): the server writes the
+other sides. Until it answers, `Store`'s overlay shows them with the shared rules (`core/guest-links.ts`,
+`LINK_EFFECTS` per kind); never queue a second op for the partner's doc.
 
 ## Sync (`core/sync.ts`)
 - Contract: `api/src/shared/sync.ts`. One cycle = push the queue, then pull. One cycle at a time.
