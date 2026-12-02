@@ -37,8 +37,9 @@ Signed-in screens are lazy children of the shell; the access screens are outside
   path: '',
   loadComponent: () => import('./shell/shell').then(m => m.Shell),
   children: [
-    { path: 'guests', loadComponent: () => import('./pages/guests/guests').then(m => m.Guests) },
-    { path: 'guests/:id', loadComponent: () => import('./pages/guest-detail/guest-detail').then(m => m.GuestDetail) },
+    { path: '', pathMatch: 'full', redirectTo: 'convidados' },
+    { path: 'convidados', loadComponent: () => import('./pages/guests/guests').then(m => m.Guests) },
+    { path: 'convidados/:id', loadComponent: () => import('./pages/guest-detail/guest-detail').then(m => m.GuestDetail) },
     // ...
   ],
 },
@@ -46,9 +47,12 @@ Signed-in screens are lazy children of the shell; the access screens are outside
 { path: '**', redirectTo: '' },
 ```
 
-- Path segments in English (`guests`, `budgets/:id`, `budgets/compare/:category`, `tasks`, `tables`, `more/admin`,
-  `more/import`, `more/settings`, `access`). Route params read with `input()` (component input binding) or
-  `ActivatedRoute` turned into a signal.
+- The URLs the person sees are Portuguese, like the tabs: `convidados`, `orcamentos`, `tarefas`, `mesas`, `mais`,
+  `progresso` (sub-screens follow: `convidados/:id`, `orcamentos/:id`, `mais/importar`...). Folders, classes and code
+  stay English (`pages/guests`, `Guests`). `access` predates this and stays. Route params read with `input()`
+  (component input binding) or `ActivatedRoute` turned into a signal.
+- Until a screen is built, its route shows a tiny placeholder (`components/under-construction`) with the title and
+  what it will show; the real screen replaces the page file.
 - Add the tab or sidebar entry in `shell/shell.ts` (`items`, label key in `core/common.i18n.ts`, SVG path) with
   `routerLink` + `routerLinkActive` + `ariaCurrentWhenActive="page"` (active tab `text-accent font-semibold`, active
   sidebar item `bg-ink text-canvas`).

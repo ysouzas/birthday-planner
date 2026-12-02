@@ -1,0 +1,20 @@
+<header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
+  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+</header>
+
+<nav class="card py-0.5" [attr.aria-label]="t('title')">
+  <a
+    routerLink="/progresso"
+    class="flex min-h-11 items-center justify-between gap-3 rounded-lg py-2.5 focus-visible:outline-2 focus-visible:outline-accent">
+    <span class="flex min-w-0 flex-col">
+      <span class="text-sm font-medium">{{ t('appProgress') }}</span>
+      <span class="text-xs text-muted">{{ t('appProgressHint') }}</span>
+    </span>
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      class="size-4 flex-none fill-none stroke-current stroke-2 text-muted [stroke-linecap:round] [stroke-linejoin:round]">
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  </a>
+</nav>

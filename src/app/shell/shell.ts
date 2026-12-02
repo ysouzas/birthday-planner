@@ -1,5 +1,6 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { COMMON_TEXT } from '@core/common.i18n';
 import { I18n } from '@core/i18n';
@@ -7,16 +8,22 @@ import { Identity } from '@core/identity';
 
 import { SHELL_TEXT } from './shell.i18n';
 
+type NavLabel = keyof typeof COMMON_TEXT;
+
 interface NavItem {
-  label: keyof typeof COMMON_TEXT;
+  label: NavLabel;
+  /** The desktop sidebar's name for it on an admin device ("Admin" instead of "Mais"). */
+  adminLabel?: NavLabel;
   /** SVG path data, drawn with currentColor. */
   icon: string;
+  /** Route of the screen; an item without one is shown but is not a link. */
+  path?: string;
 }
 
 /** Frame of every signed-in screen: the page plus the navigation (tab bar on phones, sidebar on desktop). */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet],
+  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './shell.html',
 })
 export class Shell {
@@ -32,16 +39,24 @@ export class Shell {
     void this.session.refresh();
   }
 
-  protected readonly tabClass = 'flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[11px]';
+  protected readonly focusClass =
+    'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent';
+  protected readonly tabClass = `flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] ${this.focusClass}`;
+  protected readonly sideClass = `flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm ${this.focusClass}`;
 
   protected readonly items: readonly NavItem[] = [
     {
       label: 'navGuests',
+      path: '/convidados',
       icon: 'M9 11.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M3 20v-1a5 5 0 0 1 10 0v1M16 5a3.2 3.2 0 0 1 0 6M21 20v-1a5 5 0 0 0-4-4.9',
     },
-    { label: 'navBudgets', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
-    { label: 'navTasks', icon: 'M4 6l2 2 3-3M4 14l2 2 3-3M13 7h7M13 15h7' },
-    { label: 'navTables', icon: 'M3 10h18M6 10v9M18 10v9M5 6h14' },
-    { label: 'navMore', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
+    { label: 'navBudgets', path: '/orcamentos', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
+    { label: 'navTasks', path: '/tarefas', icon: 'M4 6l2 2 3-3M4 14l2 2 3-3M13 7h7M13 15h7' },
+    { label: 'navTables', path: '/mesas', icon: 'M3 10h18M6 10v9M18 10v9M5 6h14' },
+    { label: 'navMore', adminLabel: 'navAdmin', path: '/mais', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
   ];
+
+  protected sideLabel(item: NavItem): NavLabel {
+    return this.session.isAdmin() && item.adminLabel ? item.adminLabel : item.label;
+  }
 }
