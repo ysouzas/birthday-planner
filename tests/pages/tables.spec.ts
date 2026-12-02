@@ -1,0 +1,231 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+
+import { EventState } from '@core/event-state';
+import { GuestsState } from '@core/guests-state';
+import { TablesState } from '@core/tables-state';
+import { Tables } from '@pages/tables/tables';
+
+import { useDeviceLanguage } from '../helpers/language';
+import { smallParty } from '../helpers/seating';
+import { guest } from '../helpers/sync';
+
+import type { ComponentFixture } from '@angular/core/testing';
+import type { EventDoc, Guest, PartyTable } from '@shared/models';
+
+function setup(party = smallParty(), event: EventDoc | null = party.event) {
+  const guests = signal<readonly Guest[]>(party.guests);
+  const guestsState = {
+    guests,
+    get: (id: string) => guests().find(g => g.id === id),
+    patch: vi.fn(async () => undefined),
+  };
+  const tablesState = { tables: signal<readonly PartyTable[]>(party.tables), put: vi.fn(async () => 'new-table') };
+  const eventState = { event: signal(event), patch: vi.fn(async () => undefined) };
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: GuestsState, useValue: guestsState },
+      { provide: TablesState, useValue: tablesState },
+      { provide: EventState, useValue: eventState },
+    ],
+  });
+  return { guestsState, tablesState, eventState };
+}
+
+function render(language: string): { fixture: ComponentFixture<Tables>; el: HTMLElement } {
+  useDeviceLanguage(language);
+  const fixture = TestBed.createComponent(Tables);
+  fixture.detectChanges();
+  return { fixture, el: fixture.nativeElement as HTMLElement };
+}
+
+const q = <E extends Element = HTMLElement>(el: Element, selector: string): E => {
+  const found = el.querySelector<E>(selector);
+  if (!found) {
+    throw new Error(`Missing ${selector}`);
+  }
+  return found;
+};
+
+async function click(fixture: ComponentFixture<Tables>, target: Element): Promise<void> {
+  (target as HTMLElement).click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+}
+
+function choose(select: HTMLSelectElement, value: string): void {
+  select.value = value;
+  select.dispatchEvent(new Event('change'));
+}
+
+describe('Tables', () => {
+  it('shows the seating in Portuguese', () => {
+    setup();
+    const { el } = render('pt-BR');
+    expect(q(el, 'h1').textContent).toContain('Mesas');
+    expect(q(el, '.pill-info').textContent).toContain('Automático');
+    expect(q(el, '[data-testid="capacity-note"]').textContent).toContain('ainda não foi confirmada');
+    expect(q(el, '[data-testid="layout-separate"]').textContent).toContain('Mesas separadas');
+    const summary = q(el, '[data-testid="tables-summary"]').textContent ?? '';
+    expect(summary).toContain('7 com mesa · 0 sem mesa');
+    expect(summary).toContain('Estimativa: 2 mesas de 4 para 7 pessoas');
+    const titles = [...el.querySelectorAll('section h2')].map(h => h.textContent?.trim());
+    expect(titles).toEqual(['Nível 1 · Close family', 'Nível 2 · Family', 'Nível 3 · Friends', 'Sem nível · 1']);
+  });
+
+  it('shows English on any other device', () => {
+    setup();
+    const { el } = render('en-US');
+    expect(q(el, 'h1').textContent).toContain('Tables');
+    expect(q(el, '.pill-info').textContent).toContain('Automatic');
+    expect(q(el, '[data-testid="tables-summary"]').textContent).toContain('7 seated · 0 without a table');
+    expect(q(el, '[data-testid="table-t1"] [data-testid="table-pill"]').textContent).toContain(
+      '4 of 4, some to confirm'
+    );
+    expect(q(el, '[data-testid="table-auto-2-1"] h3').textContent).toContain('Table 2');
+  });
+
+  it('seats the family together with the baby marked and leaves staff out', () => {
+    setup();
+    const { el } = render('pt-BR');
+    const table = q(el, '[data-testid="table-t1"]');
+    expect(q(table, 'h3').textContent).toContain('Table 1');
+    const pill = q(table, '[data-testid="table-pill"]');
+    expect(pill.textContent).toContain('4 de 4, falta confirmar');
+    expect(pill.className).toContain('pill-warn');
+    expect(q(table, '[data-testid="chip-i1"]').textContent).toContain('Baby D · bebê');
+    expect(q(table, '[data-testid="chip-p1"]').className).toContain('border-dashed');
+    expect(q(table, '[data-testid="chip-a1"]').className).not.toContain('border-dashed');
+    expect(el.textContent).not.toContain('Staff E');
+  });
+
+  it('shows a table over capacity in bad', () => {
+    const party = smallParty();
+    party.guests = ['x1', 'x2', 'x3', 'x4', 'x5'].map((id, index) =>
+      guest(id, { order: index + 1, rsvp: 'confirmed', affinityLevels: [1], tableId: 't1', tableLocked: true })
+    );
+    setup(party);
+    const { el } = render('pt-BR');
+    const table = q(el, '[data-testid="table-t1"]');
+    expect(q(table, '[data-testid="table-pill"]').className).toContain('pill-bad');
+    expect(q(table, '[data-testid="table-pill"]').textContent).toContain('5 de 4');
+    expect(q(table, '[data-testid="table-over"]').textContent).toContain('Uma pessoa acima da capacidade.');
+    expect(q(table, '[data-testid="chip-x1"]').textContent).toContain('· fixado');
+  });
+
+  it('confirms the capacity with the venue', async () => {
+    const { eventState } = setup();
+    const { fixture, el } = render('pt-BR');
+    await click(fixture, q(el, '[data-testid="capacity-confirm"]'));
+    expect(eventState.patch).toHaveBeenCalledWith({ tableCapacityConfirmed: true });
+  });
+
+  it('hides the capacity note once confirmed', () => {
+    const party = smallParty();
+    setup(party, { ...party.event, tableCapacityConfirmed: true });
+    const { el } = render('pt-BR');
+    expect(el.querySelector('[data-testid="capacity-note"]')).toBeNull();
+  });
+
+  it('changes the layout of the event', async () => {
+    const { eventState } = setup();
+    const { fixture, el } = render('pt-BR');
+    expect(q(el, '[data-testid="layout-separate"]').getAttribute('aria-checked')).toBe('true');
+    await click(fixture, q(el, '[data-testid="layout-separate"]'));
+    expect(eventState.patch).not.toHaveBeenCalled();
+    await click(fixture, q(el, '[data-testid="layout-rows"]'));
+    expect(eventState.patch).toHaveBeenCalledWith({ tableLayout: 'rows' });
+  });
+
+  it('names rows in the rows layout', () => {
+    const party = smallParty();
+    setup(party, { ...party.event, tableLayout: 'rows' });
+    const { el } = render('pt-BR');
+    expect(q(el, 'section h2').textContent).toContain('Filas');
+    expect(el.textContent).toContain('Fila 2');
+  });
+
+  it('changes the default capacity, and refuses what is not a whole number of seats', async () => {
+    const { eventState } = setup();
+    const { fixture, el } = render('pt-BR');
+    const input = q<HTMLInputElement>(el, '[data-testid="capacity-input"]');
+    expect(input.value).toBe('4');
+    input.value = '8';
+    input.dispatchEvent(new Event('change'));
+    expect(eventState.patch).toHaveBeenCalledWith({ defaultTableCapacity: 8 });
+
+    eventState.patch.mockClear();
+    input.value = '0';
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(eventState.patch).not.toHaveBeenCalled();
+    expect(input.value).toBe('4');
+    expect(q(el, '#tables-capacity-error').textContent).toContain('Use um número de 1 a 200.');
+  });
+
+  it('pins a guest to a stored table', async () => {
+    const { guestsState, tablesState } = setup();
+    const { fixture, el } = render('pt-BR');
+    await click(fixture, q(el, '[data-testid="table-auto-2-1"] [data-testid="chip-f1"]'));
+    const picker = q(el, '[data-testid="pin-picker"]');
+    expect(q(picker, 'label').textContent).toContain('Mesa de Guest G');
+    choose(q<HTMLSelectElement>(picker, '[data-testid="pin-select"]'), 't1');
+    await click(fixture, q(picker, '[data-testid="pin-apply"]'));
+    expect(tablesState.put).not.toHaveBeenCalled();
+    expect(guestsState.patch).toHaveBeenCalledWith('f1', { tableId: 't1', tableLocked: true });
+    expect(el.querySelector('[data-testid="pin-picker"]')).toBeNull();
+  });
+
+  it('stores a table the seating opened before pinning to it', async () => {
+    const { guestsState, tablesState } = setup();
+    const { fixture, el } = render('pt-BR');
+    await click(fixture, q(el, '[data-testid="table-t1"] [data-testid="chip-p1"]'));
+    choose(q<HTMLSelectElement>(el, '[data-testid="pin-select"]'), 'auto-2-1');
+    await click(fixture, q(el, '[data-testid="pin-apply"]'));
+    await vi.waitFor(() => expect(guestsState.patch).toHaveBeenCalled());
+    expect(tablesState.put).toHaveBeenCalledWith({ name: 'Mesa 2', capacity: 4, order: 2, affinityLevel: 2 });
+    expect(guestsState.patch).toHaveBeenCalledWith('p1', { tableId: 'new-table', tableLocked: true });
+  });
+
+  it('unpins a pinned guest back to the automatic seating', async () => {
+    const party = smallParty();
+    party.guests = party.guests.map(g => (g.id === 'f1' ? { ...g, tableId: 't1', tableLocked: true } : g));
+    const { guestsState } = setup(party);
+    const { fixture, el } = render('pt-BR');
+    const chip = q(el, '[data-testid="table-t1"] [data-testid="chip-f1"]');
+    expect(chip.textContent).toContain('· fixado');
+    await click(fixture, chip);
+    await click(fixture, q(el, '[data-testid="pin-release"]'));
+    expect(guestsState.patch).toHaveBeenCalledWith('f1', { tableId: null, tableLocked: null });
+  });
+
+  it('offers to create a table for a level without one', async () => {
+    const { tablesState } = setup();
+    const { fixture, el } = render('pt-BR');
+    const empty = q(el, '[data-testid="level-empty"]');
+    expect(empty.textContent).toContain('Nenhuma mesa');
+    expect(empty.textContent).toContain('0 pessoas deste nível.');
+    await click(fixture, q(empty, '[data-testid="create-table"]'));
+    expect(tablesState.put).toHaveBeenCalledWith({ name: 'Mesa 2', capacity: 4, order: 2, affinityLevel: 3 });
+  });
+
+  it('lists the unseated with the translated warning', () => {
+    const party = smallParty();
+    setup(party, { ...party.event, maxTables: 1 });
+    const { el } = render('pt-BR');
+    const unseated = q(el, '[data-testid="tables-unseated"]');
+    expect(unseated.textContent).toContain('Sem mesa · 2');
+    expect(q(unseated, '[data-testid="chip-f1"]').textContent).toContain('Guest G');
+    expect(q(el, '[data-testid="tables-warnings"]').textContent).toContain(
+      'Limite de mesas do espaço (1) atingido: Guest G sem mesa.'
+    );
+  });
+
+  it('waits for the event before seating anyone', () => {
+    setup(smallParty(), null);
+    const { el } = render('pt-BR');
+    expect(q(el, '[data-testid="tables-no-event"]').textContent).toContain('ainda não chegaram');
+  });
+});

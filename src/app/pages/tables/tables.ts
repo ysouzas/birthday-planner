@@ -1,17 +1,203 @@
-import { Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 
-import { UnderConstruction } from '@components/under-construction/under-construction';
+import { EventState } from '@core/event-state';
+import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
+import { TablesState } from '@core/tables-state';
+import { TABLE_LAYOUTS } from '@shared/models';
+import { MAX_TABLE_CAPACITY } from '@shared/seating';
 
+import { GuestChips } from './guest-chips';
+import { seatingView } from './seating-view';
 import { TABLES_TEXT } from './tables.i18n';
 
-/** Placeholder until the real Tables screen lands (docs/ui.md). */
+import type { PinChoice, TableOption } from './guest-chips';
+import type { SeatTone, TableView } from './seating-view';
+import type { Id, TableLayout } from '@shared/models';
+import type { SeatingWarning } from '@shared/seating';
+
+type TextKey = keyof typeof TABLES_TEXT;
+
+const LAYOUT_TEXT: Record<TableLayout, TextKey> = { separate: 'layout_separate', rows: 'layout_rows' };
+const PILL: Record<SeatTone, string> = { ok: 'pill-ok', warn: 'pill-warn', bad: 'pill-bad' };
+const FILL: Record<SeatTone, string> = { ok: 'bg-ok-fill', warn: 'bg-warn-fill', bad: 'bg-bad-fill' };
+
+/** Where a picker is open: the same person can show in a table and in the no-level list. */
+interface Pinning {
+  place: string;
+  guestId: Id;
+}
+
+/**
+ * "Mesas por afinidade" (docs/SPEC.md sections 7.4, 17 and 20; docs/ui.md): the seating is always automatic, derived
+ * with `autoSeat` from the guests, tables and event settings and never stored. The person sets the layout and the
+ * default capacity, confirms the capacity with the venue, creates tables and pins (or unpins) someone by hand; only
+ * those writes reach the queue.
+ */
 @Component({
   selector: 'app-tables',
-  imports: [UnderConstruction],
-  template: '<app-under-construction [heading]="t(\'title\')" [items]="items()" />',
+  imports: [GuestChips, NgTemplateOutlet],
+  templateUrl: './tables.html',
+  host: { class: 'flex w-full flex-col gap-2.5' },
 })
 export class Tables {
-  protected readonly t = inject(I18n).for(TABLES_TEXT);
-  protected readonly items = computed(() => [this.t('item1'), this.t('item2'), this.t('item3'), this.t('item4')]);
+  private readonly i18n = inject(I18n);
+  private readonly guests = inject(GuestsState);
+  private readonly tables = inject(TablesState);
+  private readonly eventState = inject(EventState);
+  protected readonly t = this.i18n.for(TABLES_TEXT);
+
+  protected readonly event = this.eventState.event;
+  protected readonly view = computed(() => {
+    const event = this.event();
+    return event ? seatingView(this.guests.guests(), this.tables.tables(), event) : null;
+  });
+  protected readonly options = computed<TableOption[]>(() =>
+    (this.view()?.tables ?? []).map(table => ({ id: table.id, label: this.tableLabel(table) }))
+  );
+  /** Over-capacity shows on its table card; the rest are listed. */
+  protected readonly warnings = computed(() =>
+    (this.view()?.warnings ?? []).flatMap(warning => this.warningText(warning) ?? [])
+  );
+
+  protected readonly pinning = signal<Pinning | null>(null);
+  protected readonly capacityError = signal(false);
+  protected readonly layouts = TABLE_LAYOUTS.map(layout => ({ value: layout, label: LAYOUT_TEXT[layout] }));
+  protected readonly maxCapacity = MAX_TABLE_CAPACITY;
+
+  protected readonly sectionTitleClass = 'font-display text-[13px] font-bold tracking-[0.06em] text-muted uppercase';
+  protected readonly focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+  protected readonly buttonClass = `flex min-h-11 flex-none items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold ${this.focusClass}`;
+
+  protected tableLabel(table: TableView): string {
+    if (table.name) {
+      return table.name;
+    }
+    const key = this.event()?.tableLayout === 'rows' ? 'rowName' : 'tableName';
+    return this.t(key, { n: table.position });
+  }
+
+  protected pillClass(table: TableView): string {
+    return PILL[table.tone];
+  }
+
+  protected fillClass(table: TableView): string {
+    return `h-full rounded-full ${FILL[table.tone]}`;
+  }
+
+  protected occupancy(table: TableView): string {
+    const params = { taken: table.seatsTaken, capacity: table.capacity };
+    return table.tone === 'warn' ? this.t('occupancyPending', params) : this.t('occupancy', params);
+  }
+
+  protected overText(over: number): string {
+    return over === 1 ? this.t('overOne') : this.t('overMany', { n: over });
+  }
+
+  protected count(n: number, one: TextKey, many: TextKey): string {
+    return n === 1 ? this.t(one) : this.t(many, { n });
+  }
+
+  protected levelTitle(level: number, label: string): string {
+    return label ? this.t('levelLabel', { n: level, label }) : this.t('level', { n: level });
+  }
+
+  // Pinning --------------------------------------------------------------------------------------------------------
+
+  protected openIn(place: string): Id | null {
+    const pinning = this.pinning();
+    return pinning?.place === place ? pinning.guestId : null;
+  }
+
+  protected toggle(place: string, guestId: Id): void {
+    const open = this.pinning();
+    this.pinning.set(open?.place === place && open.guestId === guestId ? null : { place, guestId });
+  }
+
+  protected closePicker(): void {
+    this.pinning.set(null);
+  }
+
+  /** Pins to a stored table; a table the algorithm opened is stored first, so the pin has something to point at. */
+  protected async pin({ guestId, tableId }: PinChoice): Promise<void> {
+    const table = this.view()?.tables.find(candidate => candidate.id === tableId);
+    if (!table) {
+      return;
+    }
+    const target = table.stored ? table.id : await this.storeTable(this.tableLabel(table), table.level, table.capacity);
+    await this.guests.patch(guestId, { tableId: target, tableLocked: true });
+    this.closePicker();
+  }
+
+  /** Back to the automatic seating: the pin is the only thing stored, so both fields are cleared. */
+  protected async unpin(guestId: Id): Promise<void> {
+    await this.guests.patch(guestId, { tableId: null, tableLocked: null });
+    this.closePicker();
+  }
+
+  protected async createTable(level: number): Promise<void> {
+    const event = this.event();
+    if (!event) {
+      return;
+    }
+    const n = this.tables.tables().length + 1;
+    await this.storeTable(this.t('tableName', { n }), level, event.defaultTableCapacity);
+  }
+
+  // Event settings -------------------------------------------------------------------------------------------------
+
+  protected setLayout(tableLayout: TableLayout): void {
+    if (this.event()?.tableLayout !== tableLayout) {
+      void this.eventState.patch({ tableLayout });
+    }
+  }
+
+  protected confirmCapacity(): void {
+    void this.eventState.patch({ tableCapacityConfirmed: true });
+  }
+
+  /** Whole seats from 1 to the maximum; anything else puts the current value back and says why. */
+  protected setCapacity(input: HTMLInputElement): void {
+    const current = this.event()?.defaultTableCapacity;
+    const value = Number(input.value);
+    const valid = input.value.trim() !== '' && Number.isInteger(value) && value >= 1 && value <= MAX_TABLE_CAPACITY;
+    this.capacityError.set(!valid);
+    if (!valid) {
+      input.value = String(current ?? '');
+      return;
+    }
+    if (value !== current) {
+      void this.eventState.patch({ defaultTableCapacity: value });
+    }
+  }
+
+  private async storeTable(name: string, level: number | null, capacity: number): Promise<Id> {
+    const order = Math.max(0, ...this.tables.tables().map(table => table.order)) + 1;
+    return this.tables.put({ name, capacity, order, ...(level !== null && { affinityLevel: level }) });
+  }
+
+  private warningText(warning: SeatingWarning): string | null {
+    switch (warning.code) {
+      case 'overCapacity':
+        return null;
+      case 'groupLargerThanTable':
+        return this.t('warn_groupLargerThanTable', {
+          names: this.names(warning.guestIds),
+          seats: warning.seats,
+          capacity: warning.capacity,
+        });
+      case 'maxTablesReached':
+        return this.t('warn_maxTablesReached', { names: this.names(warning.guestIds), max: warning.maxTables });
+      case 'noRoomForWildcard':
+        return this.t('warn_noRoomForWildcard', { names: this.names(warning.guestIds) });
+      case 'pinnedTableMissing':
+        return this.t('warn_pinnedTableMissing', { name: this.names([warning.guestId]) });
+    }
+  }
+
+  private names(ids: readonly Id[]): string {
+    const names = ids.flatMap(id => this.guests.get(id)?.name ?? []);
+    return new Intl.ListFormat(this.i18n.locale(), { type: 'conjunction' }).format(names);
+  }
 }
