@@ -45,7 +45,7 @@ const csvRow = (cells: readonly string[]): string => cells.map(csvCell).join(CSV
 
 /**
  * The guest list as CSV for Excel: one row per guest (staff included, typed as such) in list order, with the
- * effective RSVP (a child follows its parents), the levels by number and the partner's name. Starts with the BOM, `;`
+ * effective RSVP (a child follows its parents), the levels ("Nível 1", numbers only) and the partner's name. Starts with the BOM, `;`
  * between columns, CRLF between rows.
  */
 export function guestsCsv(guests: readonly Guest[], text: GuestsCsvText): string {

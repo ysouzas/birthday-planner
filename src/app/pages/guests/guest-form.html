@@ -112,8 +112,6 @@
             (change)="toggleLevel(option.level, levelBox.checked)" />
           {{ option.label }}
         </label>
-      } @empty {
-        <p class="text-sm text-muted">{{ t('noLevels') }}</p>
       }
     </div>
     @if (partnerName(); as name) {

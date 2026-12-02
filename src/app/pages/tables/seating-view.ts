@@ -51,7 +51,7 @@ export type SeatingBlock =
   /** The vendor crew's table(s), last (layout `separate`). */
   | { kind: 'staff'; tables: TableView[] }
   /** One affinity level: its tables and how many attending people have that level. */
-  | { kind: 'level'; level: number; label: string; tables: TableView[]; people: number }
+  | { kind: 'level'; level: number; tables: TableView[]; people: number }
   /** Tables for people without a level. */
   | { kind: 'noLevel'; tables: TableView[] };
 
@@ -127,7 +127,7 @@ export function seatingView(guests: readonly Guest[], tables: readonly PartyTabl
   });
 
   return {
-    blocks: separateBlocks(views, attending, event),
+    blocks: separateBlocks(views, attending),
     tables: views,
     unseated: seating.unseated.flatMap(chipOf),
     noLevel: noLevelFamilies(attending).flatMap(guest => chipOf(guest.id)),
@@ -167,15 +167,14 @@ function freeSeatingView(attending: readonly Guest[], event: EventDoc): SeatingV
 }
 
 /**
- * The hosts table, one block per level that has a label, people or tables (lowest first), the no-level tables, the
- * staff table.
+ * The hosts table, one block per level in use by people or tables (lowest first), the no-level tables, the staff
+ * table.
  */
-function separateBlocks(allViews: readonly TableView[], attending: readonly Guest[], event: EventDoc): SeatingBlock[] {
+function separateBlocks(allViews: readonly TableView[], attending: readonly Guest[]): SeatingBlock[] {
   const hostsTables = allViews.filter(view => view.forHosts);
   const staffTables = allViews.filter(view => view.forStaff);
   const views = allViews.filter(view => !view.forHosts && !view.forStaff);
   const levels = [
-    ...event.affinityLabels.map((_, index) => index + 1),
     ...attending.flatMap(guest => guest.affinityLevels),
     ...views.flatMap(view => (view.level === null ? [] : [view.level])),
   ];
@@ -184,7 +183,6 @@ function separateBlocks(allViews: readonly TableView[], attending: readonly Gues
     .map(level => ({
       kind: 'level',
       level,
-      label: event.affinityLabels[level - 1] ?? '',
       tables: views.filter(view => view.level === level),
       people: attending.filter(guest => guest.affinityLevels.includes(level)).length,
     }));

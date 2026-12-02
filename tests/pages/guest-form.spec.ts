@@ -73,7 +73,8 @@ describe('GuestForm', () => {
     expect(value('Casal')).toBe('b');
     expect(value('Restrição alimentar')).toBe('Sem glúten');
     expect(value('Telefone')).toBe('');
-    expect(textOf(el.querySelector('[data-testid="levels"]'))).toBe('Nível 1 · Família Nível 2 · Amigos');
+    // Numbers only (the event's labels are not shown), four at least.
+    expect(textOf(el.querySelector('[data-testid="levels"]'))).toBe('Nível 1 Nível 2 Nível 3 Nível 4');
   });
 
   it('saves a changed field as a one-field patch', async () => {
@@ -138,6 +139,17 @@ describe('GuestForm', () => {
       { docId: 'b', action: 'patch', fields: { host: true } },
     ]);
     expect(el.querySelector<HTMLInputElement>('[data-testid="host"]')?.checked).toBe(true);
+  });
+
+  it('offers the next level once the highest is used, so a new level is created by ticking it', async () => {
+    const { el, refresh } = await render('g');
+    const boxes = () => el.querySelectorAll<HTMLInputElement>('[data-testid="levels"] input');
+    expect(boxes()).toHaveLength(4);
+    boxes()[3].click();
+    await until(() => queued().length > 0);
+    await refresh();
+    expect(queued()).toEqual([{ docId: 'g', action: 'patch', fields: { affinityLevels: [1, 2, 4] } }]);
+    expect(textOf(el.querySelector('[data-testid="levels"]'))).toBe('Nível 1 Nível 2 Nível 3 Nível 4 Nível 5');
   });
 
   it('says a couple shares its levels', async () => {

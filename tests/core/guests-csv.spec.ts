@@ -56,7 +56,7 @@ describe('guestsCsv', () => {
     expect(rows(csv)[0]).toBe('Nome;Tipo;Confirmação;Afinidade;Par;Telefone;Restrição alimentar;Observações');
   });
 
-  it('writes one row per guest with the effective RSVP, levels by number and partner name', () => {
+  it('writes one row per guest with the effective RSVP, numbered levels and partner name', () => {
     const [, a, b, c, , , f, g, s] = rows(csv);
     expect(a).toBe('Guest A;Adulto;Confirmado;Nível 1;Guest B;;Sem glúten;');
     expect(b).toBe("Guest B;Adulto;Não vai;Nível 1;Guest A;'+1 202 555 0100;;");

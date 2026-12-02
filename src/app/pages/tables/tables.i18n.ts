@@ -44,7 +44,6 @@ export const TABLES_TEXT = {
   capacityInvalid: { pt: 'Use um número de 1 a {max}.', en: 'Use a number from 1 to {max}.' },
 
   level: { pt: 'Nível {n}', en: 'Level {n}' },
-  levelLabel: { pt: 'Nível {n} · {label}', en: 'Level {n} · {label}' },
   noLevelTables: { pt: 'Sem nível', en: 'No level' },
   hostsTitle: { pt: 'Donos da festa', en: 'Hosts' },
   hostsTable: { pt: 'Mesa dos donos', en: 'Hosts table' },

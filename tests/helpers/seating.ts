@@ -19,7 +19,7 @@ export function partyTable(id: string, overrides: Partial<PartyTable> = {}): Par
 /**
  * A small party: a couple of level 1 with a child and a baby, a pending level 1 guest, a level 2 guest, a pending
  * guest without a level and a staff member (never seated). One stored table of 4 for level 1; level 3 has a label
- * and nobody.
+ * (never shown: levels are numbers only) and nobody.
  */
 export function smallParty(): { guests: Guest[]; tables: PartyTable[]; event: EventDoc } {
   return {

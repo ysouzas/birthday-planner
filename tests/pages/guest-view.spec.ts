@@ -1,6 +1,5 @@
 import {
   childHint,
-  knownLevels,
   levelFilter,
   matchesFilters,
   matchesSearch,
@@ -58,9 +57,10 @@ describe('guest view helpers', () => {
   });
 
   it('searches the name, dietary restriction, notes and level names', () => {
-    const names = (level: number) => [`Nível ${level}`, level === 1 ? 'Família' : ''];
+    const names = (level: number) => [`Nível ${level}`];
     expect(matchesSearch(find('a'), [1], 'gluten', names)).toBe(true);
-    expect(matchesSearch(find('a'), [1], 'familia', names)).toBe(true);
+    expect(matchesSearch(find('a'), [1], 'nivel 1', names)).toBe(true);
+    expect(matchesSearch(find('a'), [1], 'nivel 2', names)).toBe(false);
     expect(matchesSearch(find('s'), [], 'fotografia', names)).toBe(true);
     expect(matchesSearch(find('s'), [], 'nivel', names)).toBe(false);
     expect(matchesSearch(find('s'), [], '', names)).toBe(true);
@@ -82,10 +82,6 @@ describe('guest view helpers', () => {
   it('names the parents still on the list', () => {
     expect(parentNames(find('c'), byId)).toEqual(['Guest A', 'Guest B']);
     expect(parentNames(guest('x', { ageGroup: 'child', parentIds: ['gone'] }), byId)).toEqual([]);
-  });
-
-  it('lists the levels named on the event and used by guests', () => {
-    expect(knownLevels([guest('x', { affinityLevels: [4] })], ['Família', 'Amigos'])).toEqual([1, 2, 4]);
   });
 
   it('links only phones that look like one, with digits and the leading + only', () => {

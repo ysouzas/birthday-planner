@@ -1,7 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 
 import { translateApiError } from '@core/api-error.i18n';
-import { EventState } from '@core/event-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
 import {
@@ -10,12 +9,13 @@ import {
   guestsById,
   canHaveParents,
   isChildAge,
+  levelOptions,
   MAX_PARENTS,
   sanitizeGuestPatch,
 } from '@shared/guests';
 import { AGE_GROUPS } from '@shared/models';
 
-import { knownLevels, parentNames, telHref } from './guest-view';
+import { parentNames, telHref } from './guest-view';
 import { GUESTS_TEXT } from './guests.i18n';
 
 import type { DocPatch } from '@core/doc-state';
@@ -73,7 +73,6 @@ export class GuestForm {
 
   private readonly i18n = inject(I18n);
   private readonly state = inject(GuestsState);
-  private readonly event = inject(EventState).event;
   protected readonly t = this.i18n.for(GUESTS_TEXT);
 
   protected readonly uid = `guest-form-${++nextId}`;
@@ -98,15 +97,10 @@ export class GuestForm {
       adult => adult.id !== guest.partnerId && !(adult.parentIds ?? []).includes(guest.id)
     );
   });
-  protected readonly levels = computed(() => {
-    const labels = this.event()?.affinityLabels ?? [];
-    return knownLevels(this.state.guests(), labels).map(level => ({
-      level,
-      label: labels[level - 1]
-        ? this.t('levelNamed', { n: level, label: labels[level - 1] })
-        : this.t('level', { n: level }),
-    }));
-  });
+  /** "Nível 1".."Nível N", and always the next one, so a new level is created by ticking it. */
+  protected readonly levels = computed(() =>
+    levelOptions(this.state.guests()).map(level => ({ level, label: this.t('level', { n: level }) }))
+  );
   protected readonly phoneHref = computed(() => telHref(this.guest().phone));
 
   /** A child with parents on the list has no levels of its own: it follows them (spec 17). */

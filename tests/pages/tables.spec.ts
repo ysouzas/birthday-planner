@@ -72,13 +72,8 @@ describe('Tables', () => {
     expect(summary).toContain('8 com mesa · 0 sem mesa');
     expect(summary).toContain('Estimativa: 3 mesas de 4 para 8 pessoas');
     const titles = [...el.querySelectorAll('section h2')].map(h => h.textContent?.trim());
-    expect(titles).toEqual([
-      'Nível 1 · Close family',
-      'Nível 2 · Family',
-      'Nível 3 · Friends',
-      'Equipe',
-      'Sem nível · 1',
-    ]);
+    // Levels are numbers only: the event's labels are not shown.
+    expect(titles).toEqual(['Nível 1', 'Nível 2', 'Equipe', 'Sem nível · 1']);
   });
 
   it('shows English on any other device', () => {
@@ -236,13 +231,15 @@ describe('Tables', () => {
   });
 
   it('offers to create a table for a level without one', async () => {
-    const { tablesState } = setup();
+    // One table at most: the level 2 guest waits with no table of the level.
+    const party = smallParty();
+    const { tablesState } = setup(party, { ...party.event, maxTables: 1 });
     const { fixture, el } = render('pt-BR');
     const empty = q(el, '[data-testid="level-empty"]');
     expect(empty.textContent).toContain('Nenhuma mesa');
-    expect(empty.textContent).toContain('0 pessoas deste nível.');
+    expect(empty.textContent).toContain('1 pessoa deste nível.');
     await click(fixture, q(empty, '[data-testid="create-table"]'));
-    expect(tablesState.put).toHaveBeenCalledWith({ name: 'Mesa 2', capacity: 4, order: 2, affinityLevel: 3 });
+    expect(tablesState.put).toHaveBeenCalledWith({ name: 'Mesa 2', capacity: 4, order: 2, affinityLevel: 2 });
   });
 
   it('lists the unseated with the translated warning', () => {
