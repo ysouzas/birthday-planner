@@ -285,7 +285,55 @@ describe('autoSeat: determinism and stability', () => {
   });
 });
 
+describe('autoSeat: hosts (donos da festa)', () => {
+  const hostFamily = () => [...couple('h1', 'h2', [], { host: true }), kid('baby', ['h1', 'h2'])];
+
+  it('the hosts and their children get their own table first, whatever the levels', () => {
+    const result = autoSeat([...singles('one', 3, [1]), ...hostFamily()], [], SETTINGS);
+    expect(result.tables.map(t => [t.tableId, t.forHosts, t.guestIds])).toEqual([
+      ['auto-hosts-1', true, ['h1', 'h2', 'baby']],
+      ['auto-1-2', false, ['one1', 'one2', 'one3']],
+    ]);
+  });
+
+  it('a partner without the mark still sits with the host', () => {
+    const list = [guest('h1', [], { host: true, partnerId: 'p' }), guest('p', [2], { partnerId: 'h1' })];
+    expect(layout(autoSeat(list, [], SETTINGS))).toEqual({ 'auto-hosts-1': ['h1', 'p'] });
+  });
+
+  it('nobody else is seated at the hosts table automatically, not even wildcards filling seats', () => {
+    const result = autoSeat([...hostFamily(), guest('w', [])], [], SETTINGS);
+    expect(layout(result)).toEqual({ 'auto-hosts-1': ['h1', 'h2', 'baby'], 'auto-none-2': ['w'] });
+  });
+
+  it('a stored hosts table is used, and a pin can still seat someone else there', () => {
+    const stored = { ...table('t1', 10), forHosts: true };
+    const list = [...hostFamily(), guest('grandma', [1], { tableId: 't1', tableLocked: true })];
+    expect(layout(autoSeat(list, [stored], SETTINGS))).toEqual({ t1: ['grandma', 'h1', 'h2', 'baby'] });
+  });
+
+  it('a level table is never taken for the hosts', () => {
+    const result = autoSeat(hostFamily(), [table('t1', 10, 1)], SETTINGS);
+    expect(layout(result)).toEqual({ t1: [], 'auto-hosts-1': ['h1', 'h2', 'baby'] });
+  });
+
+  it('rows: the hosts sit at the head', () => {
+    const result = autoSeat([guest('one', [1]), ...hostFamily()], [table('r1', 10)], {
+      ...SETTINGS,
+      tableLayout: 'rows',
+    });
+    expect(layout(result)).toEqual({ r1: ['h1', 'h2', 'baby', 'one'] });
+  });
+});
+
 describe('table patch', () => {
+  it('reads the hosts mark', () => {
+    expect(sanitizeTablePatch({ forHosts: true }).patch).toEqual({ forHosts: true });
+    expect(sanitizeTablePatch({ forHosts: 'yes' }).issues).toEqual([
+      { code: 'field-invalid', params: { field: 'forHosts' } },
+    ]);
+  });
+
   it('validates name, capacity and level', () => {
     expect(sanitizeTablePatch({ name: ' Table 1 ', capacity: 10, affinityLevel: null, id: 'x' })).toEqual({
       patch: { name: 'Table 1', capacity: 10, affinityLevel: undefined },

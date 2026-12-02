@@ -73,6 +73,8 @@ export interface Guest extends BaseDoc {
   parentIds?: Id[];
   /** 0, 1 or several affinity levels (1-based); [] = no level. */
   affinityLevels: number[];
+  /** A host of the party ("dono da festa"): close to every level, and sits at the hosts table with the family. */
+  host?: boolean;
   /** Only when pinned by hand. */
   tableId?: Id;
   /** true = the automatic seating does not move this person. */
@@ -182,6 +184,8 @@ export interface PartyTable extends BaseDoc {
   capacity: number;
   /** Preferred affinity level; empty = no level. */
   affinityLevel?: number;
+  /** The hosts table: the automatic seating puts the hosts here and nobody else (others only by a pin). */
+  forHosts?: boolean;
   order: number;
 }
 
