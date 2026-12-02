@@ -137,6 +137,26 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, Record<Lang, string>> = {
     pt: 'Convidado {id}: a mesa {tableId} não está no arquivo, a fixação foi ignorada',
     en: 'Guest {id}: table {tableId} is not in the file, the pin was ignored',
   },
+
+  'doc-deleted': {
+    pt: 'Este item foi excluído. Restaure-o da lixeira primeiro',
+    en: 'This item was deleted. Restore it from the trash first',
+  },
+  'doc-busy': {
+    pt: 'Outra pessoa está salvando o mesmo item. Tente de novo',
+    en: 'Someone else is saving the same item. Try again',
+  },
+  'doc-too-large': { pt: 'Este item é grande demais para salvar', en: 'This item is too large to save' },
+  'event-not-deletable': { pt: 'A festa em si não pode ser excluída', en: 'The event itself cannot be deleted' },
+  'trash-not-found': { pt: 'Este item não está mais na lixeira', en: 'This item is no longer in the trash' },
+  'import-invalid': {
+    pt: 'O arquivo tem problemas: nada foi importado',
+    en: 'The file has problems: nothing was imported',
+  },
+  'import-replace-empty': {
+    pt: 'Um arquivo vazio não pode substituir os dados: nada foi importado',
+    en: 'An empty file cannot replace the data: nothing was imported',
+  },
 };
 
 /** Shown when the call never reached the API (offline, DNS, CORS, aborted). */

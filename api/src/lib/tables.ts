@@ -8,17 +8,46 @@
  * | `request`    | SHA-256 of the req secret | an access request (`expiresAt`)         |
  * | `log`        | inverted time + id        | one activity line (`expiresAt`)         |
  * | `meta`       | name                      | reserved for auth bookkeeping           |
+ *
+ * `Guests`, `Budgets`, `Tasks`, `PartyTables` (PartitionKey = `EVENT_ID`, RowKey = doc id) and `Meta` (same
+ * partition, RowKey `event` or `trash:<undoId>`). A doc row holds:
+ * | `doc`            | the whole doc as JSON (id, eventId, updatedAt, updatedBy, deletedAt? included) |
+ * | `updatedAt`      | the same ISO string, for the sync filter                                       |
+ * | `deletedAt`      | optional, set on a tombstone                                                   |
+ * | `fieldUpdatedAt` | optional JSON `{ field: { at, by, deviceId? } }` for the per-field merge        |
+ * | `appliedOps`     | optional JSON list of the last opIds applied (replay guard)                    |
+ * Rows imported straight into the tables have only the first three: they are read as they are.
  */
 import { odata, RestError, TableClient } from '@azure/data-tables';
 
 import { isRole } from '../shared/auth.js';
+import { isPlainObject } from '../shared/guests.js';
+import { isDocId } from '../shared/models.js';
+import { EVENT_DOC_ID } from '../shared/sync.js';
 
 import type { DeviceRepo, RequestRepo, StoredDevice, StoredRequest, StoredRequestStatus } from '../app/access/ports.js';
+import type {
+  Doc,
+  DocRepo,
+  DocRepos,
+  EventRepo,
+  FieldStamp,
+  FieldStamps,
+  StoredDoc,
+  StoredTrash,
+  TrashRepo,
+} from '../app/docs/ports.js';
 import type { ActivityEntry } from '../shared/auth.js';
+import type { EventDoc } from '../shared/models.js';
+import type { MutationTarget } from '../shared/sync.js';
 
-import type { TableEntityResult } from '@azure/data-tables';
+import type { TableEntityResult, TransactionAction } from '@azure/data-tables';
 
-const TABLES = ['Auth'] as const;
+/** Where each kind of doc lives; `Meta` holds the event row and the trash. */
+const DOC_TABLES = { guest: 'Guests', budget: 'Budgets', task: 'Tasks', table: 'PartyTables' } as const;
+const META_TABLE = 'Meta';
+
+const TABLES = ['Auth', ...Object.values(DOC_TABLES), META_TABLE] as const;
 type TableName = (typeof TABLES)[number];
 
 export const AUTH_PARTITIONS = { device: 'device', request: 'request', log: 'log', meta: 'meta' } as const;
@@ -297,3 +326,277 @@ export async function listLog(): Promise<(StoredActivity & { key: string })[]> {
 }
 
 export const deleteLog = async (key: string): Promise<boolean> => deleteRow(AUTH_PARTITIONS.log, key);
+
+// ---------------------------------------------------------------------------
+// Documents (Guests, Budgets, Tasks, PartyTables, and the event row in Meta)
+// ---------------------------------------------------------------------------
+
+export const DEFAULT_EVENT_ID = 'party-1';
+
+/** The partition of every doc row (`EVENT_ID` app setting); refused when it could not be a key. */
+export function eventPartition(): string {
+  const value = process.env['EVENT_ID'] || DEFAULT_EVENT_ID;
+  if (!isDocId(value)) {
+    throw new Error('EVENT_ID must be 1 to 64 of [A-Za-z0-9_-].');
+  }
+  return value;
+}
+
+type DocEntity = {
+  partitionKey: string;
+  rowKey: string;
+  doc: string;
+  updatedAt: string;
+  deletedAt?: string;
+  fieldUpdatedAt?: string;
+  appliedOps?: string;
+};
+
+/** A transaction holds at most 100 actions and 4 MB; the size margin leaves room for the batch envelope. */
+const MAX_TRANSACTION_ACTIONS = 100;
+const MAX_TRANSACTION_CHARS = 1_500_000;
+
+function parseText(text: unknown): unknown {
+  if (typeof text !== 'string') {
+    return undefined;
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function readStamp(value: unknown): FieldStamp | null {
+  if (!isPlainObject(value) || typeof value['at'] !== 'string' || typeof value['by'] !== 'string') {
+    return null;
+  }
+  const deviceId = value['deviceId'];
+  return { at: value['at'], by: value['by'], ...(typeof deviceId === 'string' && { deviceId }) };
+}
+
+/** The `fieldUpdatedAt` column; null when the row has none (or it cannot be read), so every field counts as old. */
+function readStamps(raw: unknown): FieldStamps | null {
+  const parsed = parseText(raw);
+  if (!isPlainObject(parsed)) {
+    return null;
+  }
+  const stamps = new Map<string, FieldStamp>();
+  for (const [field, value] of Object.entries(parsed)) {
+    const stamp = readStamp(value);
+    if (stamp) {
+      stamps.set(field, stamp);
+    }
+  }
+  return stamps;
+}
+
+function readOps(raw: unknown): string[] {
+  const parsed = parseText(raw);
+  return Array.isArray(parsed) ? parsed.filter((op): op is string => typeof op === 'string') : [];
+}
+
+/** The row as a stored doc; null when its `doc` column is not a JSON object (never served half-read). */
+function toStoredDoc<T extends Doc>(row: TableEntityResult<DocEntity>): StoredDoc<T> | null {
+  const parsed = parseText(row.doc);
+  if (!isPlainObject(parsed) || !row.rowKey) {
+    return null;
+  }
+  const deletedAt = typeof row.deletedAt === 'string' && row.deletedAt ? { deletedAt: row.deletedAt } : {};
+  // The adapter boundary: the row holds what the API wrote (or the import, in the same layout).
+  const doc = { ...parsed, id: row.rowKey, ...deletedAt } as unknown as T;
+  return { doc, stamps: readStamps(row.fieldUpdatedAt), appliedOps: readOps(row.appliedOps), version: row.etag };
+}
+
+function docEntity(partition: string, rowKey: string, stored: StoredDoc): DocEntity {
+  return defined({
+    partitionKey: partition,
+    rowKey,
+    doc: JSON.stringify(stored.doc),
+    updatedAt: stored.doc.updatedAt,
+    deletedAt: stored.doc.deletedAt,
+    fieldUpdatedAt: stored.stamps ? JSON.stringify(Object.fromEntries(stored.stamps)) : undefined,
+    appliedOps: stored.appliedOps.length > 0 ? JSON.stringify(stored.appliedOps) : undefined,
+  });
+}
+
+/** Create without a version, replace by version otherwise (Replace drops columns left out, such as deletedAt). */
+function writeAction(entity: DocEntity, version: string | undefined): TransactionAction {
+  return version === undefined ? ['create', entity] : ['update', entity, 'Replace', { etag: version }];
+}
+
+/** Groups actions into transactions under the count and size limits. */
+function chunked(actions: readonly TransactionAction[]): TransactionAction[][] {
+  const chunks: TransactionAction[][] = [];
+  let current: TransactionAction[] = [];
+  let chars = 0;
+  for (const action of actions) {
+    const size = JSON.stringify(action[1]).length;
+    if (current.length > 0 && (current.length >= MAX_TRANSACTION_ACTIONS || chars + size > MAX_TRANSACTION_CHARS)) {
+      chunks.push(current);
+      current = [];
+      chars = 0;
+    }
+    current.push(action);
+    chars += size;
+  }
+  return current.length > 0 ? [...chunks, current] : chunks;
+}
+
+/** Runs the actions as transactions; false (and the rest skipped) when one finds a row existing, changed or gone. */
+async function commit(name: TableName, actions: readonly TransactionAction[]): Promise<boolean> {
+  const client = await table(name);
+  for (const chunk of chunked(actions)) {
+    if (!(await attempt(async () => client.submitTransaction(chunk), CONFLICT, NOT_FOUND, STALE))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+async function getDocRow<T extends Doc>(name: TableName, rowKey: string): Promise<StoredDoc<T> | null> {
+  try {
+    return toStoredDoc<T>(await (await table(name)).getEntity<DocEntity>(eventPartition(), rowKey));
+  } catch (err) {
+    if (isStatus(err, NOT_FOUND)) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+async function queryDocRows<T extends Doc>(name: TableName, filter: string): Promise<StoredDoc<T>[]> {
+  const docs: StoredDoc<T>[] = [];
+  for await (const row of (await table(name)).listEntities<DocEntity>({ queryOptions: { filter } })) {
+    const stored = toStoredDoc<T>(row);
+    if (stored) {
+      docs.push(stored);
+    }
+  }
+  return docs;
+}
+
+function docRepo<T extends Doc>(name: TableName): DocRepo<T> {
+  return {
+    get: async id => getDocRow<T>(name, id),
+    listChangedSince: async since =>
+      queryDocRows<T>(name, odata`PartitionKey eq ${eventPartition()} and updatedAt gt ${since}`),
+    listAll: async () => queryDocRows<T>(name, odata`PartitionKey eq ${eventPartition()}`),
+    write: async docs => {
+      const partition = eventPartition();
+      return commit(
+        name,
+        docs.map(stored => writeAction(docEntity(partition, stored.doc.id, stored), stored.version))
+      );
+    },
+    delete: async id => attempt(async () => (await table(name)).deleteEntity(eventPartition(), id), NOT_FOUND),
+  };
+}
+
+export const docRepos = (): DocRepos => ({
+  guest: docRepo(DOC_TABLES.guest),
+  budget: docRepo(DOC_TABLES.budget),
+  task: docRepo(DOC_TABLES.task),
+  table: docRepo(DOC_TABLES.table),
+});
+
+/** The event row: `Meta` / `event`, the same columns as any doc row. */
+export const eventRepo = (): EventRepo => ({
+  get: async () => getDocRow<EventDoc>(META_TABLE, EVENT_DOC_ID),
+  write: async stored =>
+    commit(META_TABLE, [writeAction(docEntity(eventPartition(), EVENT_DOC_ID, stored), stored.version)]),
+});
+
+// ---------------------------------------------------------------------------
+// Trash (`Meta` / `trash:<undoId>`)
+// ---------------------------------------------------------------------------
+
+const TRASH_PREFIX = 'trash:';
+/** The first key after every `trash:` key (a semicolon follows the colon), so a range query reads only trash. */
+const TRASH_END = 'trash;';
+const TRASH_TARGETS: readonly MutationTarget[] = ['guest', 'budget', 'task', 'table'];
+
+type TrashEntity = {
+  partitionKey: string;
+  rowKey: string;
+  undoId: string;
+  target: string;
+  docId: string;
+  label: string;
+  deletedAt: string;
+  deletedBy: string;
+  expiresAt: string;
+  doc: string;
+  unlinkedIds?: string;
+};
+
+function toTrash(row: TableEntityResult<TrashEntity>): StoredTrash | null {
+  const doc = parseText(row.doc);
+  const target = TRASH_TARGETS.find(candidate => candidate === row.target);
+  if (!isPlainObject(doc) || !target || !isDocId(row.docId) || typeof row.expiresAt !== 'string') {
+    return null;
+  }
+  const unlinked = parseText(row.unlinkedIds);
+  return {
+    undoId: row.undoId,
+    target,
+    docId: row.docId,
+    label: row.label ?? '',
+    deletedAt: row.deletedAt,
+    deletedBy: row.deletedBy ?? '',
+    expiresAt: row.expiresAt,
+    doc: doc as unknown as StoredTrash['doc'],
+    unlinkedIds: Array.isArray(unlinked) ? unlinked.filter(isDocId) : [],
+  };
+}
+
+function trashEntity(partition: string, entry: StoredTrash): TrashEntity {
+  return defined({
+    partitionKey: partition,
+    rowKey: `${TRASH_PREFIX}${entry.undoId}`,
+    undoId: entry.undoId,
+    target: entry.target,
+    docId: entry.docId,
+    label: entry.label,
+    deletedAt: entry.deletedAt,
+    deletedBy: entry.deletedBy,
+    expiresAt: entry.expiresAt,
+    doc: JSON.stringify(entry.doc),
+    unlinkedIds: entry.unlinkedIds.length > 0 ? JSON.stringify(entry.unlinkedIds) : undefined,
+  });
+}
+
+const trashKey = (undoId: string) => `${TRASH_PREFIX}${undoId}`;
+
+export const trashRepo = (): TrashRepo => ({
+  create: async entries => {
+    const partition = eventPartition();
+    const actions = entries.map((entry): TransactionAction => ['create', trashEntity(partition, entry)]);
+    if (!(await commit(META_TABLE, actions))) {
+      throw new Error('trash: an undo id was used twice');
+    }
+  },
+  get: async undoId => {
+    try {
+      return toTrash(await (await table(META_TABLE)).getEntity<TrashEntity>(eventPartition(), trashKey(undoId)));
+    } catch (err) {
+      if (isStatus(err, NOT_FOUND)) {
+        return null;
+      }
+      throw err;
+    }
+  },
+  list: async () => {
+    const filter = odata`PartitionKey eq ${eventPartition()} and RowKey ge ${TRASH_PREFIX} and RowKey lt ${TRASH_END}`;
+    const entries: StoredTrash[] = [];
+    for await (const row of (await table(META_TABLE)).listEntities<TrashEntity>({ queryOptions: { filter } })) {
+      const entry = toTrash(row);
+      if (entry) {
+        entries.push(entry);
+      }
+    }
+    return entries;
+  },
+  delete: async undoId =>
+    attempt(async () => (await table(META_TABLE)).deleteEntity(eventPartition(), trashKey(undoId)), NOT_FOUND),
+});

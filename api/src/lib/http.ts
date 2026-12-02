@@ -2,7 +2,7 @@ import { Refusal } from '../app/errors.js';
 import { apiErrorBody } from '../shared/errors.js';
 import { isDocId } from '../shared/models.js';
 
-import type { RefusalReason } from '../app/errors.js';
+import type { RefusalDetails, RefusalReason } from '../app/errors.js';
 import type { ApiErrorCode, ApiErrorParams } from '../shared/errors.js';
 
 import type { HttpHandler, HttpRequest, HttpResponseInit, InvocationContext } from '@azure/functions';
@@ -35,8 +35,14 @@ export const fail = (status: number, code: ApiErrorCode, params?: ApiErrorParams
   throw new HttpError(status, code, params, headers);
 };
 
-export const errorResponse = (status: number, code: ApiErrorCode, params?: ApiErrorParams, headers?: HeaderMap) =>
-  json(status, apiErrorBody(code, params), headers);
+/** The error body of `code`; `extra` keys (an issue list) are added but never replace error / code / params. */
+export const errorResponse = (
+  status: number,
+  code: ApiErrorCode,
+  params?: ApiErrorParams,
+  headers?: HeaderMap,
+  extra?: RefusalDetails
+) => json(status, { ...extra, ...apiErrorBody(code, params) }, headers);
 
 const REFUSAL_STATUS: Record<RefusalReason, number> = {
   invalid: 400,
@@ -120,7 +126,7 @@ export function responseFor(err: unknown, context: InvocationContext): HttpRespo
     return errorResponse(err.status, err.code, err.params, err.headers);
   }
   if (err instanceof Refusal) {
-    return errorResponse(REFUSAL_STATUS[err.reason], err.code, err.params);
+    return errorResponse(REFUSAL_STATUS[err.reason], err.code, err.params, undefined, err.details);
   }
   context.error('Unhandled error', err);
   return errorResponse(500, 'server-error');

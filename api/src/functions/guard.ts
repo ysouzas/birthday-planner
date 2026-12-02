@@ -28,7 +28,7 @@ export const PUBLIC: ReadonlySet<string> = new Set([
   'bootstrapAdmin',
 ]);
 
-export const DEVICE: ReadonlySet<string> = new Set(['getMe']);
+export const DEVICE: ReadonlySet<string> = new Set(['getMe', 'getSync']);
 
 export const ADMIN_ONLY: ReadonlySet<string> = new Set([
   'listAccessRequests',

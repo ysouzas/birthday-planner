@@ -4,8 +4,11 @@
  *
  * Only what lib/tables.ts calls is implemented, with the same failure codes as Table Storage:
  * createEntity → 409 on duplicate, getEntity / deleteEntity / updateEntity → 404 when missing,
- * updateEntity → 412 on a stale etag, submitTransaction → 400 over 100 actions or across partitions,
- * 409 (nothing written) when any row exists.
+ * updateEntity → 412 on a stale etag, submitTransaction → 400 over 100 actions or across partitions, and atomic:
+ * the first failing action (409 create on an existing row, 404 update/delete of a missing one, 412 stale etag)
+ * fails the whole transaction with its status and nothing is written. listEntities filters understand
+ * `PartitionKey eq '…'` joined by `and` to string comparisons (`eq gt ge lt le`) on any column, compared like the
+ * service compares strings (ordinal).
  */
 
 type Entity = Record<string, unknown> & { partitionKey: string; rowKey: string };
@@ -80,6 +83,79 @@ export function odata(strings: TemplateStringsArray, ...values: unknown[]): stri
   }, '');
 }
 
+type Comparison = 'eq' | 'gt' | 'ge' | 'lt' | 'le';
+interface Clause {
+  column: string;
+  op: Comparison;
+  value: string;
+}
+
+const CLAUSE = /^(\w+) (eq|gt|ge|lt|le) '((?:[^']|'')*)'$/;
+
+/**
+ * `PartitionKey eq '…' and col op '…' …`. Every query of the API must stay inside one partition, so a filter that
+ * does not start with `PartitionKey eq` is a bug (thrown, not answered).
+ */
+function parseFilter(filter: string): Clause[] {
+  const clauses = filter.split(' and ').map(part => {
+    const m = CLAUSE.exec(part.trim());
+    if (!m) {
+      throw new Error(`fake TableClient: unsupported filter ${filter}`);
+    }
+    return { column: m[1], op: m[2] as Comparison, value: m[3].replace(/''/g, "'") };
+  });
+  if (clauses[0]?.column !== 'PartitionKey' || clauses[0].op !== 'eq') {
+    throw new Error(`fake TableClient: query outside one partition: ${filter}`);
+  }
+  return clauses;
+}
+
+/** The SDK names the system keys `partitionKey` / `rowKey` on entities. */
+const SYSTEM_COLUMNS: Record<string, string> = { PartitionKey: 'partitionKey', RowKey: 'rowKey' };
+
+function matches(entity: Entity, { column, op, value }: Clause): boolean {
+  const raw = entity[SYSTEM_COLUMNS[column] ?? column];
+  if (typeof raw !== 'string') {
+    return false;
+  }
+  // Ordinal comparison, as the service compares string properties.
+  const order = raw < value ? -1 : raw > value ? 1 : 0;
+  return { eq: order === 0, gt: order > 0, ge: order >= 0, lt: order < 0, le: order <= 0 }[op];
+}
+
+export type TransactionAction =
+  ['create' | 'delete', Entity] | ['update' | 'upsert', Entity, ('Merge' | 'Replace')?, { etag?: string }?];
+
+/** One transaction action on a working copy of the rows; throws the status the service would answer. */
+function applyAction(rows: Map<string, StoredRow>, k: string, action: TransactionAction): void {
+  const [kind, entity] = action;
+  const prev = rows.get(k);
+  if (kind === 'create') {
+    if (prev) {
+      throw new RestError('EntityAlreadyExists', 409);
+    }
+    rows.set(k, { entity: clean(entity), etag: nextEtag() });
+    return;
+  }
+  if (kind === 'delete') {
+    if (!prev) {
+      throw new RestError('ResourceNotFound', 404);
+    }
+    rows.delete(k);
+    return;
+  }
+  const mode = action[2] ?? 'Merge';
+  const etag = action[3]?.etag ?? '*';
+  if (kind === 'update' && !prev) {
+    throw new RestError('ResourceNotFound', 404);
+  }
+  if (kind === 'update' && prev && etag !== '*' && etag !== prev.etag) {
+    throw new RestError('UpdateConditionNotSatisfied', 412);
+  }
+  const next = mode === 'Merge' && prev ? { ...prev.entity, ...clean(entity) } : clean(entity);
+  rows.set(k, { entity: next, etag: nextEtag() });
+}
+
 /** Copy of the entity without the fields the SDK adds on reads. */
 function clean(entity: Record<string, unknown>): Entity {
   const { etag: _etag, timestamp: _timestamp, ...rest } = entity;
@@ -127,10 +203,11 @@ export class TableClient {
   static readonly transactions: { table: string; size: number }[] = [];
 
   /**
-   * Entity group transaction, `create` actions only. Like the service: at most 100 actions of one partition
-   * (400 otherwise), atomic (one existing key → 409 and nothing written).
+   * Entity group transaction: `create`, `update` (Merge / Replace, optional etag), `upsert` and `delete`. Like the
+   * service: at most 100 actions of one partition, one action per row (400 otherwise), atomic (the first failing
+   * action fails the whole transaction with its status, nothing written).
    */
-  async submitTransaction(actions: [string, Entity][]): Promise<void> {
+  async submitTransaction(actions: TransactionAction[]): Promise<void> {
     this.maybeFail('submitTransaction');
     TableClient.transactions.push({ table: this.tableName, size: actions.length });
     if (actions.length === 0 || actions.length > 100) {
@@ -139,19 +216,16 @@ export class TableClient {
     if (new Set(actions.map(([, e]) => e.partitionKey)).size > 1) {
       throw new RestError('CommandsInBatchActOnDifferentPartitions', 400);
     }
-    const keys = actions.map(([kind, e]) => {
-      if (kind !== 'create') {
-        throw new Error(`fake TableClient: unsupported transaction action ${kind}`);
-      }
-      return key(e.partitionKey, e.rowKey);
-    });
+    const keys = actions.map(([, e]) => key(e.partitionKey, e.rowKey));
     if (new Set(keys).size !== keys.length) {
       throw new RestError('InvalidDuplicateRow', 400);
     }
-    if (keys.some(k => this.rows.has(k))) {
-      throw new RestError('EntityAlreadyExists', 409);
+    const next = new Map(this.rows);
+    actions.forEach((action, i) => applyAction(next, keys[i], action));
+    this.rows.clear();
+    for (const [k, row] of next) {
+      this.rows.set(k, row);
     }
-    actions.forEach(([, e], i) => this.rows.set(keys[i], { entity: clean(e), etag: nextEtag() }));
   }
 
   async getEntity<T>(partitionKey: string, rowKey: string): Promise<T & Record<string, unknown>> {
@@ -200,17 +274,10 @@ export class TableClient {
   listEntities<T>(options?: { queryOptions?: { filter?: string } }): AsyncIterableIterator<T> {
     this.maybeFail('listEntities');
     const filter = options?.queryOptions?.filter;
-    let partition: string | null = null;
-    if (filter) {
-      const m = /^PartitionKey eq '((?:[^']|'')*)'$/.exec(filter);
-      if (!m) {
-        throw new Error(`fake TableClient: unsupported filter ${filter}`);
-      }
-      partition = m[1].replace(/''/g, "'");
-    }
+    const clauses = filter ? parseFilter(filter) : [];
     // Table Storage returns rows ordered by PartitionKey then RowKey; shuffle-ish (reverse) so callers must sort.
     const snapshot = [...this.rows.values()]
-      .filter(r => partition === null || r.entity.partitionKey === partition)
+      .filter(r => clauses.every(clause => matches(r.entity, clause)))
       .reverse()
       .map(r => ({ ...structuredClone(r.entity), etag: r.etag }) as T);
     return (async function* () {
