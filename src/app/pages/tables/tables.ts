@@ -74,6 +74,9 @@ export class Tables {
     if (table.name) {
       return table.name;
     }
+    if (table.forHosts) {
+      return this.t('hostsTable');
+    }
     const key = this.event()?.tableLayout === 'rows' ? 'rowName' : 'tableName';
     return this.t(key, { n: table.position });
   }
@@ -125,7 +128,7 @@ export class Tables {
     if (!table) {
       return;
     }
-    const target = table.stored ? table.id : await this.storeTable(this.tableLabel(table), table.level, table.capacity);
+    const target = table.stored ? table.id : await this.storeOpened(table);
     await this.guests.patch(guestId, { tableId: target, tableLocked: true });
     this.closePicker();
   }
@@ -172,9 +175,20 @@ export class Tables {
     }
   }
 
-  private async storeTable(name: string, level: number | null, capacity: number): Promise<Id> {
+  private async storeTable(name: string, level: number | null, capacity: number, forHosts = false): Promise<Id> {
     const order = Math.max(0, ...this.tables.tables().map(table => table.order)) + 1;
-    return this.tables.put({ name, capacity, order, ...(level !== null && { affinityLevel: level }) });
+    return this.tables.put({
+      name,
+      capacity,
+      order,
+      ...(level !== null && { affinityLevel: level }),
+      ...(forHosts && { forHosts }),
+    });
+  }
+
+  /** A table the algorithm opened, stored as it is shown (the hosts table keeps its mark). */
+  private storeOpened(table: TableView): Promise<Id> {
+    return this.storeTable(this.tableLabel(table), table.level, table.capacity, table.forHosts);
   }
 
   private warningText(warning: SeatingWarning): string | null {

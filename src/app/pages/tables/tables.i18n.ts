@@ -39,6 +39,8 @@ export const TABLES_TEXT = {
   level: { pt: 'Nível {n}', en: 'Level {n}' },
   levelLabel: { pt: 'Nível {n} · {label}', en: 'Level {n} · {label}' },
   noLevelTables: { pt: 'Sem nível', en: 'No level' },
+  hostsTitle: { pt: 'Donos da festa', en: 'Hosts' },
+  hostsTable: { pt: 'Mesa dos donos', en: 'Hosts table' },
   rows: { pt: 'Filas', en: 'Rows' },
   noTable: { pt: 'Nenhuma mesa', en: 'No table' },
   createTable: { pt: 'Criar mesa', en: 'Create a table' },
