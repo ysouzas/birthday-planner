@@ -119,7 +119,7 @@ links, levels, capacity, layout, wildcard mode or basis change. Only manual pins
 1. Units are **groups** (`families()`): a couple + their children who go sit together. An adult with parents on the
    list joins her first parent's family (by order) with her partner and her own children, in chains (grandparents →
    adult child → grandchild); a loop of parents (bad data) leaves the units on it as families of their own. Leave out effective `declined`
-   (including a child whose parents do not go). Seats = adults + children + infants (when `infantTakesSeat`).
+   (including a child whose parents do not go). Seats = adults + children + babies with their own chair (`needsSeat`, over 6 months; `takesSeat()`).
 2. Order: groups with 1 level, then 2+ levels, then no level; inside each band bigger groups first.
 3. Each group tries its levels in ascending order: first table of that level with room for the **whole** group.
 4. None fits → open a table at the first level that still has people waiting (or the group's lowest level). Over
@@ -130,9 +130,9 @@ links, levels, capacity, layout, wildcard mode or basis change. Only manual pins
 5b. **Staff together, last:** attending staff fill the `forStaff` table one by one (a stored one first, else opened
    as `auto-staff-N`), opening another staff table when full; no guest sits there automatically and staff never sit
    at guest tables (only pins). Last so guests win when `maxTables` is tight.
-6. `rows` layout (one long table): **no seating at all**, people sit where they like. Either tables are assigned
-   (`separate`) or nothing is: `autoSeat` returns no tables, no "Sem mesa", no warnings (hosts and pins ignored). The
-   screen shows only the people coming and the rows they need (capacity = seats per row).
+6. `rows` layout = **free seating** ("Lugar livre"): **no seating at all**, people sit where they like. Either
+   seats are assigned (`separate`, "Lugar marcado") or nothing is: `autoSeat` returns no tables, no "Sem mesa", no
+   warnings (hosts and pins ignored). The screen shows only the people coming and the chairs they need.
 7. Output: each table with occupancy, warnings (over capacity only through a manual pin, group larger than a table),
    the "Sem mesa" list and "what changed" (who moved) for the UI's one-day summary.
 
@@ -143,6 +143,6 @@ leftovers; a pinned guest never moves; default vs per-table capacity; same input
 table first with their family, nobody else fills it automatically, a stored hosts table and a pin there work.
 
 ## Open questions (ask before coding the part they touch)
-- Do infants take a seat? Spec 5 / 7.4 / 20 default `infantTakesSeat: true`; spec 16 says "v1: não". Ask.
-- Venue A tables separate or in a row (`tableLayout`)? Capacity 10 still to confirm (`tableCapacityConfirmed`).
+- Capacity 10 per table still to confirm (`tableCapacityConfirmed`). Decided: a baby over 6 months has their own
+  chair (`Guest.needsSeat`; `infantTakesSeat` is gone); assigned or free seating is a venue setting (`tableLayout`).
 - Task sections: mockup shows Atrasadas / Próximas / Feitas; spec 7.3 has five sections. Spec wins unless told otherwise.

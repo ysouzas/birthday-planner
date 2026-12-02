@@ -267,8 +267,8 @@ gone shows `trash-not-found` and the list reloads). Admins also get **Esvaziar l
 
 Route `/mais/festa` (shown to admins; not a security boundary, the API lets any approved device patch the event): **A
 festa** (name, date, venue note), **Orçamento** (ceiling `plannedBudget`, empty = none), **Contagem** (segmented
-headcount basis) and **Mesas** (segmented layout, seats per table or per row, seats confirmed, infants take a seat; for
-separate tables also the maximum tables and how guests without a level are placed). Checked with the shared
+headcount basis) and **Mesas** (segmented layout "Lugar marcado | Lugar livre"; for assigned seats also seats per table, seats confirmed, the
+maximum tables and how guests without a level are placed). Checked with the shared
 `EVENT_FIELD_READERS` before anything is queued; only changed fields are patched, a cleared optional field as null.
 Affinity levels are plain numbers ("Nível 1"): their labels are not edited or shown. Later: **Atualizar dados** (clears
 the local copy, never the queue). No theme or language switch.
