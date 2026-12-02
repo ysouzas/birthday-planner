@@ -200,9 +200,13 @@ barato**, **Descartar**, and a note on which values are examples.
 
 ### Tarefas
 
-Title + **+ Tarefa**, progress "2 de 9 feitas · faltam 7", then sections: **Atrasadas** (date in `bad`, "há 3 dias"),
-the upcoming ones ("em 5 dias", "sem data"), and **Feitas** collapsed and struck through. Each row: checkbox (44 px
-target), title, due text, assignee. The section split follows SPEC 7.3 (open question there).
+Title + **+ Tarefa** (opens the inline form), progress "2 de 9 feitas · faltam 7" with an `ok-fill` bar, then the
+sections of SPEC 7.3 that have items: **Atrasadas** (`pill-bad` "há 3 dias"), **Esta semana** (`pill-warn` "em 5
+dias"), **Depois** (neutral "em 44 dias"), **Sem prazo** (neutral "sem data") and **Feitas** collapsed, muted and
+struck through. Relative days come from `Intl.RelativeTimeFormat` ("ontem", "amanhã"). Each row: a 44 px checkbox
+that patches `done`, the title (tap: inline edit with title, due date, notes, linked budget category and **Excluir
+tarefa**, asked first), the assignee and the due pill. An empty list offers **Adicionar sugestões** (spec 7.3, due
+dates from the party date) once the device has synced. The five sections follow SPEC 7.3 (open question there).
 
 ### Mesas por afinidade
 

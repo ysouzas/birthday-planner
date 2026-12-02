@@ -1,0 +1,77 @@
+<form class="flex flex-col gap-3" novalidate (submit)="save($event)" (keydown.escape)="cancelled.emit()">
+  <p class="text-[13px] font-semibold text-muted">{{ task() ? t('editTask') : t('newTask') }}</p>
+
+  <label class="flex flex-col gap-1.5 text-[13px] font-semibold">
+    {{ t('titleLabel') }}
+    <input
+      #titleInput
+      type="text"
+      autocomplete="off"
+      enterkeyhint="done"
+      data-testid="task-title"
+      [class]="inputClass"
+      [formField]="taskForm.title"
+      [attr.aria-invalid]="titleError() ? true : null"
+      [attr.aria-describedby]="titleError() ? 'task-title-error' : null" />
+  </label>
+  @if (titleError(); as error) {
+    <p id="task-title-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+  }
+
+  <label class="flex flex-col gap-1.5 text-[13px] font-semibold">
+    {{ t('dueLabel') }}
+    <input
+      type="date"
+      data-testid="task-due"
+      aria-describedby="task-due-hint"
+      [class]="inputClass"
+      [formField]="taskForm.dueDate" />
+  </label>
+  <p id="task-due-hint" class="-mt-1.5 text-xs text-muted">{{ t('dueHint') }}</p>
+
+  <label class="flex flex-col gap-1.5 text-[13px] font-semibold">
+    {{ t('notesLabel') }}
+    <textarea rows="2" data-testid="task-notes" [class]="inputClass" [formField]="taskForm.notes"></textarea>
+  </label>
+
+  <label class="flex flex-col gap-1.5 text-[13px] font-semibold">
+    {{ t('categoryLabel') }}
+    <select data-testid="task-category" [class]="inputClass" [formField]="taskForm.category">
+      <option value="">{{ t('categoryNone') }}</option>
+      @for (category of categories; track category.value) {
+        <option [value]="category.value">{{ t(category.label) }}</option>
+      }
+    </select>
+  </label>
+
+  <div class="flex gap-2">
+    <button type="submit" data-testid="task-save" [class]="`${buttonClass} bg-ink text-canvas`">
+      {{ task() ? t('save') : t('create') }}
+    </button>
+    <button
+      type="button"
+      [class]="`${buttonClass} border border-line-strong bg-surface text-ink`"
+      (click)="cancelled.emit()">
+      {{ common('cancel') }}
+    </button>
+  </div>
+</form>
+
+@if (task(); as current) {
+  <button
+    #deleteButton
+    type="button"
+    data-testid="task-delete"
+    class="min-h-11 self-start rounded-lg px-1 text-sm font-medium text-bad underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+    [attr.aria-expanded]="confirmingDelete()"
+    (click)="confirmingDelete.set(true)">
+    {{ t('delete') }}
+  </button>
+  @if (confirmingDelete()) {
+    <app-confirm-row
+      [message]="t('deleteConfirm', { title: current.title })"
+      [confirmLabel]="t('delete')"
+      (confirmed)="confirmDelete()"
+      (cancelled)="cancelDelete()" />
+  }
+}
