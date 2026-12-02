@@ -44,7 +44,7 @@ describe('functions/sync', () => {
       cursor: IMPORTED_AT,
       full: false,
       event: null,
-      docs: { guest: [], budget: [], task: [], table: [] },
+      docs: { guest: [], budget: [], task: [], table: [], group: [] },
     });
   });
 

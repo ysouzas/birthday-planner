@@ -23,7 +23,7 @@ const AGE_OPTION_TEXT: Record<AgeGroup, TextKey> = {
 let nextId = 0;
 
 /**
- * "+ Convidado": the two fields a new guest needs (name, age group). It is created pending, with no level, at the end
+ * "+ Convidado": the two fields a new guest needs (name, age group). It is created pending, in no family, at the end
  * of the list, with a client UUID; the rest is filled in on the guest's own screen.
  */
 @Component({

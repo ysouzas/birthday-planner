@@ -1,6 +1,6 @@
 ---
 name: festa-json
-description: Turns a vendor quote (a .md made from the vendor's PDF or e-mail) or a guest list (pasted text, spreadsheet, notes) into the Birthday Planner import JSON (schemaVersion 1, docs/SPEC.md section 12) for Admin › Importar: id rules, age groups, symmetric couples, parentIds pointing to other adults (never on staff), affinityLevels, budgets with price tiers, kids menu, staff price, VAT, extras and payments, plus validation and the privacy rules for the output file. Use whenever the user sends a quote, a proposal, a price table or a guest list, asks for "the JSON", "o arquivo de import", or wants data converted for the Import screen.
+description: Turns a vendor quote (a .md made from the vendor's PDF or e-mail) or a guest list (pasted text, spreadsheet, notes) into the Birthday Planner import JSON (schemaVersion 1, docs/SPEC.md section 12) for Admin › Importar: id rules, age groups, symmetric couples, parentIds pointing to other adults (never on staff), affinity families (groups with symmetric friends / acquaintances lines, guest groupId), budgets with price tiers, kids menu, staff price, VAT, extras and payments, plus validation and the privacy rules for the output file. Use whenever the user sends a quote, a proposal, a price table or a guest list, asks for "the JSON", "o arquivo de import", or wants data converted for the Import screen.
 ---
 
 # Quote or guest list → import JSON
@@ -34,7 +34,8 @@ Always the full envelope, even for one budget:
   "guests": [],
   "budgets": [],
   "tasks": [],
-  "tables": []
+  "tables": [],
+  "groups": []
 }
 ```
 
@@ -56,7 +57,7 @@ Always the full envelope, even for one budget:
   - guests `g01`, `g02`... in list order (`g001` once there are more than 99);
   - budgets `b-<vendor-slug>-<n>` (`b-venue-a-1`, `b-venue-a-2` for option II), slug lowercase ASCII with `-`;
   - fixed items `<budgetId>-x<n>`, payments `<budgetId>-p<n>`;
-  - tasks `t01`..., tables `tb01`....
+  - tasks `t01`..., tables `tb01`..., affinity families `f01`, `f02`....
 
 ## Guests
 
@@ -69,7 +70,7 @@ Always the full envelope, even for one budget:
     "ageGroup": "adult",
     "rsvp": "confirmed",
     "partnerId": "g02",
-    "affinityLevels": [1]
+    "groupId": "f01"
   },
   {
     "id": "g02",
@@ -78,7 +79,7 @@ Always the full envelope, even for one budget:
     "ageGroup": "adult",
     "rsvp": "pending",
     "partnerId": "g01",
-    "affinityLevels": [1, 2]
+    "groupId": "f01"
   },
   {
     "id": "g03",
@@ -87,7 +88,7 @@ Always the full envelope, even for one budget:
     "ageGroup": "child",
     "rsvp": "pending",
     "parentIds": ["g01", "g02"],
-    "affinityLevels": [1]
+    "groupId": "f01"
   },
   {
     "id": "g04",
@@ -96,7 +97,7 @@ Always the full envelope, even for one budget:
     "ageGroup": "infant",
     "rsvp": "pending",
     "parentIds": ["g02"],
-    "affinityLevels": [1]
+    "groupId": "f01"
   },
   {
     "id": "g05",
@@ -104,17 +105,16 @@ Always the full envelope, even for one budget:
     "name": "Fotógrafo E",
     "ageGroup": "staff",
     "rsvp": "confirmed",
-    "affinityLevels": [],
     "notes": "Equipe da fotografia"
   }
 ]
 ```
 
-- Required: `id`, `order` (1-based list position), `name` (as written, trimmed, ≤ 60 chars), `ageGroup`, `rsvp`,
-  `affinityLevels`. Optional: `partnerId`, `parentIds`, `phone`, `dietary`, `notes`. Never `tableId` / `tableLocked`
+- Required: `id`, `order` (1-based list position), `name` (as written, trimmed, ≤ 60 chars), `ageGroup`, `rsvp`.
+  Optional: `partnerId`, `parentIds`, `groupId`, `host`, `needsSeat`, `phone`, `dietary`, `notes`. Never `tableId` / `tableLocked`
   (seating is automatic) unless the user asks to pin someone.
 - `ageGroup` by age on the party date: up to 3 years `infant`, 4 to 12 `child`, 13+ `adult`; vendor crew
-  (photographers, staff the venue must feed) `staff`, with no partner, no parents and `affinityLevels: []`. Age unknown
+  (photographers, staff the venue must feed) `staff`, with no partner and no parents (a `groupId` is allowed). Age unknown
   for a child → ask; never guess between `infant` and `child` (it changes the price).
 - `needsSeat: true` only on an `infant` over 6 months on the party date (own chair at the table); younger babies
   leave it out. Unknown → ask.
@@ -126,14 +126,40 @@ Always the full envelope, even for one budget:
   not list the guest as its own parent. Children listed under a couple get both; under one person, that one. An adult
   son or daughter listed with their parents gets them too (they sit with that family). Never on staff (the import
   drops them with a warning).
-- `affinityLevels`: whole numbers from 1 (closest) upward, as many as apply (`[1, 2]` sits on the border between two
-  levels), `[]` = "Sem nível". Levels are numbers only (the app never shows `affinityLabels`); 1 is the
-  closest group (e.g. close family), then family, close friends, acquaintances; a list with headings by group gives the
-  level per heading. Missing = `[]`.
-  A couple gets the same levels; children may stay `[]` (they sit with their parents).
+- `groupId`: the guest's **affinity family** (a box in `groups`, see below). A whole family unit (couple, their
+  children, an adult child with her parents) gets the **same** `groupId`; a guest is in at most one family. A list
+  with headings by family or circle ("Família do pai", "Amigos do trabalho") gives one family per heading. Not sure
+  where someone belongs → leave `groupId` out (the app shows "Sem família") and list it in the answer.
+- `affinityLevels` (old levels): still read and exported, never used. Do not write it in new files (missing = `[]`);
+  keep it as is when regenerating from an export.
 - `host: true` only for the hosts ("donos da festa", usually the child's parents): close to everyone, they sit at the
   fixed hosts table. Leave it out for everyone else.
 - `phone` only if the list has it, as written with country code; `dietary` for restrictions ("sem glúten").
+
+## Affinity families (`groups`)
+
+```json
+[
+  { "id": "f01", "order": 1, "name": "Família A", "links": [{ "groupId": "f02", "kind": "friends" }] },
+  {
+    "id": "f02",
+    "order": 2,
+    "name": "Família B",
+    "links": [
+      { "groupId": "f01", "kind": "friends" },
+      { "groupId": "f03", "kind": "acquaintances" }
+    ]
+  },
+  { "id": "f03", "order": 3, "name": "Amigos C", "links": [{ "groupId": "f02", "kind": "acquaintances" }] }
+]
+```
+
+- One doc per family box: `id`, `order` (1-based), `name` (≤ 60 chars), `links`; optional `position` (`{ x, y }`,
+  integers within ±100000; leave it out and the app places the box). Optional array: missing = no families.
+- **Lines are symmetric:** if f01 lists f02 as `friends`, f02 lists f01 as `friends` too (same kind); at most one line
+  per pair, never to itself. `friends` = close (they would happily share a table), `acquaintances` = they know each
+  other. No line = they do not know each other. Ask when the list does not say.
+- The hosts' family needs no lines: it is linked to everyone automatically.
 
 ## Budgets (one doc per option)
 
@@ -214,7 +240,8 @@ A quote with "Opção I" and "Opção II" is **two** budgets of the same categor
 
 - Task: `{ "id": "t01", "title": "Pagar o sinal", "dueDate": null, "assignee": null, "done": false, "order": 1 }`,
   optional `budgetCategory`, `notes`. `assignee` must be the name of a person with an approved device, or `null`.
-- Table: `{ "id": "tb01", "name": "Mesa 1", "capacity": 10, "affinityLevel": 1, "order": 1 }`. Usually not needed:
+- Table: `{ "id": "tb01", "name": "Mesa 1", "capacity": 10, "order": 1 }` (`affinityLevel` is old and unused). Usually
+  not needed:
   seating is automatic.
 
 ## Ask, do not guess
@@ -229,8 +256,10 @@ illegible. Never invent a value, a partner, an age or a price.
 2. Every id matches `^[A-Za-z0-9_-]{1,64}$` and is unique per kind; ids of an earlier file reused.
 3. Enums valid (`ageGroup`, `rsvp`, `category`, `status`, `pricingMode`); `order` 1..N without gaps.
 4. Couples symmetric and existing; nobody is their own partner; `parentIds` ≤ 2, each another `adult`, not the partner,
-   no two guests each other's parents; staff has no links and `affinityLevels: []`.
-5. `affinityLevels` are whole numbers ≥ 1, no duplicates.
+   no two guests each other's parents; staff has no partner or parents.
+5. Every `groupId` points at a family in `groups` (else the import drops it with `import-group-ignored`); a family
+   unit shares one `groupId`; every line points at another family of the file that shows the same line back with the
+   same kind (`import-group-link-invalid`, `import-group-link-not-mutual`).
 6. Budgets: tiers sorted, ≥ 1 in `perPerson`; amounts ≥ 0; one `amount: null` payment at most; at most one `chosen`
    per category.
 7. Counts match the source: adults, paying children, infants and staff (e.g. "46 adultos + 13 crianças + 3 bebês, 2 da
@@ -242,6 +271,7 @@ path as an argument. Once `api/src/shared/import.ts` exists, also run the real v
 
 ## Answer format
 
-- The output path, then: "N convidados (A adultos, C crianças, B bebês, S equipe), M orçamentos (novos / atualizados)".
+- The output path, then: "N convidados (A adultos, C crianças, B bebês, S equipe), F famílias, M orçamentos (novos /
+  atualizados)".
 - The "a conferir" list and any assumption made (e.g. "Opção II tratada como orçamento separado").
 - Remind: import in Admin › Importar with **Juntar com o que existe**, check the summary screen, then confirm.

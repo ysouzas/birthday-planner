@@ -1,7 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { EventState } from '@core/event-state';
+import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
 import { Identity } from '@core/identity';
@@ -24,7 +26,7 @@ const LAYOUT_TEXT: Record<TableLayout, TextKey> = { separate: 'layout_separate',
 const PILL: Record<SeatTone, string> = { ok: 'pill-ok', warn: 'pill-warn', bad: 'pill-bad' };
 const FILL: Record<SeatTone, string> = { ok: 'bg-ok-fill', warn: 'bg-warn-fill', bad: 'bg-bad-fill' };
 
-/** Where a picker is open: the same person can show in a table and in the no-level list. */
+/** Where a picker is open: the same person can show in a table and in the "no family" list. */
 interface Pinning {
   place: string;
   guestId: Id;
@@ -32,19 +34,20 @@ interface Pinning {
 
 /**
  * "Mesas por afinidade" (docs/SPEC.md sections 7.4, 17 and 20; docs/ui.md): the seating is always automatic, derived
- * with `autoSeat` from the guests, tables and event settings and never stored. An admin sets the layout and the
+ * with `autoSeat` from the guests, their family boxes and lines, the tables and event settings and never stored. An admin sets the layout and the
  * default capacity and confirms the capacity with the venue (event settings: the API refuses them from any other
  * device); anyone creates tables and pins (or unpins) someone by hand. Only those writes reach the queue.
  */
 @Component({
   selector: 'app-tables',
-  imports: [GuestChips, NgTemplateOutlet],
+  imports: [GuestChips, NgTemplateOutlet, RouterLink],
   templateUrl: './tables.html',
   host: { class: 'flex w-full flex-col gap-2.5' },
 })
 export class Tables {
   private readonly i18n = inject(I18n);
   private readonly guests = inject(GuestsState);
+  private readonly groups = inject(GroupsState);
   private readonly tables = inject(TablesState);
   private readonly eventState = inject(EventState);
   protected readonly t = this.i18n.for(TABLES_TEXT);
@@ -54,7 +57,7 @@ export class Tables {
   protected readonly canEditSettings = inject(Identity).isAdmin;
   protected readonly view = computed(() => {
     const event = this.event();
-    return event ? seatingView(this.guests.guests(), this.tables.tables(), event) : null;
+    return event ? seatingView(this.guests.guests(), this.groups.groups(), this.tables.tables(), event) : null;
   });
   protected readonly options = computed<TableOption[]>(() =>
     (this.view()?.tables ?? []).map(table => ({ id: table.id, label: this.tableLabel(table) }))
@@ -107,10 +110,6 @@ export class Tables {
     return n === 1 ? this.t(one) : this.t(many, { n });
   }
 
-  protected levelTitle(level: number): string {
-    return this.t('level', { n: level });
-  }
-
   // Pinning --------------------------------------------------------------------------------------------------------
 
   protected openIn(place: string): Id | null {
@@ -144,13 +143,23 @@ export class Tables {
     this.closePicker();
   }
 
-  protected async createTable(level: number): Promise<void> {
+  /** An empty stored table with the default capacity: the seating fills it on its own. */
+  protected async createTable(): Promise<void> {
     const event = this.event();
     if (!event) {
       return;
     }
     const n = this.tables.tables().length + 1;
-    await this.storeTable(this.t('tableName', { n }), level, event.defaultTableCapacity);
+    await this.storeTable(this.t('tableName', { n }), event.defaultTableCapacity);
+  }
+
+  protected unlinkedText(table: TableView): string {
+    const names = table.chips.filter(chip => chip.unlinked).map(chip => chip.id);
+    return this.t('unlinkedNote', { names: this.names(names) });
+  }
+
+  protected hasUnlinked(table: TableView): boolean {
+    return table.chips.some(chip => chip.unlinked);
   }
 
   // Event settings -------------------------------------------------------------------------------------------------
@@ -187,7 +196,6 @@ export class Tables {
 
   private async storeTable(
     name: string,
-    level: number | null,
     capacity: number,
     marks: Pick<TableView, 'forHosts' | 'forStaff'> = { forHosts: false, forStaff: false }
   ): Promise<Id> {
@@ -196,7 +204,6 @@ export class Tables {
       name,
       capacity,
       order,
-      ...(level !== null && { affinityLevel: level }),
       ...(marks.forHosts && { forHosts: true }),
       ...(marks.forStaff && { forStaff: true }),
     });
@@ -204,7 +211,7 @@ export class Tables {
 
   /** A table the algorithm opened, stored as it is shown (the hosts and staff tables keep their mark). */
   private storeOpened(table: TableView): Promise<Id> {
-    return this.storeTable(this.tableLabel(table), table.level, table.capacity, table);
+    return this.storeTable(this.tableLabel(table), table.capacity, table);
   }
 
   private warningText(warning: SeatingWarning): string | null {

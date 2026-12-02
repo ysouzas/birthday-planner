@@ -46,16 +46,14 @@ export const TABLES_TEXT = {
     en: 'Only an administrator changes the layout and the seats.',
   },
 
-  level: { pt: 'Nível {n}', en: 'Level {n}' },
-  noLevelTables: { pt: 'Sem nível', en: 'No level' },
+  familiesTitle: { pt: 'Famílias', en: 'Families' },
+  noFamilyTables: { pt: 'Sem família', en: 'No family' },
   hostsTitle: { pt: 'Donos da festa', en: 'Hosts' },
   hostsTable: { pt: 'Mesa dos donos', en: 'Hosts table' },
   staffTitle: { pt: 'Equipe', en: 'Staff' },
   staffTable: { pt: 'Mesa da equipe', en: 'Staff table' },
-  noTable: { pt: 'Nenhuma mesa', en: 'No table' },
+  noTable: { pt: 'Nenhuma mesa ainda.', en: 'No table yet.' },
   createTable: { pt: 'Criar mesa', en: 'Create a table' },
-  levelWaitingOne: { pt: '1 pessoa deste nível.', en: '1 person of this level.' },
-  levelWaitingMany: { pt: '{n} pessoas deste nível.', en: '{n} people of this level.' },
 
   tableName: { pt: 'Mesa {n}', en: 'Table {n}' },
   occupancy: { pt: '{taken} de {capacity}', en: '{taken} of {capacity}' },
@@ -72,17 +70,23 @@ export const TABLES_TEXT = {
 
   infant: { pt: '· bebê', en: '· baby' },
   pinned: { pt: '· fixado', en: '· pinned' },
+  unlinkedMark: { pt: '· sem ligação', en: '· no link' },
+  unlinkedNote: {
+    pt: '{names}: sem família ou ligação com mais ninguém nesta mesa.',
+    en: '{names}: no family or line in common with anyone else at this table.',
+  },
   pendingHidden: { pt: '(falta confirmar)', en: '(to confirm)' },
 
   unseatedTitle: { pt: 'Sem mesa', en: 'Without a table' },
-  noLevelTitle: { pt: 'Sem nível', en: 'No level' },
-  noLevelHint: {
-    pt: 'Quem não tem nível completa as mesas que sobram.',
-    en: 'People without a level fill the seats left over.',
+  noFamilyTitle: { pt: 'Sem família', en: 'No family' },
+  noFamilyHint: {
+    pt: 'Quem não está numa família completa as mesas que sobram.',
+    en: 'People in no family fill the seats left over.',
   },
+  affinityLink: { pt: 'Colocar em famílias', en: 'Put them in families' },
   footnote: {
-    pt: 'Cada pessoa ocupa um lugar só, mesmo com mais de um nível. A equipe senta junta, na mesa da equipe.',
-    en: 'Each person takes one seat, even with more than one level. Staff sit together at the staff table.',
+    pt: 'Cada família senta junta, perto das famílias ligadas a ela. A equipe sem família senta junta, na mesa da equipe.',
+    en: 'Each family sits together, near the families linked to it. Staff in no family sit together at the staff table.',
   },
 
   pinGroup: { pt: 'Fixar {name}', en: 'Pin {name}' },
@@ -101,8 +105,8 @@ export const TABLES_TEXT = {
     en: 'The venue table limit ({max}) is reached: {names} without a table.',
   },
   warn_noRoomForWildcard: {
-    pt: 'Nenhuma mesa tem lugar para {names} (sem nível).',
-    en: 'No table has room for {names} (no level).',
+    pt: 'Nenhuma mesa tem lugar para {names} (sem ligação com ninguém).',
+    en: 'No table has room for {names} (no line to anyone).',
   },
   warn_pinnedTableMissing: {
     pt: '{name} estava fixado numa mesa que não existe mais e foi colocado automaticamente.',

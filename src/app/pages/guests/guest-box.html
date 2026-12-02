@@ -1,0 +1,5 @@
+@if (name(); as box) {
+  <span [class]="boxClass" data-testid="guest-box">{{ box }}</span>
+} @else if (showEmpty()) {
+  <span class="text-xs text-muted">{{ t('filterNoFamily') }}</span>
+}

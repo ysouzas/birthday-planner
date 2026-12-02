@@ -39,6 +39,7 @@ export const IMPORT_TEXT = {
   summary_budgets: { pt: 'Orçamentos', en: 'Budgets' },
   summary_tasks: { pt: 'Tarefas', en: 'Tasks' },
   summary_tables: { pt: 'Mesas', en: 'Tables' },
+  summary_groups: { pt: 'Famílias', en: 'Families' },
   whatChanges: { pt: 'O que muda', en: 'What changes' },
   change_created: { pt: 'Novos', en: 'New' },
   change_updated: { pt: 'Atualizados', en: 'Updated' },

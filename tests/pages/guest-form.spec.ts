@@ -8,7 +8,7 @@ import { GuestForm } from '@pages/guests/guest-form';
 import { textOf } from '../helpers/dom';
 import { seedGuests } from '../helpers/guests';
 import { useDeviceLanguage } from '../helpers/language';
-import { settle, until, useFakeIndexedDb } from '../helpers/sync';
+import { affinityGroup, settle, until, useFakeIndexedDb } from '../helpers/sync';
 
 @Component({
   imports: [GuestForm],
@@ -73,8 +73,8 @@ describe('GuestForm', () => {
     expect(value('Casal')).toBe('b');
     expect(value('Restrição alimentar')).toBe('Sem glúten');
     expect(value('Telefone')).toBe('');
-    // Numbers only (the event's labels are not shown), four at least.
-    expect(textOf(el.querySelector('[data-testid="levels"]'))).toBe('Nível 1 Nível 2 Nível 3 Nível 4');
+    expect(value('Família (afinidade)')).toBe('f1');
+    expect(el.querySelector('[data-testid="levels"]')).toBeNull();
   });
 
   it('saves a changed field as a one-field patch', async () => {
@@ -116,14 +116,25 @@ describe('GuestForm', () => {
     expect(queued()).toEqual([]);
   });
 
-  it('toggles affinity levels on both sides of the couple', async () => {
-    const { el, refresh } = await render('a');
-    const boxes = el.querySelectorAll<HTMLInputElement>('[data-testid="levels"] input');
-    boxes[1].click();
-    await refresh();
+  it('moves the whole family unit to another box, one op per member', async () => {
+    const { el, fill } = await render('a');
+    const options = [...el.querySelectorAll<HTMLOptionElement>('[data-testid="group"] option')].map(textOf);
+    expect(options).toEqual(['Sem família', 'Família A', 'Família B']);
+    await fill('[data-testid="group"]', 'f2');
     expect(queued()).toEqual([
-      { docId: 'a', action: 'patch', fields: { affinityLevels: [1, 2] } },
-      { docId: 'b', action: 'patch', fields: { affinityLevels: [1, 2] } },
+      { docId: 'a', action: 'patch', fields: { groupId: 'f2' } },
+      { docId: 'b', action: 'patch', fields: { groupId: 'f2' } },
+      { docId: 'c', action: 'patch', fields: { groupId: 'f2' } },
+    ]);
+  });
+
+  it('takes the family out of any box with "Sem família"', async () => {
+    const { el, fill } = await render('c');
+    expect(el.querySelector<HTMLSelectElement>('[data-testid="group"]')?.value).toBe('f1');
+    await fill('[data-testid="group"]', '');
+    expect(queued()).toEqual([
+      { docId: 'a', action: 'patch', fields: { groupId: null } },
+      { docId: 'b', action: 'patch', fields: { groupId: null } },
     ]);
   });
 
@@ -157,48 +168,34 @@ describe('GuestForm', () => {
     expect(adult.el.querySelector('[data-testid="needs-seat"]')).toBeNull();
   });
 
-  it('offers the next level once the highest is used, so a new level is created by ticking it', async () => {
-    const { el, refresh } = await render('g');
-    const boxes = () => el.querySelectorAll<HTMLInputElement>('[data-testid="levels"] input');
-    expect(boxes()).toHaveLength(4);
-    boxes()[3].click();
-    await until(() => queued().length > 0);
-    await refresh();
-    expect(queued()).toEqual([{ docId: 'g', action: 'patch', fields: { affinityLevels: [1, 2, 4] } }]);
-    expect(textOf(el.querySelector('[data-testid="levels"]'))).toBe('Nível 1 Nível 2 Nível 3 Nível 4 Nível 5');
+  it('says who the box applies to and which families it is linked to', async () => {
+    const { el } = await render('a');
+    const hint = textOf(el.querySelector('[data-testid="group-hint"]'));
+    expect(hint).toContain('Ligada a: Família B (amigos).');
+    expect(hint).toContain('Vale para a família toda: Guest B, Child C.');
   });
 
-  it('says a couple shares its levels', async () => {
-    const { el } = await render('a');
-    expect(textOf(el.querySelector('[data-testid="levels"]')?.closest('fieldset'))).toContain(
-      'Vale também para Guest B.'
+  it('the hosts’ box is linked to every family; a box without lines says so', async () => {
+    await TestBed.inject(GuestsState).setHost('d', true);
+    const hosts = await render('d');
+    expect(textOf(hosts.el.querySelector('[data-testid="group-links"]'))).toBe(
+      'Ligada a todas as famílias (família dos donos da festa).'
+    );
+    await seedGuests(undefined, undefined, [affinityGroup('f1', { name: 'Família A' })]);
+    const alone = await render('a');
+    expect(textOf(alone.el.querySelector('[data-testid="group-links"]'))).toBe(
+      'Ainda sem ligação com outras famílias.'
     );
   });
 
-  it('a host has every level instead of the checkboxes', async () => {
-    await TestBed.inject(GuestsState).setHost('g', true);
-    const { el } = await render('g');
-    expect(el.querySelector('[data-testid="levels"]')).toBeNull();
-    expect(textOf(el.querySelector('[data-testid="levels-note"]'))).toBe('Afinidade Todos (dono da festa)');
-  });
-
-  it('a child with parents follows their levels, with no field of its own', async () => {
-    const { el } = await render('c');
-    expect(el.querySelector('[data-testid="levels"]')).toBeNull();
-    expect(textOf(el.querySelector('[data-testid="levels-note"]'))).toBe('Afinidade Segue os pais: Nível 1');
-  });
-
-  it('a child of a host follows "Todos"', async () => {
-    await TestBed.inject(GuestsState).setHost('a', true);
-    const { el } = await render('c');
-    expect(textOf(el.querySelector('[data-testid="levels-note"]'))).toBe('Afinidade Segue os pais: Todos');
-  });
-
-  it('a child with no parent on the list keeps its own levels', async () => {
-    await TestBed.inject(GuestsState).patch('c', { parentIds: [] });
-    const { el } = await render('c');
-    expect(el.querySelector('[data-testid="levels"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="levels-note"]')).toBeNull();
+  it('the crew may be in a box too; with no box yet the form points to Afinidade', async () => {
+    const { el } = await render('s');
+    expect(el.querySelector('[data-testid="group"]')).not.toBeNull();
+    await seedGuests(undefined, undefined, []);
+    const empty = await render('g');
+    expect(textOf(empty.el.querySelector('[data-testid="group-hint"]'))).toBe(
+      'Nenhuma família ainda: crie em Convidados › Afinidade.'
+    );
   });
 
   it('a child has no host option', async () => {
@@ -209,11 +206,8 @@ describe('GuestForm', () => {
   it('sets the partner with one op on this guest; both sides show the couple', async () => {
     const { el, fill } = await render('g');
     await fill(byLabel(el, 'Casal'), 'd');
-    expect(queued()).toEqual([
-      { docId: 'g', action: 'patch', fields: { partnerId: 'd' } },
-      // The new couple shares the union of their levels.
-      { docId: 'd', action: 'patch', fields: { affinityLevels: [1, 2] } },
-    ]);
+    // Guest G had no box: the new family simply follows Guest D's.
+    expect(queued()).toEqual([{ docId: 'g', action: 'patch', fields: { partnerId: 'd' } }]);
     const state = TestBed.inject(GuestsState);
     expect(state.get('d')?.partnerId).toBe('g');
     expect(state.get('e')?.partnerId).toBeUndefined();

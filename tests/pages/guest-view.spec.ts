@@ -1,22 +1,10 @@
-import {
-  childHint,
-  levelFilter,
-  matchesFilters,
-  matchesSearch,
-  normalize,
-  parentNames,
-  searchLevels,
-  telHref,
-} from '@pages/guests/guest-view';
-import { effectiveLevels, guestsById } from '@shared/guests';
+import { childHint, matchesFilters, matchesSearch, normalize, parentNames, telHref } from '@pages/guests/guest-view';
+import { guestsById } from '@shared/guests';
 
 import { guestList } from '../helpers/guests';
 import { guest } from '../helpers/sync';
 
 const byId = guestsById(guestList());
-
-const own = (levels: number[]) => ({ everyone: false, levels });
-const everyone = { everyone: true, levels: [] };
 
 function find(id: string) {
   const found = byId.get(id);
@@ -28,47 +16,31 @@ function find(id: string) {
 
 describe('guest view helpers', () => {
   it('normalizes case and accents', () => {
-    expect(normalize('  Nível Sem GLÚTEN ')).toBe('nivel sem gluten');
+    expect(normalize('  Família Sem GLÚTEN ')).toBe('familia sem gluten');
   });
 
   it('matches any of the filters, everyone without one', () => {
     const adult = find('g');
-    const facts = { rsvp: 'pending' as const, affinity: own([1, 2]) };
+    const facts = { rsvp: 'pending' as const, box: null, hostFamily: false };
     expect(matchesFilters(adult, facts, new Set())).toBe(true);
-    expect(matchesFilters(adult, facts, new Set(['children', levelFilter(2)]))).toBe(true);
-    expect(matchesFilters(adult, facts, new Set(['children', 'noLevel']))).toBe(false);
+    expect(matchesFilters(adult, facts, new Set(['children', 'noFamily']))).toBe(true);
+    expect(matchesFilters(adult, { ...facts, box: 'Família A' }, new Set(['children', 'noFamily']))).toBe(false);
     expect(matchesFilters(adult, facts, new Set(['pending']))).toBe(true);
-    expect(matchesFilters(find('c'), { rsvp: 'confirmed', affinity: own([]) }, new Set(['children']))).toBe(true);
+    expect(matchesFilters(find('c'), { ...facts, rsvp: 'confirmed' }, new Set(['children']))).toBe(true);
   });
 
-  it('finds a host under every level and never under "Sem nível"', () => {
-    const host = { rsvp: 'confirmed' as const, affinity: everyone };
-    expect(matchesFilters(find('a'), host, new Set([levelFilter(2)]))).toBe(true);
-    expect(matchesFilters(find('a'), host, new Set([levelFilter(9)]))).toBe(true);
-    expect(matchesFilters(find('a'), host, new Set(['noLevel']))).toBe(false);
-    expect(matchesFilters(find('a'), { rsvp: 'confirmed', affinity: own([]) }, new Set(['noLevel']))).toBe(true);
+  it('never lists the hosts’ family under "Sem família"', () => {
+    const host = { rsvp: 'confirmed' as const, box: null, hostFamily: true };
+    expect(matchesFilters(find('a'), host, new Set(['noFamily']))).toBe(false);
   });
 
-  it('filters a child by the levels it takes from its parents', () => {
-    const child = find('c');
-    const facts = { rsvp: 'confirmed' as const, affinity: effectiveLevels(child, byId) };
-    expect(matchesFilters(child, facts, new Set([levelFilter(1)]))).toBe(true);
-    expect(matchesFilters(child, facts, new Set(['noLevel']))).toBe(false);
-  });
-
-  it('searches the name, dietary restriction, notes and level names', () => {
-    const names = (level: number) => [`Nível ${level}`];
-    expect(matchesSearch(find('a'), [1], 'gluten', names)).toBe(true);
-    expect(matchesSearch(find('a'), [1], 'nivel 1', names)).toBe(true);
-    expect(matchesSearch(find('a'), [1], 'nivel 2', names)).toBe(false);
-    expect(matchesSearch(find('s'), [], 'fotografia', names)).toBe(true);
-    expect(matchesSearch(find('s'), [], 'nivel', names)).toBe(false);
-    expect(matchesSearch(find('s'), [], '', names)).toBe(true);
-  });
-
-  it('searches a host by every known level', () => {
-    expect(searchLevels(everyone, [1, 2, 3])).toEqual([1, 2, 3]);
-    expect(searchLevels(own([2]), [1, 2, 3])).toEqual([2]);
+  it('searches the name, dietary restriction, notes and family box', () => {
+    expect(matchesSearch(find('a'), 'Família A', 'gluten')).toBe(true);
+    expect(matchesSearch(find('a'), 'Família A', 'familia a')).toBe(true);
+    expect(matchesSearch(find('a'), 'Família A', 'familia b')).toBe(false);
+    expect(matchesSearch(find('s'), null, 'fotografia')).toBe(true);
+    expect(matchesSearch(find('s'), null, 'familia')).toBe(false);
+    expect(matchesSearch(find('s'), null, '')).toBe(true);
   });
 
   it('says why a child counts the way it does', () => {

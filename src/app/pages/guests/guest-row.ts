@@ -4,19 +4,19 @@ import { RouterLink } from '@angular/router';
 import { StatusPill } from '@components/status-pill/status-pill';
 import { I18n } from '@core/i18n';
 
-import { GuestLevels } from './guest-levels';
+import { GuestBox } from './guest-box';
 import { STATUS_TEXT, STATUS_TONE } from './guest-view';
 import { GUESTS_TEXT } from './guests.i18n';
 
 import type { GuestRow } from './guest-view';
 
 /**
- * One person on a family card, as a link to their screen: name, level chips, the family or child line, the pending
+ * One person on a family card, as a link to their screen: name, family box chip, the household or child line, the pending
  * marker and the pill.
  */
 @Component({
   selector: 'app-guest-row',
-  imports: [GuestLevels, RouterLink, StatusPill],
+  imports: [GuestBox, RouterLink, StatusPill],
   templateUrl: './guest-row.html',
   host: { class: 'block' },
 })

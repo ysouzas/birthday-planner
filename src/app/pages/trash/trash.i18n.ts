@@ -16,6 +16,7 @@ export const TRASH_TEXT = {
   kind_budget: { pt: 'Orçamento', en: 'Budget' },
   kind_task: { pt: 'Tarefa', en: 'Task' },
   kind_table: { pt: 'Mesa', en: 'Table' },
+  kind_group: { pt: 'Família', en: 'Family' },
   kind_event: { pt: 'Festa', en: 'Party' },
   noLabel: { pt: '(sem nome)', en: '(no name)' },
   deletedBy: { pt: 'Excluído por {who} · {when}', en: 'Deleted by {who} · {when}' },

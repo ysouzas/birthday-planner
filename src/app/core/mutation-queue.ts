@@ -1,5 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 
+import { LINK_FIELD } from '@shared/groups';
+
 import { LocalDb } from './local-db';
 
 import type { ConflictChoice, ConflictRecord, QueuedOp, Snapshot } from './local-db';
@@ -43,11 +45,16 @@ const FALLBACK_ISSUE: Issue = { code: 'server-error' };
 
 const sameDoc = (a: NewOp, b: NewOp): boolean => a.target === b.target && a.docId === b.docId;
 
+/** A line between two boxes is one change per pair: two of them in a row are two ops, never one. */
+const drawsLine = (op: NewOp): boolean => Object.hasOwn(op.fields ?? {}, LINK_FIELD);
+
 /** Patches of the same doc touching only fields the waiting one already has: one op is enough. */
 function canCoalesce(tail: QueuedOp | undefined, op: NewOp): tail is QueuedOp {
   return (
     tail !== undefined &&
     !tail.sent &&
+    !drawsLine(op) &&
+    !drawsLine(tail.op) &&
     tail.op.action === 'patch' &&
     op.action === 'patch' &&
     sameDoc(tail.op, op) &&

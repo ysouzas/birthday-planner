@@ -16,6 +16,7 @@ export const CONFLICT_TEXT = {
   budget: { pt: 'Orçamento', en: 'Budget' },
   task: { pt: 'Tarefa', en: 'Task' },
   table: { pt: 'Mesa', en: 'Table' },
+  group: { pt: 'Família', en: 'Family' },
   event: { pt: 'Festa', en: 'Party' },
 } satisfies Messages;
 
@@ -28,6 +29,9 @@ export const FIELD_TEXT = {
   parentIds: { pt: 'pais', en: 'parents' },
   affinityLevels: { pt: 'níveis de afinidade', en: 'affinity levels' },
   affinityLevel: { pt: 'nível de afinidade', en: 'affinity level' },
+  groupId: { pt: 'família', en: 'family' },
+  position: { pt: 'posição', en: 'position' },
+  links: { pt: 'ligações', en: 'lines' },
   tableId: { pt: 'mesa', en: 'table' },
   tableLocked: { pt: 'mesa fixa', en: 'table locked' },
   needsSeat: { pt: 'precisa de cadeira', en: 'needs a seat' },

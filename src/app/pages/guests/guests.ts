@@ -1,39 +1,29 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { FilterChip } from '@components/filter-chip/filter-chip';
 import { KpiTile } from '@components/kpi-tile/kpi-tile';
 import { StatusPill } from '@components/status-pill/status-pill';
 import { EventState } from '@core/event-state';
+import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
 import { Store } from '@core/store';
 import { Viewport } from '@core/viewport';
-import {
-  countsByStatus,
-  effectiveLevels,
-  effectiveRsvp,
-  families,
-  guestsById,
-  headcount,
-  isChildAge,
-  isStaff,
-  levelsInUse,
-} from '@shared/guests';
+import { boxOfGuests, familyUnits } from '@shared/groups';
+import { countsByStatus, effectiveRsvp, families, guestsById, headcount, isChildAge, isStaff } from '@shared/guests';
 
-import { GuestLevels } from './guest-levels';
+import { GuestBox } from './guest-box';
 import { GuestNew } from './guest-new';
 import { GuestPanel } from './guest-panel';
 import { GuestRowItem } from './guest-row';
 import {
   AGE_TEXT,
   childHint,
-  levelFilter,
   matchesFilters,
   matchesSearch,
   normalize,
   parentNames,
-  searchLevels,
   STATUS_TEXT,
   STATUS_TONE,
 } from './guest-view';
@@ -74,7 +64,7 @@ interface Chip {
  */
 @Component({
   selector: 'app-guests',
-  imports: [FilterChip, GuestLevels, GuestNew, GuestPanel, GuestRowItem, KpiTile, StatusPill],
+  imports: [FilterChip, GuestBox, GuestNew, GuestPanel, GuestRowItem, KpiTile, RouterLink, StatusPill],
   templateUrl: './guests.html',
   host: { class: 'flex w-full flex-col gap-3' },
 })
@@ -83,6 +73,7 @@ export class Guests {
   private readonly router = inject(Router);
   private readonly store = inject(Store);
   private readonly state = inject(GuestsState);
+  private readonly groups = inject(GroupsState);
   private readonly event = inject(EventState).event;
   protected readonly desktop = inject(Viewport).desktop;
   protected readonly t = this.i18n.for(GUESTS_TEXT);
@@ -103,8 +94,22 @@ export class Guests {
   private readonly byId = computed(() => guestsById(this.state.guests()));
   private readonly guests = computed(() => this.state.guests().filter(guest => !isStaff(guest)));
   private readonly crew = computed(() => this.state.guests().filter(isStaff));
-  /** Levels are numbers only (spec 17): a chip per level someone has. */
-  private readonly levelsInUse = computed(() => levelsInUse(this.state.guests()));
+  /** Guest id → the name of their family unit's box (guests in no box are left out). */
+  private readonly boxNames = computed(() => {
+    const boxes = this.groups.byId();
+    return new Map(
+      [...boxOfGuests(this.state.guests(), boxes)].map(([id, groupId]) => [id, boxes.get(groupId)?.name ?? ''])
+    );
+  });
+  /** Everyone in a family unit with a host: they sit at the hosts table, so they never wait for a box. */
+  private readonly hostFamilies = computed(
+    () =>
+      new Set(
+        familyUnits(this.state.guests())
+          .filter(members => members.some(member => member.host === true))
+          .flatMap(members => members.map(member => member.id))
+      )
+  );
 
   protected readonly counts = computed(() => countsByStatus(this.state.guests()));
   private readonly people = computed(() =>
@@ -142,25 +147,19 @@ export class Guests {
     { label: this.t('filterAll'), filter: null },
     { label: this.t('filterAdults'), filter: 'adults' },
     { label: this.t('filterChildren'), filter: 'children' },
-    ...this.levelsInUse().map(n => ({
-      label: this.t('level', { n }),
-      filter: levelFilter(n),
-    })),
-    { label: this.t('filterNoLevel'), filter: 'noLevel' },
+    { label: this.t('filterNoFamily'), filter: 'noFamily' },
   ]);
 
   private readonly visible = computed(() => {
     const byId = this.byId();
     const filters = this.filters();
     const query = normalize(this.query());
-    const known = this.levelsInUse();
-    const levelNames = (n: number): string[] => [this.t('level', { n })];
+    const boxNames = this.boxNames();
+    const hostFamilies = this.hostFamilies();
     return (guest: Guest): boolean => {
-      const affinity = effectiveLevels(guest, byId);
-      return (
-        matchesFilters(guest, { rsvp: effectiveRsvp(guest, byId), affinity }, filters) &&
-        matchesSearch(guest, searchLevels(affinity, known), query, levelNames)
-      );
+      const box = boxNames.get(guest.id) ?? null;
+      const facts = { rsvp: effectiveRsvp(guest, byId), box, hostFamily: hostFamilies.has(guest.id) };
+      return matchesFilters(guest, facts, filters) && matchesSearch(guest, box, query);
     };
   });
 
@@ -314,11 +313,11 @@ export class Guests {
     return [couple, parentsText].filter(Boolean).join(' · ');
   }
 
-  private baseRow(guest: Guest, byId: GuestsById): Pick<GuestRow, 'guest' | 'status' | 'affinity' | 'pending'> {
+  private baseRow(guest: Guest, byId: GuestsById): Pick<GuestRow, 'guest' | 'status' | 'box' | 'pending'> {
     return {
       guest,
       status: effectiveRsvp(guest, byId),
-      affinity: effectiveLevels(guest, byId),
+      box: this.boxNames().get(guest.id) ?? null,
       pending: this.state.isPending(guest.id),
     };
   }
@@ -327,7 +326,7 @@ export class Guests {
     return {
       guest,
       status: 'staff',
-      affinity: effectiveLevels(guest, this.byId()),
+      box: this.boxNames().get(guest.id) ?? null,
       indent: false,
       line: guest.notes ?? '',
       family: this.t('none'),

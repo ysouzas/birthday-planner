@@ -30,7 +30,7 @@ const PROBLEM_TEXT: Record<ImportProblem, TextKey> = {
   empty: 'problem_empty',
 };
 
-const SUMMARY_KEYS: readonly (keyof ImportSummary)[] = ['guests', 'staff', 'budgets', 'tasks', 'tables'];
+const SUMMARY_KEYS: readonly (keyof ImportSummary)[] = ['guests', 'staff', 'budgets', 'tasks', 'tables', 'groups'];
 const CHANGE_KEYS: readonly (keyof ImportChanges)[] = ['created', 'updated', 'unchanged', 'deleted'];
 
 /**

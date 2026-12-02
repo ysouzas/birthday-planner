@@ -36,8 +36,8 @@ const FIELD_ERROR: Partial<Record<SettingsField, TextKey>> = {
 /**
  * "Configurações da festa" (docs/SPEC.md section 10, docs/ui.md "Configurações"): name, date and venue, the spending
  * ceiling, the headcount basis and the table settings, written through the queue like any change (works offline).
- * Checked with the same readers as the API before anything is queued; only changed fields are sent. Affinity
- * levels are plain numbers, so their labels are not edited. Shown to admins only, but this is not a
+ * Checked with the same readers as the API before anything is queued; only changed fields are sent. The old
+ * affinity level labels stay in the file, unused, and are not edited. Shown to admins only, but this is not a
  * security boundary: the event is a synced doc any approved device may patch (Mesas does, for layout and capacity).
  */
 @Component({

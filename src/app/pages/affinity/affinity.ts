@@ -1,0 +1,135 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { Segmented } from '@components/segmented/segmented';
+import { GroupsState } from '@core/groups-state';
+import { GuestsState } from '@core/guests-state';
+import { I18n } from '@core/i18n';
+
+import { AFFINITY_TEXT } from './affinity.i18n';
+import { AffinityCanvas } from './affinity-canvas';
+import { boxViews, lineViews, unitsWithoutBox } from './affinity-view';
+import { GroupPanel } from './group-panel';
+
+import type { BoxMove } from './affinity-canvas';
+import type { BoxView } from './affinity-view';
+import type { SegmentOption } from '@components/segmented/segmented';
+import type { Id } from '@shared/models';
+
+type AffinityView = 'canvas' | 'list';
+
+/** "Ligar a…": the box the line starts from, and the other box once picked. */
+interface Linking {
+  from: Id;
+  to: Id | null;
+}
+
+/**
+ * Convidados › Afinidade (docs/SPEC.md section 17, docs/ui.md "Afinidade"): the family boxes, who is in each and the
+ * lines between them, as a drawing (tap, drag) or as a list (keyboard and screen readers). The seating on Mesas
+ * reads these: families sit with the families they have the most lines to. Every approved device may edit them.
+ */
+@Component({
+  selector: 'app-affinity',
+  imports: [AffinityCanvas, GroupPanel, RouterLink, Segmented],
+  templateUrl: './affinity.html',
+  host: { class: 'flex w-full flex-col gap-3' },
+})
+export class Affinity {
+  private readonly groupsState = inject(GroupsState);
+  private readonly guestsState = inject(GuestsState);
+  protected readonly t = inject(I18n).for(AFFINITY_TEXT);
+
+  protected readonly view = signal<AffinityView>('canvas');
+  protected readonly selectedId = signal<Id | null>(null);
+  protected readonly linking = signal<Linking | null>(null);
+
+  protected readonly views = computed((): SegmentOption<AffinityView>[] => [
+    { value: 'canvas', label: this.t('view_canvas') },
+    { value: 'list', label: this.t('view_list') },
+  ]);
+  protected readonly boxes = computed(() => boxViews(this.groupsState.groups(), this.guestsState.guests()));
+  protected readonly lines = computed(() => lineViews(this.boxes(), this.groupsState.groups()));
+  protected readonly withoutBox = computed(() => unitsWithoutBox(this.guestsState.guests(), this.groupsState.groups()));
+  protected readonly peopleWithoutBox = computed(() => this.withoutBox().flat().length);
+  /** The box being edited; it may vanish (deleted on another device), and the panel closes. */
+  protected readonly selected = computed(() => this.boxes().find(box => box.id === this.selectedId()) ?? null);
+  /** "Família B (amigos), Família C (conhecidos)" per box, for the list view. */
+  protected readonly linkTexts = computed(() => {
+    const names = new Map(this.boxes().map(box => [box.id, box.name]));
+    const texts = new Map<Id, string>();
+    for (const line of this.lines()) {
+      for (const [own, other] of [
+        [line.from, line.to],
+        [line.to, line.from],
+      ] as const) {
+        const item = `${names.get(other) ?? ''} (${this.t(`kind_${line.kind}`)})`;
+        texts.set(own, texts.has(own) ? `${texts.get(own)}, ${item}` : item);
+      }
+    }
+    return texts;
+  });
+
+  protected readonly buttonClass =
+    'flex min-h-11 items-center justify-center rounded-lg px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+
+  protected memberText(box: BoxView): string {
+    return box.members.map(member => member.name).join(', ') || this.t('nobodyYet');
+  }
+
+  protected count(n: number): string {
+    return n === 1 ? this.t('withoutBoxOne') : this.t('withoutBoxMany', { n });
+  }
+
+  /** A new box at the end, open for a name. */
+  protected async create(): Promise<void> {
+    const n = this.groupsState.groups().length + 1;
+    const id = await this.groupsState.create(this.t('newGroupName', { n }));
+    this.linking.set(null);
+    this.selectedId.set(id);
+  }
+
+  /** A tap (drawing or list) edits a box, or, while "Ligar a…" waits, is the other end of the line. */
+  protected pick(id: Id): void {
+    const linking = this.linking();
+    if (linking && linking.from !== id) {
+      this.linking.set({ ...linking, to: id });
+      return;
+    }
+    if (!linking) {
+      this.select(id);
+    }
+  }
+
+  protected select(id: Id | null): void {
+    this.linking.set(null);
+    this.selectedId.set(this.selectedId() === id ? null : id);
+  }
+
+  protected moveBox({ id, position }: BoxMove): void {
+    void this.groupsState.move(id, position);
+  }
+
+  protected startLink(): void {
+    const from = this.selectedId();
+    if (from !== null) {
+      this.linking.set({ from, to: null });
+    }
+  }
+
+  protected pickTarget(to: Id): void {
+    const linking = this.linking();
+    if (linking) {
+      this.linking.set({ ...linking, to });
+    }
+  }
+
+  protected endLink(): void {
+    this.linking.set(null);
+  }
+
+  protected closePanel(): void {
+    this.linking.set(null);
+    this.selectedId.set(null);
+  }
+}

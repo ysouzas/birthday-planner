@@ -5,12 +5,18 @@
 import { seed } from './fake-tables.js';
 
 import type { Caller } from '../../src/app/access/ports.js';
-import type { Budget, EventDoc, Guest, PartyTable, Task } from '../../src/shared/models.js';
+import type { AffinityGroup, Budget, EventDoc, Guest, PartyTable, Task } from '../../src/shared/models.js';
 
 export const EVENT_ID = 'party-1';
 export const IMPORTED_AT = '2026-11-30T12:00:00.000Z';
 
-export const TABLE_OF = { guest: 'Guests', budget: 'Budgets', task: 'Tasks', table: 'PartyTables' } as const;
+export const TABLE_OF = {
+  guest: 'Guests',
+  budget: 'Budgets',
+  task: 'Tasks',
+  table: 'PartyTables',
+  group: 'AffinityGroups',
+} as const;
 
 const base = { eventId: EVENT_ID, updatedAt: IMPORTED_AT, updatedBy: 'Import' };
 
@@ -70,6 +76,15 @@ export const partyTable = (id: string, fields: Partial<PartyTable> = {}): PartyT
   ...fields,
 });
 
+export const affinityGroup = (id: string, fields: Partial<AffinityGroup> = {}): AffinityGroup => ({
+  ...base,
+  id,
+  name: `Família ${id}`,
+  order: 1,
+  links: [],
+  ...fields,
+});
+
 export const eventDoc = (fields: Partial<EventDoc> = {}): EventDoc => ({
   ...base,
   id: 'event',
@@ -97,6 +112,7 @@ export function seedRow(table: string, doc: { id: string; updatedAt: string; del
 export const seedGuest = (doc: Guest) => seedRow(TABLE_OF.guest, doc);
 export const seedBudget = (doc: Budget) => seedRow(TABLE_OF.budget, doc);
 export const seedEvent = (doc: EventDoc) => seedRow('Meta', doc);
+export const seedGroup = (doc: AffinityGroup) => seedRow(TABLE_OF.group, doc);
 
 export const DEVICE_A: Caller = { name: 'Guest A', deviceId: 'dev-a', label: 'Phone', role: 'user' };
 export const DEVICE_B: Caller = { name: 'Guest B', deviceId: 'dev-b', label: 'Laptop', role: 'user' };

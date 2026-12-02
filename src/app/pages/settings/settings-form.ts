@@ -6,7 +6,7 @@ import type { DocFields } from '@core/store';
 import type { EventSettings } from '@shared/import';
 import type { EventDoc, HeadcountBasis, TableLayout, WildcardMode } from '@shared/models';
 
-/** The fields this screen edits. Affinity levels are plain numbers: their labels are not edited here. */
+/** The fields this screen edits. The old affinity level labels stay in the file, unused, and are not edited. */
 export const SETTINGS_FIELDS = [
   'name',
   'date',
@@ -115,7 +115,7 @@ export function changedFields(event: EventDoc, fields: Partial<EventSettings>): 
   return Object.fromEntries(changed.map(field => [field, fields[field] ?? null])) as DocPatch<DocFields<EventDoc>>;
 }
 
-/** Every field of a new event: the defaults, no level labels, then what the form says. */
+/** Every field of a new event: the defaults (no old level labels), then what the form says. */
 export function newEventFields(fields: Partial<EventSettings>): DocFields<EventDoc> {
   const given = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
   return { ...DEFAULT_EVENT_SETTINGS, name: DEFAULT_EVENT_NAME, ...given };

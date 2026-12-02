@@ -1,21 +1,14 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 
 import { translateApiError } from '@core/api-error.i18n';
+import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
-import {
-  effectiveLevels,
-  guestLinkIssues,
-  guestsById,
-  canHaveParents,
-  isChildAge,
-  levelOptions,
-  MAX_PARENTS,
-  sanitizeGuestPatch,
-} from '@shared/guests';
+import { boxOfGuests, familyOf, hostBoxIds } from '@shared/groups';
+import { guestLinkIssues, guestsById, canHaveParents, MAX_PARENTS, sanitizeGuestPatch } from '@shared/guests';
 import { AGE_GROUPS } from '@shared/models';
 
-import { parentNames, telHref } from './guest-view';
+import { telHref } from './guest-view';
 import { GUESTS_TEXT } from './guests.i18n';
 
 import type { DocPatch } from '@core/doc-state';
@@ -29,7 +22,7 @@ type GuestEdit = DocPatch<DocFields<Guest>>;
 /** Free text fields, saved when the person leaves them. */
 export type TextField = 'name' | 'phone' | 'dietary' | 'notes';
 type OptionalTextField = Exclude<TextField, 'name'>;
-type FieldKey = TextField | 'ageGroup' | 'partner' | 'parents' | 'levels';
+type FieldKey = TextField | 'ageGroup' | 'partner' | 'parents' | 'group';
 
 const FIELD_LABEL: Record<FieldKey, TextKey> = {
   name: 'fieldName',
@@ -39,7 +32,7 @@ const FIELD_LABEL: Record<FieldKey, TextKey> = {
   ageGroup: 'fieldAgeGroup',
   partner: 'fieldPartner',
   parents: 'fieldParents',
-  levels: 'fieldLevels',
+  group: 'fieldGroup',
 };
 
 /** Blank clears an optional text (null on the wire: JSON drops undefined). */
@@ -73,6 +66,7 @@ export class GuestForm {
 
   private readonly i18n = inject(I18n);
   private readonly state = inject(GuestsState);
+  private readonly groupsState = inject(GroupsState);
   protected readonly t = this.i18n.for(GUESTS_TEXT);
 
   protected readonly uid = `guest-form-${++nextId}`;
@@ -87,7 +81,6 @@ export class GuestForm {
   private readonly adults = computed(() => this.state.guests().filter(guest => guest.ageGroup === 'adult'));
   protected readonly isAdult = computed(() => this.guest().ageGroup === 'adult');
   protected readonly isInfant = computed(() => this.guest().ageGroup === 'infant');
-  protected readonly isChild = computed(() => isChildAge(this.guest()));
   protected readonly partnerOptions = computed(() => this.adults().filter(adult => adult.id !== this.guest().id));
   /** Anyone but the crew may sit with their parents (spec 17). */
   protected readonly hasParentsField = computed(() => canHaveParents(this.guest()));
@@ -98,32 +91,35 @@ export class GuestForm {
       adult => adult.id !== guest.partnerId && !(adult.parentIds ?? []).includes(guest.id)
     );
   });
-  /** "Nível 1".."Nível N", and always the next one, so a new level is created by ticking it. */
-  protected readonly levels = computed(() =>
-    levelOptions(this.state.guests()).map(level => ({ level, label: this.t('level', { n: level }) }))
-  );
   protected readonly phoneHref = computed(() => telHref(this.guest().phone));
 
-  /** A child with parents on the list has no levels of its own: it follows them (spec 17). */
-  protected readonly followsParents = computed(
-    () => this.isChild() && parentNames(this.guest(), this.byId()).length > 0
-  );
-  protected readonly isHost = computed(() => this.guest().host === true);
-  /** "Nível 1 · Nível 2", "Todos" when a parent is a host, or "Sem nível". */
-  protected readonly parentsLevelsText = computed(() => {
-    const { everyone, levels } = effectiveLevels(this.guest(), this.byId());
-    if (everyone) {
-      return this.t('levelsEveryone');
+  /** Every family box, in the Afinidade order (the crew may be in one too). */
+  protected readonly groups = this.groupsState.groups;
+  private readonly boxOf = computed(() => boxOfGuests(this.state.guests(), this.groupsState.byId()));
+  /** The box of the guest's family unit (the first member in one), or '' for none. */
+  protected readonly groupId = computed(() => this.boxOf().get(this.guest().id) ?? '');
+  /** The others the box applies to: the family unit (couple, children, adult children). */
+  protected readonly familyNames = computed(() => {
+    const id = this.guest().id;
+    return familyOf(id, this.state.guests())
+      .filter(member => member.id !== id)
+      .map(member => member.name);
+  });
+  /** "Família B (amigos), Família C (conhecidos)", every family for the hosts' box, or none. */
+  protected readonly linksText = computed(() => {
+    const box = this.groupsState.byId().get(this.groupId());
+    if (!box) {
+      return null;
     }
-    return levels.map(n => this.t('level', { n })).join(' · ') || this.t('filterNoLevel');
+    if (hostBoxIds(this.state.guests(), this.boxOf()).has(box.id)) {
+      return this.t('groupLinksAll');
+    }
+    const links = box.links.flatMap(link => {
+      const other = this.groupsState.byId().get(link.groupId);
+      return other ? [this.t('groupLink', { name: other.name, kind: this.t(`kind_${link.kind}`) })] : [];
+    });
+    return links.length > 0 ? this.t('groupLinks', { links: links.join(', ') }) : this.t('groupLinksNone');
   });
-  /** The partner who shares the levels and the host mark, when the couple points both ways. */
-  protected readonly partnerName = computed(() => {
-    const guest = this.guest();
-    const partner = guest.partnerId ? this.byId().get(guest.partnerId) : undefined;
-    return partner?.partnerId === guest.id ? partner.name : null;
-  });
-
   protected id(field: string): string {
     return `${this.uid}-${field}`;
   }
@@ -179,17 +175,22 @@ export class GuestForm {
     if (this.refused('parents', issues)) {
       return;
     }
-    void this.state.patch(guest.id, { parentIds });
+    void this.saveParents(guest.id, parentIds);
   }
 
-  protected toggleLevel(level: number, on: boolean): void {
-    const current = this.guest().affinityLevels.filter(other => other !== level);
-    const { patch, issues } = sanitizeGuestPatch({ affinityLevels: on ? [...current, level] : current });
-    if (this.refused('levels', issues) || !patch.affinityLevels) {
+  /** The whole family unit moves to the box (or to none): one patch per member. */
+  protected saveGroup(groupId: string): void {
+    const { issues } = sanitizeGuestPatch({ groupId: groupId || null });
+    if (this.refused('group', issues)) {
       return;
     }
-    // A couple shares its levels: the partner gets the same patch.
-    void this.state.setLevels(this.guest().id, patch.affinityLevels);
+    void this.state.setGroup(this.guest().id, groupId || null);
+  }
+
+  /** A new parent may bring the guest into a family with a box: everyone goes to that box. */
+  private async saveParents(guestId: Id, parentIds: Id[]): Promise<void> {
+    await this.state.patch(guestId, { parentIds });
+    await this.state.alignGroup(guestId);
   }
 
   protected setNeedsSeat(on: boolean): void {

@@ -253,7 +253,7 @@ export const MAX_ORDER = 1_000_000;
 
 export type GuestsById = ReadonlyMap<Id, Guest>;
 
-/** Ages that follow their parents in the RSVP and the levels (an adult child answers for herself). */
+/** Ages that follow their parents in the RSVP (an adult child answers for herself). */
 export const CHILD_AGE_GROUPS: readonly AgeGroup[] = ['child', 'infant'];
 
 export const isActive = (doc: { deletedAt?: string }): boolean => doc.deletedAt === undefined;
@@ -345,43 +345,6 @@ export function countsByStatus(guests: readonly Guest[]): Record<Rsvp, number> {
     }
   }
   return counts;
-}
-
-/** The affinity a guest really has (spec 17), as screens and filters use it. */
-export interface Affinity {
-  /** A host, or a child of a host: close to every level (never "Sem nível"). */
-  everyone: boolean;
-  /** Levels ascending, no repeats. */
-  levels: number[];
-}
-
-/**
- * The affinity of a guest: a child or infant with parents on the list follows them (the union of their levels, or
- * everyone when a parent is a host); anyone else has their own levels, or everyone when a host.
- */
-export function effectiveLevels(guest: Guest, byId: GuestsById): Affinity {
-  const parents = isChildAge(guest) ? parentsOf(guest, byId) : [];
-  const sources = parents.length > 0 ? parents : [guest];
-  const levels = new Set(sources.flatMap(source => source.affinityLevels));
-  return {
-    everyone: sources.some(source => source.host === true),
-    levels: [...levels].sort((a, b) => a - b),
-  };
-}
-
-/** How many levels are offered before anyone uses them (levels are numbers only, spec 17). */
-export const MIN_LEVEL_OPTIONS = 4;
-
-/** Every level an active guest uses, ascending. */
-export function levelsInUse(guests: readonly Guest[]): number[] {
-  return [...new Set(guests.filter(isActive).flatMap(guest => guest.affinityLevels))].sort((a, b) => a - b);
-}
-
-/** The levels a guest can pick: 1..max(4, highest in use + 1), so a new level is created just by using it. */
-export function levelOptions(guests: readonly Guest[]): number[] {
-  const highest = Math.max(0, ...levelsInUse(guests));
-  const count = Math.min(MAX_AFFINITY_LEVEL, Math.max(MIN_LEVEL_OPTIONS, highest + 1));
-  return Array.from({ length: count }, (_level, index) => index + 1);
 }
 
 export interface Family {
@@ -555,6 +518,7 @@ export type GuestPatch = Pick<
   | 'rsvp'
   | 'parentIds'
   | 'affinityLevels'
+  | 'groupId'
   | 'host'
   | 'needsSeat'
   | 'tableId'
@@ -566,7 +530,7 @@ export type GuestPatch = Pick<
 
 const levelListReader = distinctListOf(integerIn(1, MAX_AFFINITY_LEVEL), MAX_AFFINITY_LEVEL);
 
-/** Whole levels from 1, no repeats, sorted ascending. */
+/** Whole levels from 1, no repeats, sorted ascending. Still read (older files), no longer used by any screen. */
 export const affinityLevelsReader: FieldReader<number[]> = (value, field) => {
   const read = levelListReader(value, field);
   return read.ok ? accepted([...read.value].sort((a, b) => a - b)) : read;
@@ -579,6 +543,7 @@ export const GUEST_PATCH_READERS: FieldReaders<GuestPatch> = {
   rsvp: oneOf(RSVPS),
   parentIds: optional(distinctListOf(docId, MAX_PARENTS)),
   affinityLevels: affinityLevelsReader,
+  groupId: optional(docId),
   host: optional(flag),
   needsSeat: optional(flag),
   tableId: optional(docId),

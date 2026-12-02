@@ -1,0 +1,104 @@
+<a
+  routerLink="/convidados"
+  class="-ml-2 flex min-h-11 items-center gap-1 self-start rounded-lg px-2 text-sm font-medium text-muted focus-visible:outline-2 focus-visible:outline-accent"
+  [attr.aria-label]="t('backLabel')">
+  <svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    class="size-4 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
+    <path d="M15 6l-6 6 6 6" />
+  </svg>
+  {{ t('back') }}
+</a>
+
+<header class="flex min-h-11 items-center justify-between gap-2">
+  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+  <button type="button" data-testid="add-group" [class]="`${buttonClass} bg-accent text-on-accent`" (click)="create()">
+    {{ t('addGroup') }}
+  </button>
+</header>
+<p class="text-sm text-muted">{{ t('intro') }}</p>
+
+<div class="flex flex-wrap items-center justify-between gap-2">
+  <div class="flex items-center gap-2">
+    <span id="affinity-view-title" class="text-xs text-muted">{{ t('viewTitle') }}</span>
+    <app-segmented
+      class="w-48"
+      labelledBy="affinity-view-title"
+      [options]="views()"
+      [value]="view()"
+      (changed)="view.set($event)" />
+  </div>
+  @if (peopleWithoutBox() > 0) {
+    <p class="text-xs text-muted" data-testid="without-box">{{ count(peopleWithoutBox()) }}</p>
+  }
+</div>
+
+@if (boxes().length === 0) {
+  <div class="card flex flex-col gap-1 py-5" data-testid="affinity-empty">
+    <p class="text-[15px] font-semibold">{{ t('empty') }}</p>
+    <p class="text-sm text-muted">{{ t('emptyHint') }}</p>
+  </div>
+} @else {
+  <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
+    <div class="flex min-w-0 flex-1 flex-col gap-2">
+      @if (view() === 'canvas') {
+        <p class="text-xs text-muted">{{ t('canvasHint') }}</p>
+        <app-affinity-canvas
+          [boxes]="boxes()"
+          [lines]="lines()"
+          [selectedId]="selectedId()"
+          [linkFromId]="linking()?.from ?? null"
+          (picked)="pick($event)"
+          (moved)="moveBox($event)" />
+      } @else {
+        <ul class="flex flex-col gap-2" data-testid="affinity-list">
+          @for (box of boxes(); track box.id) {
+            <li>
+              <button
+                type="button"
+                [class]="
+                  box.id === selectedId()
+                    ? 'card flex w-full flex-col items-start gap-1 text-left ring-2 ring-ink focus-visible:outline-2 focus-visible:outline-accent'
+                    : 'card flex w-full flex-col items-start gap-1 text-left focus-visible:outline-2 focus-visible:outline-accent'
+                "
+                [attr.data-testid]="`list-${box.id}`"
+                [attr.aria-pressed]="box.id === selectedId()"
+                (click)="pick(box.id)">
+                <span class="flex flex-wrap items-center gap-2">
+                  <span class="text-[15px] font-semibold">{{ box.name }}</span>
+                  @if (box.hosts) {
+                    <span class="pill-info">{{ t('hostsMark') }}</span>
+                  }
+                </span>
+                <span class="text-sm">{{ memberText(box) }}</span>
+                <span class="text-xs text-muted">{{ linkTexts().get(box.id) ?? t('noLinks') }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <aside
+      class="card flex w-full flex-none flex-col px-4 py-4 lg:sticky lg:top-7 lg:w-[340px]"
+      data-testid="group-panel"
+      [attr.aria-label]="selected() ? t('panelLabel', { name: selected()?.name ?? '' }) : t('pickBox')">
+      @if (selected(); as box) {
+        <app-group-panel
+          [box]="box"
+          [boxes]="boxes()"
+          [withoutBox]="withoutBox()"
+          [linking]="linking()?.from === box.id"
+          [linkToId]="linking()?.to ?? null"
+          (linkStarted)="startLink()"
+          (linkTargetPicked)="pickTarget($event)"
+          (linkEnded)="endLink()"
+          (closed)="closePanel()"
+          (deleted)="closePanel()" />
+      } @else {
+        <p class="text-sm text-muted">{{ t('pickBox') }}</p>
+      }
+    </aside>
+  </div>
+}

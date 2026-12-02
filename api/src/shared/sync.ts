@@ -13,7 +13,7 @@
  * This file imports only from shared/: it is compiled by both the API and the app (`@shared/sync`).
  */
 import type { Issue } from './errors.js';
-import type { Budget, DocKind, EventDoc, Guest, Id, IsoDateTime, PartyTable, Task } from './models.js';
+import type { AffinityGroup, Budget, DocKind, EventDoc, Guest, Id, IsoDateTime, PartyTable, Task } from './models.js';
 
 /** The document type behind each kind. */
 export interface DocByKind {
@@ -21,6 +21,7 @@ export interface DocByKind {
   budget: Budget;
   task: Task;
   table: PartyTable;
+  group: AffinityGroup;
 }
 export type AnyDoc = DocByKind[DocKind];
 

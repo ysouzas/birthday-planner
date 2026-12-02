@@ -17,6 +17,11 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'convidados' },
       { path: 'convidados', loadComponent: () => import('./pages/guests/guests').then(m => m.Guests) },
+      // Before ':id', so "afinidade" is never read as a guest id.
+      {
+        path: 'convidados/afinidade',
+        loadComponent: () => import('./pages/affinity/affinity').then(m => m.Affinity),
+      },
       {
         path: 'convidados/:id',
         loadComponent: () => import('./pages/guests/guest-detail').then(m => m.GuestDetail),

@@ -44,6 +44,10 @@ export const API_ERRORS = {
   'guest-parent-invalid': 'A parent must be another adult on the list',
   'guest-parent-partner': 'A parent cannot also be the partner',
   'guest-parent-cycle': "Two guests cannot be each other's parents",
+  'guest-group-invalid': 'This family box does not exist (it may have been deleted)',
+
+  // Affinity families
+  'group-link-invalid': 'A line joins two different family boxes',
 
   // Budgets
   'budget-tier-required': 'A per-person budget needs at least one price tier',
@@ -65,6 +69,9 @@ export const API_ERRORS = {
   'import-chosen-repeated': 'More than one chosen budget for {category}',
   'import-parents-ignored': 'Guest {id} is on the crew: its parents were ignored',
   'import-table-ignored': 'Guest {id}: table {tableId} is not in the file, the pin was ignored',
+  'import-group-ignored': 'Guest {id}: family box {groupId} is not in the file, it was ignored',
+  'import-group-link-invalid': 'Family {id}: line to {groupId} must point at another family in the file',
+  'import-group-link-not-mutual': 'Families {id} and {groupId} do not show the same line on both sides',
 
   // Sync
   'doc-deleted': 'This item was deleted. Restore it from the trash first',

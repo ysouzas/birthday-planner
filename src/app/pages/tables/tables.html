@@ -132,11 +132,11 @@
               @case ('staff') {
                 {{ t('staffTitle') }}
               }
-              @case ('level') {
-                {{ levelTitle(block.level) }}
+              @case ('guests') {
+                {{ t('familiesTitle') }}
               }
-              @case ('noLevel') {
-                {{ t('noLevelTables') }}
+              @case ('noFamily') {
+                {{ t('noFamilyTables') }}
               }
             }
           </h2>
@@ -151,18 +151,17 @@
               <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: table }" />
             }
           </div>
-        } @else if (block.kind === 'level') {
-          <div
-            class="flex flex-col gap-2 rounded-xl border border-dashed border-line-strong px-3.5 py-3"
-            data-testid="level-empty">
-            <div class="flex items-center justify-between gap-3">
-              <p class="text-[15px] font-semibold">{{ t('noTable') }}</p>
-              <button type="button" data-testid="create-table" [class]="buttonClass" (click)="createTable(block.level)">
-                {{ t('createTable') }}
-              </button>
-            </div>
-            <p class="text-xs text-muted">{{ count(block.people, 'levelWaitingOne', 'levelWaitingMany') }}</p>
-          </div>
+        } @else if (block.kind === 'guests') {
+          <p class="text-xs text-muted" data-testid="guests-empty">{{ t('noTable') }}</p>
+        }
+        @if (block.kind === 'guests') {
+          <button
+            type="button"
+            data-testid="create-table"
+            [class]="`${buttonClass} self-start`"
+            (click)="createTable()">
+            {{ t('createTable') }}
+          </button>
         }
       </section>
     }
@@ -185,18 +184,29 @@
       </section>
     }
 
-    @if (seating.noLevel.length > 0) {
-      <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="tables-no-level-title" data-testid="tables-no-level">
-        <h2 id="tables-no-level-title" [class]="sectionTitleClass">
-          {{ t('noLevelTitle') }} · {{ seating.noLevel.length }}
+    @if (seating.noFamily.length > 0) {
+      <section
+        class="mt-1.5 flex flex-col gap-2"
+        aria-labelledby="tables-no-family-title"
+        data-testid="tables-no-family">
+        <h2 id="tables-no-family-title" [class]="sectionTitleClass">
+          {{ t('noFamilyTitle') }} · {{ seating.noFamily.length }}
         </h2>
         <div class="card flex flex-col gap-2">
-          <p class="text-xs text-muted">{{ t('noLevelHint') }}</p>
+          <p class="text-xs text-muted">
+            {{ t('noFamilyHint') }}
+            <a
+              routerLink="/convidados/afinidade"
+              data-testid="affinity-link"
+              [class]="`font-semibold underline underline-offset-2 ${focusClass}`">
+              {{ t('affinityLink') }}
+            </a>
+          </p>
           <app-guest-chips
-            [chips]="seating.noLevel"
+            [chips]="seating.noFamily"
             [options]="options()"
-            [openId]="openIn('no-level')"
-            (toggled)="toggle('no-level', $event)"
+            [openId]="openIn('no-family')"
+            (toggled)="toggle('no-family', $event)"
             (pinned)="pin($event)"
             (unpinned)="unpin($event)"
             (closed)="closePicker()" />
@@ -219,6 +229,9 @@
       <h3 [id]="`table-${table.id}-name`" class="text-[15px] font-semibold">{{ tableLabel(table) }}</h3>
       <span [class]="pillClass(table)" data-testid="table-pill">{{ occupancy(table) }}</span>
     </div>
+    @if (table.families.length > 0) {
+      <p class="text-xs text-muted" data-testid="table-families">{{ table.families.join(' · ') }}</p>
+    }
     <div class="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
       <div [class]="fillClass(table)" [style.width.%]="table.fill"></div>
     </div>
@@ -236,6 +249,9 @@
     }
     @if (table.over > 0) {
       <p class="text-[13px] text-bad" data-testid="table-over">{{ overText(table.over) }}</p>
+    }
+    @if (hasUnlinked(table)) {
+      <p class="text-[13px] text-warn" data-testid="table-unlinked">{{ unlinkedText(table) }}</p>
     }
   </article>
 </ng-template>

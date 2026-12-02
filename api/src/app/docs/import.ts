@@ -16,7 +16,7 @@ import { MAX_ATTEMPTS, trashEntry, writeContext } from './trash.js';
 
 import type { Issue } from '../../shared/errors.js';
 import type { ExportFile, ImportData, ImportSummary } from '../../shared/import.js';
-import type { Budget, DocKind, EventDoc, Guest, Id } from '../../shared/models.js';
+import type { AffinityGroup, Budget, DocKind, EventDoc, Guest, Id } from '../../shared/models.js';
 import type { AnyDoc } from '../../shared/sync.js';
 import type { Caller } from '../access/ports.js';
 import type { Doc, DocRepo, DocsDeps, StoredDoc, StoredTrash } from './ports.js';
@@ -36,7 +36,7 @@ export function parseImportMode(raw: string | null): ImportMode {
 /** `?dryRun=1` (or `true`). */
 export const isDryRun = (raw: string | null): boolean => raw === '1' || raw === 'true';
 
-/** Docs per outcome, over the four kinds (the event is reported on its own). */
+/** Docs per outcome, over the doc kinds (the event is reported on its own). */
 export interface ImportChanges {
   created: number;
   updated: number;
@@ -55,8 +55,8 @@ export interface ImportOutcome {
   event: EventChange;
 }
 
-const KINDS: readonly DocKind[] = ['guest', 'budget', 'task', 'table'];
-const COLLECTIONS = { guest: 'guests', budget: 'budgets', task: 'tasks', table: 'tables' } as const;
+const KINDS: readonly DocKind[] = ['guest', 'budget', 'task', 'table', 'group'];
+const COLLECTIONS = { guest: 'guests', budget: 'budgets', task: 'tasks', table: 'tables', group: 'groups' } as const;
 
 interface KindPlan {
   kind: DocKind;
@@ -103,18 +103,35 @@ function repairBudget(budget: Budget, fileChosen: ReadonlySet<string>): Budget {
   return budget.status === 'chosen' && fileChosen.has(budget.category) ? { ...budget, status: 'received' } : budget;
 }
 
+/** A family box kept from before keeps only the lines the other box still shows back with the same kind. */
+function repairGroup(group: AffinityGroup, final: ReadonlyMap<Id, Doc>): AffinityGroup {
+  const links = group.links.filter(link => {
+    const other = final.get(link.groupId) as AffinityGroup | undefined;
+    return other?.links.some(back => back.groupId === group.id && back.kind === link.kind) === true;
+  });
+  return links.length === group.links.length ? group : { ...group, links };
+}
+
+function repairOne(kind: DocKind, doc: Doc, final: ReadonlyMap<Id, Doc>, fileChosen: ReadonlySet<string>): Doc {
+  switch (kind) {
+    case 'guest':
+      return repairGuest(doc as Guest, final);
+    case 'budget':
+      return repairBudget(doc as Budget, fileChosen);
+    case 'group':
+      return repairGroup(doc as AffinityGroup, final);
+    default:
+      return doc;
+  }
+}
+
 function repairs(kind: DocKind, kept: readonly StoredDoc[], fileDocs: readonly Doc[]): Change[] {
   const final = new Map<Id, Doc>([...kept.map(row => row.doc), ...fileDocs].map(doc => [doc.id, doc]));
   const fileChosen = new Set<string>(
     kind === 'budget' ? (fileDocs as Budget[]).filter(doc => doc.status === 'chosen').map(doc => doc.category) : []
   );
   return kept.flatMap(row => {
-    const next =
-      kind === 'guest'
-        ? repairGuest(row.doc as Guest, final)
-        : kind === 'budget'
-          ? repairBudget(row.doc as Budget, fileChosen)
-          : row.doc;
+    const next = repairOne(kind, row.doc, final, fileChosen);
     return sameData(row.doc, next) ? [] : [{ old: row, next }];
   });
 }
@@ -266,11 +283,12 @@ export async function importFile(
 
 /** The backup file: every active doc in the import format (it validates as an import). */
 export async function exportAll(deps: DocsDeps): Promise<ExportFile> {
-  const [guests, budgets, tasks, tables, event] = await Promise.all([
+  const [guests, budgets, tasks, tables, groups, event] = await Promise.all([
     deps.docs.guest.listAll(),
     deps.docs.budget.listAll(),
     deps.docs.task.listAll(),
     deps.docs.table.listAll(),
+    deps.docs.group.listAll(),
     deps.event.get(),
   ]);
   return buildExport({
@@ -279,6 +297,7 @@ export async function exportAll(deps: DocsDeps): Promise<ExportFile> {
     budgets: budgets.map(row => row.doc),
     tasks: tasks.map(row => row.doc),
     tables: tables.map(row => row.doc),
+    groups: groups.map(row => row.doc),
     exportedAt: isoAt(deps.now()),
   });
 }

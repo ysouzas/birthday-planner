@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 import { SyncApi } from '@core/sync-api';
 
 import type { Provider } from '@angular/core';
-import type { EventDoc, Guest, Id } from '@shared/models';
+import type { AffinityGroup, EventDoc, Guest, Id } from '@shared/models';
 import type { MutationOp, MutationResult, MutationsResponse, SyncResponse } from '@shared/sync';
 
 /** A clean in-memory IndexedDB for every test of the spec (no state leaks between tests). */
@@ -64,6 +64,20 @@ export function guest(id: Id, overrides: Partial<Guest> = {}): Guest {
   };
 }
 
+/** A fictitious family box as the server stores it. */
+export function affinityGroup(id: Id, overrides: Partial<AffinityGroup> = {}): AffinityGroup {
+  return {
+    id,
+    eventId: 'party-1',
+    updatedAt: T0,
+    updatedBy: 'Guest A',
+    order: 1,
+    name: `Família ${id}`,
+    links: [],
+    ...overrides,
+  };
+}
+
 export function eventDoc(overrides: Partial<EventDoc> = {}): EventDoc {
   return {
     id: 'event',
@@ -91,7 +105,7 @@ export function syncAnswer(
     full: false,
     event: null,
     ...rest,
-    docs: { guest: [], budget: [], task: [], table: [], ...docs },
+    docs: { guest: [], budget: [], task: [], table: [], group: [], ...docs },
   };
 }
 

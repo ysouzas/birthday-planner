@@ -1,0 +1,163 @@
+<div class="flex items-start justify-between gap-2">
+  <h2 class="font-display text-lg font-bold break-words" data-testid="panel-title">{{ box().name }}</h2>
+  <button
+    type="button"
+    class="-mt-1 -mr-1 flex min-h-11 min-w-11 flex-none items-center justify-center rounded-lg text-muted focus-visible:outline-2 focus-visible:outline-accent"
+    data-testid="panel-close"
+    [attr.aria-label]="t('close')"
+    (click)="closed.emit()">
+    ✕
+  </button>
+</div>
+
+@if (box().hosts) {
+  <p class="pill-info self-start" data-testid="panel-hosts">{{ t('hostsNote') }}</p>
+}
+
+<div class="flex flex-col gap-1">
+  <label [for]="id('name')" [class]="labelClass">{{ t('fieldName') }}</label>
+  <input
+    #nameInput
+    type="text"
+    autocomplete="off"
+    data-testid="group-name"
+    [id]="id('name')"
+    [class]="fieldClass"
+    [value]="box().name"
+    [maxLength]="maxName"
+    [attr.aria-invalid]="nameError() ? true : null"
+    [attr.aria-describedby]="nameError() ? id('name-error') : null"
+    (change)="rename(nameInput.value)" />
+  @if (nameError()) {
+    <p [id]="id('name-error')" class="text-xs text-bad" role="alert">{{ t('nameInvalid', { max: maxName }) }}</p>
+  }
+</div>
+
+<section class="flex flex-col gap-1.5" [attr.aria-labelledby]="id('members')">
+  <h3 [id]="id('members')" [class]="labelClass">{{ t('membersTitle') }}</h3>
+  @for (unit of box().units; track unit[0].id) {
+    <div class="flex items-center justify-between gap-2 rounded-[10px] bg-canvas px-3 py-1.5" data-testid="unit">
+      <span class="text-sm">{{ unitNames(unit) }}</span>
+      <button
+        type="button"
+        [class]="buttonClass"
+        [attr.aria-label]="t('removeUnitLabel', { names: unitNames(unit) })"
+        (click)="remove(unit)">
+        {{ t('removeUnit') }}
+      </button>
+    </div>
+  } @empty {
+    <p class="text-sm text-muted">{{ t('nobodyYet') }}</p>
+  }
+  <label [for]="id('add')" class="mt-1 text-xs text-muted">{{ t('addPerson') }}</label>
+  @if (withoutBox().length > 0) {
+    <select #addSelect data-testid="group-add" [id]="id('add')" [class]="fieldClass" (change)="add(addSelect)">
+      <option value="">{{ t('addPersonChoose') }}</option>
+      @for (unit of withoutBox(); track unit[0].id) {
+        <option [value]="unit[0].id">{{ unitNames(unit) }}</option>
+      }
+    </select>
+  } @else {
+    <p [id]="id('add')" class="text-sm text-muted">{{ t('addPersonNone') }}</p>
+  }
+</section>
+
+<section class="flex flex-col gap-1.5" [attr.aria-labelledby]="id('links')">
+  <h3 [id]="id('links')" [class]="labelClass">{{ t('linksTitle') }}</h3>
+  @for (link of links(); track link.id) {
+    <div class="flex flex-wrap items-center gap-2" [attr.data-testid]="`link-${link.id}`">
+      <span class="min-w-0 flex-1 text-sm font-medium">{{ link.name }}</span>
+      <select
+        #kindSelect
+        class="min-h-11 rounded-[10px] border border-line-strong bg-surface px-2 text-ink focus-visible:outline-2 focus-visible:outline-accent"
+        data-testid="link-kind"
+        [attr.aria-label]="t('linkKindLabel', { name: link.name })"
+        (change)="setKind(link.id, kindSelect.value)">
+        @for (kind of kinds; track kind) {
+          <option [value]="kind" [selected]="kind === link.kind">{{ t(`kind_${kind}`) }}</option>
+        }
+      </select>
+      <button
+        type="button"
+        data-testid="unlink"
+        [class]="buttonClass"
+        [attr.aria-label]="t('unlinkLabel', { name: link.name })"
+        (click)="unlink(link.id)">
+        {{ t('unlink') }}
+      </button>
+    </div>
+  } @empty {
+    <p class="text-sm text-muted">{{ t('noLinks') }}</p>
+  }
+
+  @if (linking()) {
+    <div
+      class="flex flex-col gap-2 rounded-[10px] bg-canvas px-3 py-3"
+      role="group"
+      data-testid="linking"
+      [attr.aria-labelledby]="id('link-target')">
+      @if (targetName(); as other) {
+        <p [id]="id('link-target')" class="text-sm font-semibold">
+          {{ t('linkKindQuestion', { a: box().name, b: other }) }}
+        </p>
+        <div class="flex gap-2">
+          @for (kind of kinds; track kind) {
+            <button
+              type="button"
+              [attr.data-testid]="`link-as-${kind}`"
+              [class]="`${buttonClass} flex-1`"
+              (click)="link(kind)">
+              {{ t(`kind_${kind}`) }}
+            </button>
+          }
+        </div>
+      } @else if (targets().length > 0) {
+        <label [id]="id('link-target')" [for]="id('target')" class="text-sm font-semibold">
+          {{ t('linkTarget', { name: box().name }) }}
+        </label>
+        <p class="text-xs text-muted">{{ t('linkPickHint') }}</p>
+        <select
+          #targetSelect
+          data-testid="link-target"
+          [id]="id('target')"
+          [class]="fieldClass"
+          (change)="pickTarget(targetSelect.value)">
+          <option value="">{{ t('linkTargetChoose') }}</option>
+          @for (target of targets(); track target.id) {
+            <option [value]="target.id">{{ target.name }}</option>
+          }
+        </select>
+      } @else {
+        <p [id]="id('link-target')" class="text-sm">{{ t('linkNoTarget') }}</p>
+      }
+      <button type="button" data-testid="link-cancel" [class]="buttonClass" (click)="linkEnded.emit()">
+        {{ t('cancelLink') }}
+      </button>
+    </div>
+  } @else {
+    <button
+      type="button"
+      data-testid="link-start"
+      [class]="`${buttonClass} self-start`"
+      [disabled]="targets().length === 0"
+      (click)="linkStarted.emit()">
+      {{ t('linkTo') }}
+    </button>
+  }
+</section>
+
+@if (confirmingDelete()) {
+  <app-confirm-row
+    [message]="t('deleteConfirm', { name: box().name })"
+    [confirmLabel]="t('deleteAction')"
+    (confirmed)="deleteBox()"
+    (cancelled)="confirmingDelete.set(false)" />
+} @else {
+  <button
+    type="button"
+    data-testid="group-delete"
+    class="flex min-h-11 items-center justify-center self-start rounded-lg px-3 text-sm font-semibold text-bad focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    (click)="confirmingDelete.set(true)">
+    {{ t('deleteGroup') }}
+  </button>
+}

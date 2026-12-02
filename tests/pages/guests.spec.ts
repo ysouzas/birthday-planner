@@ -74,7 +74,7 @@ describe('Guests', () => {
       const { el } = await render('pt-PT');
       expect(text(el.querySelector('h1'))).toBe('Convidados');
       expect(el.querySelector<HTMLInputElement>('#guests-search')?.placeholder).toBe(
-        'Buscar por nome, restrição ou nível'
+        'Buscar por nome, restrição ou família'
       );
     });
 
@@ -111,14 +111,14 @@ describe('Guests', () => {
         cards.map(card => [...card.querySelectorAll('[data-guest]')].map(r => r.getAttribute('data-guest')))
       ).toEqual([['a', 'b', 'c'], ['d', 'e', 'f'], ['g']]);
       const row = (id: string) => el.querySelector(`[data-guest="${id}"]`);
-      expect(text(row('a'))).toBe('Guest A Nível 1 Casal com Guest B · 1 filho Confirmado');
-      expect(text(row('b'))).toBe('Guest B Nível 1 Não vai');
+      expect(text(row('a'))).toBe('Guest A Família A Casal com Guest B · 1 filho Confirmado');
+      expect(text(row('b'))).toBe('Guest B Família A Não vai');
       expect(row('a')?.getAttribute('data-indent')).toBe('false');
       expect(row('c')?.getAttribute('data-indent')).toBe('true');
-      // A child shows the levels it takes from its parents.
-      expect(text(row('c'))).toBe('Child C Nível 1 Criança · só vale com um dos pais Confirmado');
-      expect(text(row('f'))).toBe('Baby F Nível 2 Bebê · os pais não vão Não vai');
-      expect(text(row('g'))).toBe('Guest G Nível 1 Nível 2 Pendente');
+      // The whole family unit shares the box, children included.
+      expect(text(row('c'))).toBe('Child C Família A Criança · só vale com um dos pais Confirmado');
+      expect(text(row('f'))).toBe('Baby F Família B Bebê · os pais não vão Não vai');
+      expect(text(row('g'))).toBe('Guest G Pendente');
     });
 
     it('shows the crew apart, with the Equipe pill', async () => {
@@ -137,18 +137,24 @@ describe('Guests', () => {
       expect(shownIds(el)).toEqual(['c', 'f']);
       expect(el.querySelector('[data-testid="staff"]')).toBeNull();
 
-      await click(fixture, chip(el, 'Nível 2'));
-      expect(shownIds(el)).toEqual(['c', 'd', 'f', 'g']);
-      expect(text(el.querySelector('[data-testid="shown"]'))).toBe('4 convidados na lista');
+      await click(fixture, chip(el, 'Sem família'));
+      expect(shownIds(el)).toEqual(['c', 'f', 'g']);
+      expect(text(el.querySelector('[data-testid="shown"]'))).toBe('3 convidados na lista');
 
       await click(fixture, chip(el, 'Todos'));
       expect(shownIds(el)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 's']);
     });
 
-    it('filters with "Sem nível"', async () => {
+    it('filters with "Sem família", and has no level chips', async () => {
       const { fixture, el } = await render();
-      await click(fixture, chip(el, 'Sem nível'));
-      expect(shownIds(el)).toEqual(['e']);
+      expect([...el.querySelectorAll('[data-testid="chips"] button')].map(text)).toEqual([
+        'Todos',
+        'Adultos',
+        'Crianças',
+        'Sem família',
+      ]);
+      await click(fixture, chip(el, 'Sem família'));
+      expect(shownIds(el)).toEqual(['g']);
     });
 
     it('a total sets its filter, and pressing it again shows everyone', async () => {
@@ -164,13 +170,13 @@ describe('Guests', () => {
       expect(shownIds(el)).toHaveLength(8);
     });
 
-    it('searches name, dietary restriction and level, ignoring accents', async () => {
+    it('searches name, dietary restriction and family box, ignoring accents', async () => {
       const { fixture, el } = await render();
       await search(fixture, el, 'gluten');
       expect(shownIds(el)).toEqual(['a']);
-      await search(fixture, el, 'nivel 2');
-      expect(shownIds(el)).toEqual(['d', 'f', 'g']);
-      // Level names on the event are not used: only "Nível N".
+      await search(fixture, el, 'familia b');
+      expect(shownIds(el)).toEqual(['d', 'e', 'f']);
+      // The kind of a line is not searched.
       await search(fixture, el, 'amigos');
       expect(shownIds(el)).toEqual([]);
       await search(fixture, el, 'crew');
@@ -210,16 +216,23 @@ describe('Guests', () => {
       'Name',
       'Type',
       'RSVP',
-      'Affinity',
       'Family',
+      'Household',
       'Phone',
     ]);
     expect(shownIds(el)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 's']);
     const cells = (id: string) => [...(table?.querySelector(`[data-guest="${id}"]`)?.children ?? [])].map(text);
-    expect(cells('a')).toEqual(['Guest A', 'Adult', 'Confirmed', 'Level 1', 'Couple with Guest B · 1 child', '—']);
-    expect(cells('b')).toEqual(['Guest B', 'Adult', 'Not coming', 'Level 1', 'Couple with Guest A', '+1 202 555 0100']);
-    expect(cells('c')).toEqual(['Child C', 'Child', 'Confirmed', 'Level 1', 'Parents: Guest A and Guest B', '—']);
-    expect(cells('s')).toEqual(['Crew S', 'Crew', 'Crew', 'No level', '—', '—']);
+    expect(cells('a')).toEqual(['Guest A', 'Adult', 'Confirmed', 'Família A', 'Couple with Guest B · 1 child', '—']);
+    expect(cells('b')).toEqual([
+      'Guest B',
+      'Adult',
+      'Not coming',
+      'Família A',
+      'Couple with Guest A',
+      '+1 202 555 0100',
+    ]);
+    expect(cells('c')).toEqual(['Child C', 'Child', 'Confirmed', 'Família A', 'Parents: Guest A and Guest B', '—']);
+    expect(cells('s')).toEqual(['Crew S', 'Crew', 'Crew', 'No family', '—', '—']);
     expect(el.querySelector('[data-testid="families"]')).toBeNull();
   });
 
@@ -256,8 +269,6 @@ describe('Guests', () => {
     await seedGuests(withHost());
     const { el } = await render();
     expect(text(el.querySelector('[data-guest="g"] [data-testid="host-pill"]'))).toBe('Dono da festa');
-    expect(text(el.querySelector('[data-guest="g"] [data-testid="levels-all"]'))).toBe('Todos (dono da festa)');
-    expect(text(el.querySelector('[data-guest="g"]'))).not.toContain('Nível 1');
     expect(el.querySelector('[data-guest="a"] [data-testid="host-pill"]')).toBeNull();
   });
 
@@ -266,23 +277,13 @@ describe('Guests', () => {
     await seedGuests(withHost());
     const { el } = await render('en-US');
     expect(text(el.querySelector('tr[data-guest="g"] [data-testid="host-pill"]'))).toBe('Host');
-    expect(text(el.querySelector('tr[data-guest="g"] [data-testid="levels-all"]'))).toBe('Everyone (host)');
   });
 
-  it('finds a host under every level chip and never under "Sem nível"', async () => {
+  it('never lists the hosts’ family under "Sem família", even with no box', async () => {
     await seedGuests(withHost());
     const { fixture, el } = await render();
-    await click(fixture, chip(el, 'Nível 1'));
-    expect(shownIds(el)).toContain('g');
-    await click(fixture, chip(el, 'Todos'));
-    await click(fixture, chip(el, 'Sem nível'));
-    expect(shownIds(el)).toEqual(['e']);
-  });
-
-  it('shows the child of a host under every level, as "Todos"', async () => {
-    await seedGuests(guestList().map(g => (g.id === 'a' ? { ...g, host: true } : g)));
-    const { el } = await render();
-    expect(text(el.querySelector('[data-guest="c"] [data-testid="levels-all"]'))).toBe('Todos (dono da festa)');
+    await click(fixture, chip(el, 'Sem família'));
+    expect(shownIds(el)).toEqual([]);
   });
 
   const withAdultChild = () => guestList().map(g => (g.id === 'g' ? { ...g, parentIds: ['a'] } : g));
@@ -293,7 +294,8 @@ describe('Guests', () => {
     expect(shownIds(el)).toEqual(['a', 'b', 'c', 'g', 'd', 'e', 'f', 's']);
     const daughter = el.querySelector('[data-guest="g"]');
     expect(daughter?.getAttribute('data-indent')).toBe('true');
-    expect(text(daughter)).toBe('Guest G Nível 1 Nível 2 Pais: Guest A Pendente');
+    // She joins her parents' family unit, and so their box.
+    expect(text(daughter)).toBe('Guest G Família A Pais: Guest A Pendente');
     expect(text(el.querySelector('[data-guest="a"]'))).toContain('Casal com Guest B · 2 filhos');
   });
 
@@ -302,7 +304,7 @@ describe('Guests', () => {
     await seedGuests(withAdultChild());
     const { el } = await render('en-US');
     const cells = [...(el.querySelector('tr[data-guest="g"]')?.children ?? [])].map(text);
-    expect(cells).toEqual(['Guest G', 'Adult', 'Pending', 'Level 1 Level 2', 'Parents: Guest A', '—']);
+    expect(cells).toEqual(['Guest G', 'Adult', 'Pending', 'Família A', 'Parents: Guest A', '—']);
   });
 
   it('shows a placeholder while the copy is not loaded yet', async () => {

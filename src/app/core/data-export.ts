@@ -6,6 +6,7 @@ import { ApiClient } from './api-client';
 import { FileSave } from './file-save';
 import { guestsCsv } from './guests-csv';
 import { GUESTS_CSV_TEXT } from './guests-csv.i18n';
+import { GroupsState } from './groups-state';
 import { GuestsState } from './guests-state';
 import { I18n } from './i18n';
 
@@ -35,6 +36,7 @@ export interface ExportDone {
 export class DataExport {
   private readonly api = inject(ApiClient);
   private readonly guests = inject(GuestsState);
+  private readonly groups = inject(GroupsState);
   private readonly files = inject(FileSave);
   private readonly i18n = inject(I18n);
 
@@ -54,7 +56,7 @@ export class DataExport {
         name: t('name'),
         type: t('type'),
         rsvp: t('rsvp'),
-        levels: t('levels'),
+        family: t('family'),
         partner: t('partner'),
         phone: t('phone'),
         dietary: t('dietary'),
@@ -62,9 +64,8 @@ export class DataExport {
       },
       ageGroup: Object.fromEntries(AGE_GROUPS.map(age => [age, t(`ageGroup_${age}`)])) as GuestsCsvText['ageGroup'],
       rsvp: Object.fromEntries(RSVPS.map(rsvp => [rsvp, t(`rsvp_${rsvp}`)])) as GuestsCsvText['rsvp'],
-      level: n => t('level', { n }),
     };
-    const csv = guestsCsv(this.guests.guests(), text);
+    const csv = guestsCsv(this.guests.guests(), this.groups.groups(), text);
     const fileName = t('fileName', { date: localDate() });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     return { result: await this.files.save(blob, fileName), fileName };

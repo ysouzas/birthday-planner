@@ -98,6 +98,22 @@ describe('MutationQueue', () => {
     ]);
   });
 
+  it('never merges two lines drawn on the same box: each pair is its own change', async () => {
+    const { queue } = await setup();
+    const line = (groupId: string): NewOp => ({
+      target: 'group',
+      docId: 'f1',
+      action: 'patch',
+      fields: { link: { groupId, kind: 'friends' } },
+    });
+    await queue.enqueue(line('f2'));
+    await queue.enqueue(line('f3'));
+    expect(queue.ops().map(e => e.op.fields)).toEqual([
+      { link: { groupId: 'f2', kind: 'friends' } },
+      { link: { groupId: 'f3', kind: 'friends' } },
+    ]);
+  });
+
   it('takes chunks in order and marks them sent', async () => {
     const { db, queue } = await setup();
     for (const id of ['a', 'b', 'c']) {

@@ -25,7 +25,7 @@ const VALID = JSON.stringify({
 const outcome = (overrides: Partial<ImportOutcome> = {}): ImportOutcome => ({
   dryRun: true,
   mode: 'merge',
-  summary: { guests: 1, staff: 0, budgets: 0, tasks: 0, tables: 0 },
+  summary: { guests: 1, staff: 0, budgets: 0, tasks: 0, tables: 0, groups: 0 },
   warnings: [],
   changes: { created: 1, updated: 0, unchanged: 0, deleted: 0 },
   event: 'unchanged',

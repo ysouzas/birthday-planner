@@ -82,7 +82,7 @@ Configurações and the Mesas layout/seat controls in the app is only convenienc
 ## Table Storage layout (`lib/tables.ts`)
 | Table | PartitionKey | RowKey | Holds |
 |---|---|---|---|
-| `Guests`, `Budgets`, `Tasks`, `PartyTables` | `EVENT_ID` (`party-1`) | doc id | `doc` (JSON string), `updatedAt`, `deletedAt?`, `fieldUpdatedAt?`, `appliedOps?` |
+| `Guests`, `Budgets`, `Tasks`, `PartyTables`, `AffinityGroups` | `EVENT_ID` (`party-1`) | doc id | `doc` (JSON string), `updatedAt`, `deletedAt?`, `fieldUpdatedAt?`, `appliedOps?` |
 | `Meta` | `EVENT_ID` | `event` / `trash:<undoId>` | event doc (same columns); trash entries: label, target, docId, deletedBy/At, `expiresAt`, doc copy, `unlinkedIds?` |
 | `Auth` | `device` / `request` / `log` | token hash / secret hash / uuid | auth rows, `expiresAt` on requests and logs |
 
@@ -109,20 +109,27 @@ loop up to 3:
   conflicts = fields of the patch whose stamp (fieldUpdatedAt, else doc.updatedAt) is after baseUpdatedAt,
               set by another device, to a different value
   conflicts → { status: 'conflict', doc: row.doc, conflicts: FieldConflict[] }   // nothing of the op written
-  next = merge(doc, sanitize(patch)); links (setPartner / chooseBudget / guestLinkIssues) → more docs
+  next = merge(doc, sanitize(patch)); links (setPartner / chooseBudget / linkGroups / guestLinkIssues) → more docs
   write all docs of the change in one transaction by etag   // 412 → retry the loop; then refused doc-busy
 ```
 - `put` = create by client id with the shared readers (required fields + defaults); on an existing doc it is a
   `patch` of the sent fields on `baseUpdatedAt` or the epoch. `delete` = tombstone + `trash:<undoId>` entry +
   `unlinkGuest` on the others, answers `{ undoId }`. A couple is always written on both sides or not at all
   (same table and partition, so one entity group transaction). A device's own earlier change is never a conflict.
+- **Affinity families** (`target: 'group'`, table `AffinityGroups`, `shared/groups.ts`): `links` never comes in a
+  patch; a line changes through the special field `link: { groupId, kind | null }` (`LINK_FIELD`, taken out by
+  `app/docs/links.ts` like `partnerId`), which `linkGroups` turns into both boxes, written in one transaction
+  (`group-link-invalid` for itself or a missing box). Deleting a box runs `unlinkGroup` on the others in the same
+  write (guests keep their `groupId`; a deleted box counts as none); restoring runs `relinkGroup`. A guest patch
+  with `groupId` must point at an active box (`guest-group-invalid`).
 - Stamps (`{ at, by, deviceId }`) are written for every known field of the kind on each write; the last 50 opIds per
   doc in `appliedOps`. Docs over 32 000 JSON characters are refused `doc-too-large` (64 KiB UTF-16 property limit).
 - Trash: `GET trash` deletes expired entries and their tombstones (only if the doc was not restored or deleted again
   since); restore gives back still-valid links; `DELETE trash` keeps tombstones younger than 7 days.
 - Import (`app/docs/import.ts`): `validateImport` whole, 400 `import-invalid` with `{ issues, warnings, summary }`
-  (`Refusal.details` → extra body keys). Merge upserts by id (unchanged docs untouched) and repairs links of docs not
-  in the file; replace moves them to the trash; `dryRun` counts only.
+  (`Refusal.details` → extra body keys). The optional `groups` array has symmetric lines (`import-group-link-*`); a
+  `groupId` missing from the file is dropped with a warning. Merge upserts by id (unchanged docs untouched) and repairs
+  links of docs not in the file (lines of boxes too); replace moves them to the trash; `dryRun` counts only.
 
 ## Recipes
 - **New route**: handler in `functions/`, `access` + `logged` decided, shared validation, `tables.ts` function, error
