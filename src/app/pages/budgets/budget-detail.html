@@ -1,0 +1,323 @@
+@if (budget(); as budget) {
+  <header class="flex items-start gap-2 pt-2 lg:pt-0">
+    <a
+      routerLink="/orcamentos"
+      [attr.aria-label]="t('back')"
+      class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-ink focus-visible:outline-2 focus-visible:outline-accent lg:hidden">
+      <svg
+        viewBox="0 0 24 24"
+        class="size-6 fill-none stroke-current stroke-2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
+    </a>
+    <div class="flex min-w-0 flex-col">
+      <h2 class="font-display text-[26px] leading-tight font-bold tracking-tight lg:text-[28px]">
+        {{ budget.vendor }}
+      </h2>
+      <p class="text-xs text-muted">
+        {{ t('subtitle', { title: budget.title, category: labels(`category_${budget.category}`) }) }}
+      </p>
+    </div>
+  </header>
+
+  <div class="flex flex-wrap gap-1.5" data-testid="detail-pills">
+    <span [class]="statusPill[budget.status]">{{ labels(`status_${budget.status}`) }}</span>
+    @for (warning of current()?.warnings ?? []; track warning.code) {
+      <span class="pill-warn">{{ warningText(warning) }}</span>
+    }
+  </div>
+
+  @if (editing()) {
+    <app-budget-form [budget]="budget" (saved)="editing.set(false)" (cancelled)="editing.set(false)" />
+  } @else {
+    @if (budget.pricingMode === 'perPerson') {
+      <section class="card flex flex-col gap-2" aria-labelledby="detail-simulate-title">
+        <h3 id="detail-simulate-title" [class]="sectionTitleClass">{{ t('simulateTitle') }}</h3>
+        <app-adults-stepper [(value)]="adults" [current]="ctx.count().adults" />
+        <p class="text-xs text-muted">{{ otherCounts() }}</p>
+        <p class="text-xs text-muted">
+          {{ labels('currentList', { n: ctx.count().adults }) }} {{ labels('simulatorNote') }}
+        </p>
+      </section>
+    }
+
+    @if (calc(); as calc) {
+      <section class="card" aria-labelledby="detail-calc-title" data-testid="calc">
+        <h3 id="detail-calc-title" [class]="sectionTitleClass">{{ t('calcTitle') }}</h3>
+        <dl class="mt-1 divide-y divide-divider">
+          @for (line of calc.lines; track $index) {
+            <div [class]="lineClass">
+              <dt>{{ lineLabel(line, budget) }}</dt>
+              <dd class="shrink-0 tabular-nums">{{ ctx.moneyExact(line.amount) }}</dd>
+            </div>
+          }
+          <div [class]="lineClass">
+            <dt class="text-muted">{{ t('subtotal') }}</dt>
+            <dd class="shrink-0 text-muted tabular-nums">{{ ctx.moneyExact(calc.subtotal) }}</dd>
+          </div>
+          <div [class]="lineClass">
+            @if (budget.pricesIncludeVat) {
+              <dt>{{ t('vatIncluded') }}</dt>
+              <dd class="shrink-0 tabular-nums">{{ ctx.moneyExact(0) }}</dd>
+            } @else {
+              <dt>{{ t('vat', { p: budget.vatPercent }) }}</dt>
+              <dd class="shrink-0 tabular-nums">{{ ctx.moneyExact(calc.vat) }}</dd>
+            }
+          </div>
+          <div class="flex items-baseline justify-between gap-3 pt-2.5">
+            <dt class="text-[15px] font-bold">{{ t('total') }}</dt>
+            <dd class="font-display shrink-0 text-xl font-bold text-accent tabular-nums" data-testid="calc-total">
+              {{ ctx.moneyExact(calc.total) }}
+            </dd>
+          </div>
+        </dl>
+        @if (tierNote(); as note) {
+          <p class="mt-2 text-xs text-muted">{{ note }}</p>
+        }
+      </section>
+    }
+
+    @if (tiers().length > 0) {
+      <section class="card" aria-labelledby="detail-tiers-title">
+        <h3 id="detail-tiers-title" [class]="sectionTitleClass">{{ t('tiersTitle') }}</h3>
+        <ul class="mt-1 flex flex-col gap-1">
+          @for (tier of tiers(); track $index) {
+            <li
+              [class]="
+                tier.active
+                  ? 'flex items-center justify-between gap-3 rounded-lg bg-info-bg px-2.5 py-2 text-sm font-semibold text-info'
+                  : 'flex items-center justify-between gap-3 px-2.5 py-2 text-sm'
+              "
+              [attr.aria-current]="tier.active ? 'true' : null"
+              data-testid="tier">
+              <span>
+                {{ tier.label }}
+                @if (tier.active) {
+                  <span class="text-xs font-medium">· {{ t('tierActive') }}</span>
+                }
+              </span>
+              <span class="tabular-nums">{{ ctx.moneyExact(tier.price) }}</span>
+            </li>
+          }
+        </ul>
+        <p class="mt-2 text-xs text-muted">
+          {{ budget.minAdults === null ? t('noMinimum') : t('minimum', { n: budget.minAdults }) }}
+          {{ t('kidsMenu', { price: ctx.money(budget.childPrice) }) }}
+          {{ budget.infantFree ? t('infantsFree') : t('infantsPay') }}
+          {{
+            budget.staffPrice === null ? t('staffUnknown') : t('staffPrice', { price: ctx.money(budget.staffPrice) })
+          }}
+        </p>
+      </section>
+    }
+
+    @if (schedule(); as schedule) {
+      <section class="card" aria-labelledby="detail-payments-title" data-testid="payments">
+        <h3 id="detail-payments-title" [class]="sectionTitleClass">{{ t('paymentsTitle') }}</h3>
+        <ul class="mt-1 divide-y divide-divider">
+          @for (payment of schedule.payments; track payment.id) {
+            <li class="flex items-center justify-between gap-3 py-2">
+              <span class="flex min-w-0 flex-col">
+                <span class="text-sm font-medium">
+                  {{ payment.description }}
+                  @if (payment.isDeposit) {
+                    <span class="pill-neutral ml-1">{{ t('deposit') }}</span>
+                  }
+                </span>
+                <span class="text-xs text-muted">
+                  {{ ctx.moneyExact(payment.resolvedAmount) }}
+                  @if (payment.amount === null) {
+                    · {{ t('remainder') }}
+                  }
+                  · {{ due(payment) }}
+                </span>
+                @if (payment.paidAt; as paidAt) {
+                  <span class="pill-ok mt-1 self-start">{{ t('paymentPaid', { date: day(paidAt) }) }}</span>
+                } @else {
+                  <span class="pill-warn mt-1 self-start">{{ t('paymentPending') }}</span>
+                }
+              </span>
+              <button
+                type="button"
+                [attr.aria-pressed]="payment.paid"
+                [attr.aria-label]="t('markPaidLabel', { description: payment.description })"
+                [class]="
+                  payment.paid
+                    ? 'flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-ok-bg px-3 text-sm font-semibold text-ok focus-visible:outline-2 focus-visible:outline-accent'
+                    : 'flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent'
+                "
+                (click)="togglePaid(budget, payment)">
+                <span aria-hidden="true">{{ payment.paid ? '✓' : '○' }}</span>
+                {{ t('markPaid') }}
+              </button>
+            </li>
+          } @empty {
+            <li class="py-2 text-sm text-muted">{{ t('paymentsEmpty') }}</li>
+          }
+        </ul>
+        @if (schedule.payments.length > 0) {
+          <p class="mt-2 text-sm font-medium" data-testid="payments-summary">
+            {{
+              t('paymentsSummary', {
+                paid: ctx.moneyExact(schedule.paid),
+                remaining: ctx.moneyExact(schedule.remaining),
+              })
+            }}
+          </p>
+          @if (schedule.nextDue; as next) {
+            <p class="text-xs text-muted">
+              {{ t('nextDue', { description: next.description, date: day(next.dueDate ?? '') }) }}
+            </p>
+          }
+          <p class="mt-1 text-xs text-muted">{{ t('paymentsNote') }}</p>
+        }
+      </section>
+    }
+
+    @if (budget.fixedItems.length > 0) {
+      <section class="card" aria-labelledby="detail-extras-title">
+        <h3 id="detail-extras-title" [class]="sectionTitleClass">{{ t('extrasTitle') }}</h3>
+        <ul class="mt-1 divide-y divide-divider">
+          @for (item of budget.fixedItems; track item.id) {
+            <li [class]="lineClass">
+              <span>
+                {{ item.description }}
+                <span class="text-xs text-muted">· {{ item.included ? t('extraIncluded') : t('extraLeftOut') }}</span>
+              </span>
+              <span class="shrink-0 tabular-nums">{{ ctx.moneyExact(item.amount) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (budget.includes.length > 0 || budget.excludes.length > 0) {
+      <section class="card flex flex-col gap-3" aria-labelledby="detail-includes-title">
+        @if (budget.includes.length > 0) {
+          <div>
+            <h3 id="detail-includes-title" [class]="sectionTitleClass">{{ t('includesTitle') }}</h3>
+            <ul class="mt-1 list-disc pl-5 text-sm leading-relaxed">
+              @for (line of budget.includes; track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          </div>
+        }
+        @if (budget.excludes.length > 0) {
+          <div>
+            <h3 [class]="sectionTitleClass">{{ t('excludesTitle') }}</h3>
+            <ul class="mt-1 list-disc pl-5 text-sm leading-relaxed">
+              @for (line of budget.excludes; track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+    }
+
+    @if (
+      budget.contact.name ||
+      budget.contact.phone ||
+      budget.contact.email ||
+      budget.contact.website ||
+      budget.contact.address
+    ) {
+      <section class="card text-sm" aria-labelledby="detail-contact-title" data-testid="contact">
+        <h3 id="detail-contact-title" [class]="sectionTitleClass">{{ t('contactTitle') }}</h3>
+        <div class="mt-1 flex flex-col">
+          @if (budget.contact.name) {
+            <span>{{ budget.contact.name }}</span>
+          }
+          @if (budget.contact.phone; as phone) {
+            <a
+              [href]="telHref(phone)"
+              class="flex min-h-11 items-center text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+              >{{ phone }}</a
+            >
+          }
+          @if (budget.contact.email; as email) {
+            <a
+              [href]="`mailto:${email}`"
+              class="flex min-h-11 items-center break-all text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+              >{{ email }}</a
+            >
+          }
+          @if (budget.contact.website; as website) {
+            @if (webAddress(website)) {
+              <a
+                [href]="website"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex min-h-11 items-center break-all text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                >{{ website }}</a
+              >
+            } @else {
+              <span class="text-muted">{{ website }}</span>
+            }
+          }
+          @if (budget.contact.address) {
+            <span class="text-muted">{{ budget.contact.address }}</span>
+          }
+        </div>
+      </section>
+    }
+
+    @if (budget.notes || budget.validUntil) {
+      <section class="card text-sm" aria-labelledby="detail-notes-title">
+        <h3 id="detail-notes-title" [class]="sectionTitleClass">{{ t('notesTitle') }}</h3>
+        @if (budget.notes) {
+          <p class="mt-1 whitespace-pre-line">{{ budget.notes }}</p>
+        }
+        @if (budget.validUntil; as validUntil) {
+          <p class="mt-1 text-xs text-muted">{{ t('validUntil', { date: day(validUntil) }) }}</p>
+        }
+      </section>
+    }
+
+    <div class="flex flex-col gap-2" data-testid="actions">
+      @if (budget.status === 'chosen') {
+        <p class="pill-ok self-start">{{ t('isChosen') }}</p>
+      } @else {
+        <button
+          type="button"
+          class="flex min-h-11 w-full items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          (click)="choose(budget)">
+          {{ t('choose') }}
+        </button>
+      }
+      <div class="flex gap-2">
+        <button type="button" [class]="buttonClass" (click)="editing.set(true)">{{ t('edit') }}</button>
+        @if (budget.status === 'discarded') {
+          <button type="button" [class]="buttonClass" (click)="restore(budget)">{{ t('restore') }}</button>
+        } @else {
+          <button
+            #discardButton
+            type="button"
+            [class]="buttonClass"
+            [attr.aria-expanded]="confirmingDiscard()"
+            (click)="confirmingDiscard.set(true)">
+            {{ t('discard') }}
+          </button>
+        }
+      </div>
+      @if (confirmingDiscard() && budget.status !== 'discarded') {
+        <app-confirm-row
+          [message]="t('discardConfirm')"
+          [confirmLabel]="t('discard')"
+          (confirmed)="discard(budget)"
+          (cancelled)="cancelDiscard()" />
+      }
+    </div>
+  }
+} @else if (loaded()) {
+  <div class="card flex flex-col gap-2">
+    <p class="text-sm">{{ labels('notFound') }}</p>
+    <a routerLink="/orcamentos" class="flex min-h-11 items-center text-sm font-semibold text-accent">{{
+      labels('backToList')
+    }}</a>
+  </div>
+}

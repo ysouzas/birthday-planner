@@ -32,6 +32,7 @@ describe('app routes', () => {
   it.each([
     ['/convidados', 'Convidados'],
     ['/orcamentos', 'Orçamentos'],
+    ['/orcamentos/comparar/venue', 'Comparar opções'],
     ['/tarefas', 'Tarefas'],
     ['/mesas', 'Mesas'],
     ['/mais', 'Mais'],

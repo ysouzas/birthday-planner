@@ -1,12 +1,19 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 
 import { LocalDb } from '@core/local-db';
 import { MutationQueue } from '@core/mutation-queue';
 import { Store } from '@core/store';
+import { BudgetCompare } from '@pages/budgets/budget-compare';
+import { BudgetDetail } from '@pages/budgets/budget-detail';
+import { BudgetNew } from '@pages/budgets/budget-new';
+import { Budgets } from '@pages/budgets/budgets';
 import { BUDGET_DEFAULTS } from '@shared/budgets';
 
 import { eventDoc, guest, settle, syncAnswer, T0, T1 } from './sync';
 
+import type { Routes } from '@angular/router';
 import type { QueuedOp } from '@core/local-db';
 import type { AgeGroup, Budget, EventDoc, Guest, Id, Payment } from '@shared/models';
 
@@ -97,5 +104,53 @@ export function queuedPatches(queue: MutationQueue): [Id, Record<string, unknown
 
 export { settle };
 
-/** Visible text with non-breaking spaces as plain spaces (Intl puts them around the € sign). */
-export const plain = (text: string | null | undefined): string => (text ?? '').replace(/ | /g, ' ').trim();
+/** Visible text with whitespace collapsed, including the non-breaking spaces Intl puts around €. */
+export const plain = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, ' ').trim();
+
+/** The budget routes as the app has them, without the shell and its sign-in guard. */
+export const BUDGET_ROUTES: Routes = [
+  { path: 'orcamentos/comparar/:category', component: BudgetCompare },
+  {
+    path: 'orcamentos',
+    component: Budgets,
+    children: [
+      { path: '', children: [] },
+      { path: 'novo', component: BudgetNew },
+      { path: ':id', component: BudgetDetail },
+    ],
+  },
+];
+
+/** Router providers for the budget screens; call before anything injects. */
+export function setUpBudgetRoutes(): void {
+  TestBed.configureTestingModule({ providers: [provideRouter(BUDGET_ROUTES)] });
+}
+
+/** Navigates and lets the screen render from the copy. */
+export async function openUrl(url: string): Promise<{ harness: RouterTestingHarness; el: HTMLElement }> {
+  const harness = await RouterTestingHarness.create();
+  await harness.navigateByUrl(url);
+  harness.detectChanges();
+  await settle();
+  harness.detectChanges();
+  return { harness, el: harness.fixture.nativeElement as HTMLElement };
+}
+
+/** A button by its visible text (or its aria-label). */
+export function buttonNamed(root: HTMLElement, name: string): HTMLButtonElement {
+  const found = [...root.querySelectorAll('button')].find(
+    b => plain(b.textContent) === name || b.getAttribute('aria-label') === name
+  );
+  if (!found) {
+    throw new Error(`No button "${name}"`);
+  }
+  return found;
+}
+
+export function byTestId(root: HTMLElement, id: string): HTMLElement {
+  const found = root.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  if (!found) {
+    throw new Error(`No [data-testid="${id}"]`);
+  }
+  return found;
+}

@@ -1,0 +1,12 @@
+<header class="flex items-center gap-2 pt-2 lg:pt-0">
+  <a
+    routerLink="/orcamentos"
+    [attr.aria-label]="detail('back')"
+    class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-accent lg:hidden">
+    <svg viewBox="0 0 24 24" class="size-6 fill-none stroke-current stroke-2" aria-hidden="true">
+      <path d="M15 5l-7 7 7 7" />
+    </svg>
+  </a>
+  <h2 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('newTitle') }}</h2>
+</header>
+<app-budget-form [category]="category()" (saved)="open($event)" (cancelled)="back()" />

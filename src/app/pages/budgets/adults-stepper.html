@@ -1,0 +1,36 @@
+<div class="flex items-center gap-2" role="group" [attr.aria-label]="t('adults')">
+  <button
+    type="button"
+    [class]="stepClass"
+    [attr.aria-label]="t('lessAdult')"
+    [disabled]="value() <= 0"
+    (click)="step(-1)">
+    <span aria-hidden="true">−</span>
+  </button>
+  <label [for]="inputId" class="sr-only">{{ t('adults') }}</label>
+  <input
+    [id]="inputId"
+    type="text"
+    inputmode="numeric"
+    autocomplete="off"
+    class="font-display h-11 w-16 rounded-lg border border-line-strong bg-surface text-center text-xl font-bold focus-visible:outline-2 focus-visible:outline-accent"
+    [value]="value()"
+    (input)="typed($event)" />
+  <button
+    type="button"
+    [class]="stepClass"
+    [attr.aria-label]="t('moreAdult')"
+    [disabled]="value() >= max"
+    (click)="step(1)">
+    <span aria-hidden="true">+</span>
+  </button>
+</div>
+<p class="sr-only" aria-live="polite" data-testid="stepper-live">{{ t('adultsValue', { n: value() }) }}</p>
+@if (value() !== current()) {
+  <button
+    type="button"
+    class="min-h-11 rounded-lg px-2 text-sm font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent"
+    (click)="reset()">
+    {{ t('resetCount') }}
+  </button>
+}
