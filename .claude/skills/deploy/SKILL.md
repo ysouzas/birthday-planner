@@ -52,7 +52,7 @@ gh secret set AZURE_STATIC_WEB_APPS_API_TOKEN --repo ysouzas/birthday-planner --
 ## How deploy works
 
 `.github/workflows/azure-static-web-apps.yml`:
-- `check` (PRs and pushes): Node 24, `npm ci` at root and in `api/`, `npm run lint`, `npm run format:check`,
+- `check` (PRs and pushes): Node from `.nvmrc` (26), `npm ci` at root and in `api/`, `npm run lint`, `npm run format:check`,
   `npm test`, `npm run build`, then `api` build + tests.
 - `deploy` (after `check`, push to `main` or manual run on `main`): builds app and API, then
   `Azure/static-web-apps-deploy@v1` uploads `dist/<app>/browser` + `api/` with `skip_app_build: true` and a no-op
@@ -66,7 +66,7 @@ gh secret set AZURE_STATIC_WEB_APPS_API_TOKEN --repo ysouzas/birthday-planner --
 ## Before pushing to main
 All green locally: `npm run lint`, `npm run format:check`, `npm test`, `npm run build`,
 `cd api && npm run build && npm test`. Never commit `api/local.settings.json`, `.azurite/`, `*-import.json`,
-`festa-*.json` or anything with real guest names.
+`party-*.json` (any `*-import.json`) or anything with real guest names.
 
 ## Follow a run
 ```bash

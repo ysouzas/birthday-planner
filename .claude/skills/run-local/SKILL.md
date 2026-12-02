@@ -7,7 +7,7 @@ description: Starts Birthday Planner locally (Azurite tables, the Azure Function
 
 Full reference: `docs/local-and-deploy.md`. Repo root: `c:\Users\Yago_\Repos\birthday-planner`.
 
-Needs Node.js 22+ and Azure Functions Core Tools v4 (`func --version` → `4.x`; install without admin:
+Needs Node.js 26 (`.nvmrc`, via nvm) and Azure Functions Core Tools v4 (`func --version` → `4.x`; install without admin:
 `npm i -g azure-functions-core-tools@4 --unsafe-perm true`). Each process below is long-running: start it with
 `run_in_background` and wait for its ready line, never a foreground `sleep`.
 
@@ -41,7 +41,7 @@ Use `swa start` whenever a change touches headers, CSP, routes or the service wo
 On the access screen: "Sou o administrador", paste the dev key from `local.settings.json`. Or by curl:
 ```bash
 curl -s -X POST http://localhost:7071/api/auth/bootstrap -H 'content-type: application/json' \
-  -d '{"name":"Exemplo","deviceName":"Desktop","adminKey":"dev-admin-key-local-0000000000000000"}'
+  -d '{"name":"Exemplo","deviceLabel":"Desktop","adminKey":"dev-admin-key-local-0000000000000000"}'
 ```
 Then send the returned token as `x-device-token` (never `Authorization`). A second browser profile asks for access and
 is approved from Admin, which exercises the code flow.

@@ -22,8 +22,8 @@ queue ordering, 401 never drops work, `{ instant }` reads).
 
 ## Storage (`core/local-db.ts`, IndexedDB via `idb`)
 Stores: `docs` (key `<kind>:<id>`, value the doc incl. tombstones), `meta` (`cursor`, `syncedAt`, `event`),
-`queue` (ops, ordered by an autoincrement key), `conflicts`, `kv` (identity, request secret, install hint, theme,
-lang). One DB name per app (`festa`). Wrap every call in try/catch: private mode or a full disk must degrade to
+`queue` (ops, ordered by an autoincrement key), `conflicts`, `kv` (identity, request secret, install hint;
+theme and language always follow the device, so nothing is stored for them). One DB name per app (`festa`). Wrap every call in try/catch: private mode or a full disk must degrade to
 "online only", never a blank screen. Identity `{ token, name, deviceId, label, role }` lives here (installed iOS PWA
 storage is separate from Safari: the access screen tells people to install first).
 
