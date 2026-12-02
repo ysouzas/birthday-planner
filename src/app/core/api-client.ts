@@ -17,11 +17,37 @@ import type {
   DeviceInfo,
   Role,
 } from '@shared/auth';
+import type { Issue } from '@shared/errors';
+import type { ImportSummary } from '@shared/import';
 import type { Observable } from 'rxjs';
 
 /** Prefix of every call to our own API (same origin, Static Web Apps managed functions). */
 export const API_BASE = '/api';
 const AUTH = `${API_BASE}/auth`;
+
+/** `merge` upserts by id and keeps the rest; `replace` also sends what the file does not name to the trash. */
+export const IMPORT_MODES = ['merge', 'replace'] as const;
+export type ImportMode = (typeof IMPORT_MODES)[number];
+
+/** Docs per outcome over guests, budgets, tasks and tables (the event is reported on its own). */
+export interface ImportChanges {
+  created: number;
+  updated: number;
+  unchanged: number;
+  deleted: number;
+}
+
+/** `POST /api/import` answer (`api/src/app/docs/import.ts`), the same for a dry run and a real import. */
+export interface ImportOutcome {
+  dryRun: boolean;
+  mode: ImportMode;
+  /** What the file holds, per kind. */
+  summary: ImportSummary;
+  /** Fixed on the way in; the import still goes ahead. */
+  warnings: Issue[];
+  changes: ImportChanges;
+  event: 'created' | 'updated' | 'unchanged';
+}
 
 /**
  * Typed routes of the API (docs/SPEC.md section 9), one method per route and nothing else: no state, no error
@@ -91,6 +117,15 @@ export class ApiClient {
   /** The newest lines of the activity log, newest first. */
   activity(limit: number): Promise<ActivityEntry[]> {
     return call(this.http.get<ActivityEntry[]>(`${API_BASE}/activity`, { params: { limit } }));
+  }
+
+  /**
+   * Imports a parsed import file, or only counts what it would change (`dryRun`). A file with problems answers 400
+   * `import-invalid` with `issues` in the error body. Dry runs and real imports are rate limited apart.
+   */
+  importData(file: unknown, mode: ImportMode, dryRun: boolean): Promise<ImportOutcome> {
+    const params: Record<string, string> = dryRun ? { mode, dryRun: '1' } : { mode };
+    return call(this.http.post<ImportOutcome>(`${API_BASE}/import`, file, { params }));
   }
 }
 

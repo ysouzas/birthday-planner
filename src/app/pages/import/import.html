@@ -1,0 +1,191 @@
+<header class="flex min-h-11 items-center gap-2 pt-2 lg:pt-0">
+  <a
+    routerLink="/mais"
+    class="-ml-2 flex size-11 flex-none items-center justify-center rounded-lg text-muted focus-visible:outline-2 focus-visible:outline-accent"
+    [attr.aria-label]="t('back')">
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      class="size-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
+      <path d="M15 5l-7 7 7 7" />
+    </svg>
+  </a>
+  <div class="flex min-w-0 flex-col">
+    <h1 class="font-display text-[26px] leading-tight font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+    <p class="text-xs text-muted">{{ t('adminOnly') }}</p>
+  </div>
+</header>
+
+<p class="sr-only" role="status" aria-live="polite" data-testid="import-status">{{ announcement() }}</p>
+
+@if (!isAdmin()) {
+  <p class="card text-sm text-muted" data-testid="not-admin">{{ t('notAdmin') }}</p>
+} @else {
+  <section class="card flex flex-col gap-3" aria-labelledby="import-file-title">
+    <h2 id="import-file-title" [class]="sectionTitleClass">{{ t('fileTitle') }}</h2>
+
+    @if (state.source(); as source) {
+      <div class="flex items-center gap-3" data-testid="import-source">
+        <span class="pill-neutral flex-none" aria-hidden="true">JSON</span>
+        <span class="flex min-w-0 flex-col">
+          <span class="truncate text-sm font-medium">{{ source.name ?? t('pasted') }}</span>
+          <span class="text-xs text-muted">{{ sourceSize() }}</span>
+        </span>
+      </div>
+    }
+
+    <input
+      #fileInput
+      id="import-file"
+      type="file"
+      accept="application/json,.json"
+      class="peer sr-only"
+      aria-describedby="import-file-hint"
+      data-testid="import-file"
+      (change)="onFile(fileInput)" />
+    <label
+      for="import-file"
+      class="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+      {{ state.source() ? t('chooseAnother') : t('chooseFile') }}
+    </label>
+    <p id="import-file-hint" class="-mt-1.5 text-xs text-muted">{{ t('chooseHint') }}</p>
+
+    <label for="import-paste" class="text-[13px] font-semibold">{{ t('pasteLabel') }}</label>
+    <textarea
+      id="import-paste"
+      rows="3"
+      spellcheck="false"
+      autocomplete="off"
+      data-testid="import-paste"
+      [class]="inputClass"
+      [value]="pasted()"
+      (input)="onPaste($event)"></textarea>
+    <button type="button" [class]="buttonClass" data-testid="import-check-paste" (click)="checkPasted()">
+      {{ t('pasteCheck') }}
+    </button>
+
+    @if (problemText(); as problem) {
+      <p class="text-[13px] text-bad" role="alert" data-testid="import-problem">{{ problem }}</p>
+    }
+  </section>
+
+  @if (shownIssues().length > 0) {
+    <section
+      class="card flex flex-col gap-2 border-bad bg-bad-bg"
+      aria-labelledby="import-issues-title"
+      data-testid="import-issues">
+      <h2 id="import-issues-title" class="text-[15px] font-semibold text-bad" role="alert">{{ t('issuesTitle') }}</h2>
+      <p class="text-[13px]">{{ t('issuesHint') }}</p>
+      <ul class="flex list-disc flex-col gap-1 pl-5 text-[13px]">
+        @for (issue of shownIssues(); track $index) {
+          <li>{{ issue }}</li>
+        }
+      </ul>
+      @if (hiddenIssues() > 0) {
+        <p class="text-[13px]">{{ t('issuesMore', { n: hiddenIssues() }) }}</p>
+      }
+    </section>
+  }
+
+  @if (state.failure(); as failure) {
+    @if (shownIssues().length === 0) {
+      <div class="card flex flex-col gap-2" data-testid="import-failure">
+        <p class="text-[13px] text-bad" role="alert">{{ failure.message }}</p>
+        @if (!state.done()) {
+          <button type="button" [class]="buttonClass" (click)="state.retry()">{{ t('retry') }}</button>
+        }
+      </div>
+    }
+  }
+
+  @if (state.checking()) {
+    <p class="card text-sm text-muted" data-testid="import-checking">{{ t('checking') }}</p>
+  }
+
+  @if (state.done()) {
+    <p class="card border-ok bg-ok-bg text-sm font-medium text-ok" data-testid="import-done">
+      {{ announcement() }}
+    </p>
+  }
+
+  @if (state.preview(); as preview) {
+    <section class="card flex flex-col gap-3" aria-labelledby="import-preview-title" data-testid="import-preview">
+      <h2 id="import-preview-title" [class]="sectionTitleClass">{{ t('previewTitle') }}</h2>
+
+      <h3 class="text-xs font-semibold text-muted">{{ t('whatChanges') }}</h3>
+      <dl class="-mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="import-changes">
+        @for (tile of changeTiles(); track tile.key) {
+          <div class="flex flex-col rounded-[10px] border border-line px-3 py-2.5" [attr.data-change]="tile.key">
+            <dt class="text-xs text-muted">{{ tile.label }}</dt>
+            <dd class="font-display text-2xl leading-tight font-bold">{{ tile.value }}</dd>
+          </div>
+        }
+      </dl>
+      @if (eventLine(); as line) {
+        <p class="text-[13px]">{{ line }}</p>
+      }
+      @if (!state.hasChanges()) {
+        <p class="text-[13px] text-muted">{{ t('nothingChanges') }}</p>
+      }
+
+      <h3 class="text-xs font-semibold text-muted">{{ t('inFile') }}</h3>
+      <dl class="-mt-1.5 grid grid-cols-3 gap-x-3 gap-y-1.5 sm:grid-cols-5" data-testid="import-summary">
+        @for (tile of summaryTiles(); track tile.label) {
+          <div class="flex flex-col">
+            <dt class="text-xs text-muted">{{ tile.label }}</dt>
+            <dd class="text-[15px] font-semibold">{{ tile.value }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    @if (warnings().length > 0) {
+      <section
+        class="card flex flex-col gap-1.5 border-warn bg-warn-bg"
+        aria-labelledby="import-warnings-title"
+        data-testid="import-warnings">
+        <h2 id="import-warnings-title" class="text-sm font-semibold text-warn">{{ t('warningsTitle') }}</h2>
+        <p class="text-[13px]">{{ t('warningsHint') }}</p>
+        <ul class="flex list-disc flex-col gap-1 pl-5 text-[13px]">
+          @for (warning of warnings(); track $index) {
+            <li>{{ warning }}</li>
+          }
+        </ul>
+      </section>
+    }
+  }
+
+  @if (state.preview() || (state.checking() && state.summary())) {
+    <section class="card flex flex-col gap-2" aria-labelledby="import-mode-title">
+      <h2 id="import-mode-title" [class]="sectionTitleClass">{{ t('modeTitle') }}</h2>
+      <app-segmented
+        labelledBy="import-mode-title"
+        [options]="modes()"
+        [value]="state.mode()"
+        [disabled]="state.importing()"
+        (changed)="setMode($event)" />
+      <p class="text-[13px] text-muted">{{ t('modeHint') }}</p>
+    </section>
+
+    <button
+      #importButton
+      type="button"
+      data-testid="import-confirm"
+      [class]="mainClass"
+      [disabled]="!state.preview() || !state.hasChanges() || state.importing() || state.checking()"
+      [attr.aria-expanded]="state.mode() === 'replace' ? confirmingReplace() : null"
+      (click)="startImport()">
+      {{ importLabel() }}
+    </button>
+    @if (confirmingReplace()) {
+      <app-confirm-row
+        [message]="replaceMessage()"
+        [confirmLabel]="t('replaceAction')"
+        [busy]="state.importing()"
+        (confirmed)="confirmReplace()"
+        (cancelled)="cancelReplace(importButton)" />
+    }
+  }
+
+  <p class="text-xs text-muted">{{ t('footnote') }}</p>
+}
