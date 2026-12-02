@@ -136,7 +136,11 @@ the hosts' families left out) is not `'none'` to it.
    without ties (bigger first). Whoever sits there, and the table, are out of every later step.
 1. Units: `familyUnits` of the attending guests (effective `declined` left out, including a child whose parents do
    not go), without their pinned members. Seats = adults + children + babies with their own chair (`needsSeat`,
-   `takesSeat()`). Crew = staff with no box.
+   `takesSeat()`). Crew = staff with no box. **A box never splits** (`keepBoxesWhole`): while all the units of a box
+   (not the hosts' own) fit one table (`defaultTableCapacity`) they become **one unit** (`families` keeps the parts);
+   only a box bigger than a table is seated unit by unit. At `maxTables`, a whole box no table takes is replaced by
+   its families (`hasRoomFor`) instead of going to "Sem mesa". A box of several units has ties (same box) even with
+   no line to another box.
 2. **By affinity** (units with ties): a unit beside a pinned relative sits there first (if it fits). Then repeatedly the
    **best positive** unit-table placement that fits is seated; ties: the unit's previous table, then **seed order**.
    No positive placement left → the next unit by seed order goes where nobody is close (`seedTable`). **No table
@@ -155,9 +159,18 @@ the hosts' families left out) is not `'none'` to it.
 5. **Crew last:** staff with no box fill the `forStaff` table one by one (a stored one first, else `auto-staff-N`),
    opening another when full; no guest sits there automatically. Staff **in a box** are seated in step 2 like anyone.
    Last so guests win when `maxTables` is tight.
-6. `rows` layout = **free seating** ("Lugar livre"): **no seating at all**: no tables, no "Sem mesa", no warnings (hosts
+6. **Rearrange** (`rearrange`, the whole party at once): while one change lowers the total cost, the best one is
+   made: one family, or every movable family of one box at a table as a block, moves to another occupied guest table
+   with room, or two of them trade tables when each fits in the other's seats. No table opens; an opened table left
+   empty is dropped (`dropEmptyOpenedTables`). Hosts and staff tables, pinned guests and units beside a pinned relative
+   never move; in `group-only` units without ties stay too. Cost per guest table (`tableCost`): `BOX_AT_TABLE_COST`
+   (2000) per box there (a split box pays twice), `UNLINKED_PERSON_COST` (1000) per person "sem ligação",
+   `LONELY_SEAT_COST` (1500) per seat a table is short of 3 (table for two 1500, for one 3000), minus `LINE_GAIN`
+   per pair of boxes (friends 10, acquaintances 1); ties: `KEEP_GAIN` per person at their previous table, then
+   `MOVE_COST` per person moved. At most `MAX_REARRANGE_STEPS` (300) changes.
+7. `rows` layout = **free seating** ("Lugar livre"): **no seating at all**: no tables, no "Sem mesa", no warnings (hosts
    and pins ignored). The screen shows only the people coming and the chairs they need.
-7. Output: each table with occupancy, `boxIds` (the boxes seated there) and `unlinkedIds` (people whose unit has no
+8. Output: each table with occupancy, `boxIds` (the boxes seated there) and `unlinkedIds` (people whose unit has no
    box or line in common with any other family at that table; a family alone at a table is never flagged; hosts and
    staff tables are not checked), warnings (over capacity only through a pin, unit larger than a table, venue limit),
    the "Sem mesa" list and "what changed" (who moved).
@@ -170,13 +183,17 @@ the hosts' families left out) is not `'none'` to it.
 - Guest G with no box: fills the table with the fewest seats left (`fill-then-group`), opens its own table
   (`group-only`) or stays unseated when nothing fits (`fill-only`).
 - A crew member in box X (friends with box A) sits at A's table; a crew member with no box goes to `auto-staff-1`.
+- Tables of 3, A—D friends, B—C acquaintances, C (2 people)—D friends: family by family D joins C and A sits with B,
+  strangers; the rearrange trades B and D, nobody is left without a line.
 
 Required tests: the examples above; same box > friends > acquaintances; a couple that does not fit moves to the next
 table; a child goes with the parents; an adult daughter sits with her parents and brings her partner; a child with no
 parent going is not seated; hosts (and the hosts' box linking everyone) first, nobody else at their table; staff in a
 box by affinity, staff without a box together last; the three wildcard modes; a pinned guest never moves and pulls
 the family; `maxTables`; default vs per-table capacity; `boxIds` / `unlinkedIds`; stability with `previous`; same
-input in any order → same output; `rows` seats nobody.
+input in any order → same output; `rows` seats nobody; a box that fits a table never splits (and splits at
+`maxTables` rather than leaving people without a table); the rearrange trades families so nobody is left without a line,
+avoids a table for two when it can and drops an opened table it emptied.
 
 ## Open questions (ask before coding the part they touch)
 - Capacity 10 per table still to confirm (`tableCapacityConfirmed`). Decided: a baby over 6 months has their own

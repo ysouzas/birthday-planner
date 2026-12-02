@@ -726,6 +726,12 @@ não vai (`declined` efetivo, incluindo criança sem pai ou mãe indo) fica de f
 unidade sozinha. Lugares = adultos + crianças + bebês com cadeira própria (`needsSeat`, mais de 6 meses). A família
 de afinidade da unidade é a do primeiro membro (a unidade divide a caixa, seção 17).
 
+**Uma caixa nunca se separa:** enquanto todas as unidades de uma caixa (os fixados à parte) cabem numa mesa
+(`defaultTableCapacity`), elas viram **uma unidade só** e sentam juntas. Só uma caixa maior que uma mesa se divide,
+por unidades (casal + filhos nunca se separam). Exceção: no limite de `maxTables`, se nenhuma mesa recebe a caixa
+inteira, as unidades dela sentam separadas em vez de ficarem sem mesa. A caixa dos donos segue o passo 0. Uma caixa
+com várias unidades conta como "com ligação" (a mesma família), mesmo sem linha para outra caixa.
+
 **Afinidade é uma pontuação, não um clique rígido.** A pontuação de uma unidade numa mesa conta as **famílias
 distintas** já sentadas ali: quantas são a **mesma** família, quantas são **amigas**, quantas são **conhecidas**, e
 compara nessa ordem (lexicográfica): uma da mesma família vence qualquer número de amigas, uma amiga vence qualquer
@@ -762,7 +768,16 @@ número de conhecidas. Uma unidade "tem ligação" quando alguma outra família 
    `forStaff` ("Mesa da equipe", uma guardada, senão uma aberta); se não couber, abre outra mesa da equipe. Nenhum
    convidado senta nela automaticamente. Por último porque, com `maxTables`, os convidados têm prioridade. Quem da
    equipe está numa família senta pela afinidade (passo 2), como qualquer convidado.
-6. Resultado: cada mesa com ocupação, as famílias sentadas nela (`boxIds`), quem está "sem ligação" ali
+6. **Ajuste final, olhando a festa inteira:** os passos acima vão família por família, e uma escolha cedo pode deixar
+   alguém sem ninguém próximo depois. Enquanto uma troca melhora o resultado, a melhor é feita: uma família (ou todas
+   as famílias de uma mesma caixa sentadas juntas) muda para outra mesa de convidados já ocupada onde cabe, ou duas
+   trocam de mesa quando cada uma cabe no lugar da outra. Nenhuma mesa nova abre; uma mesa aberta que esvazia some.
+   Mesas dos donos e da equipe, fixados e quem tem parente fixado não mudam; em `group-only` quem não tem ligação
+   também não; uma caixa que cabe numa mesa muda sempre inteira. **Melhor** é, nesta ordem de peso: uma caixa maior
+   que uma mesa no menor número de mesas (dividir custa mais que deixar uma pessoa sem ligação); menos pessoas "sem ligação"; sem mesa para dois (pior que uma pessoa sem ligação, melhor que
+   duas) e muito menos mesa para um; mais linhas entre as caixas de cada mesa (amigas valem mais que conhecidas);
+   empate: quem fica na mesa anterior, depois a troca que muda menos pessoas.
+7. Resultado: cada mesa com ocupação, as famílias sentadas nela (`boxIds`), quem está "sem ligação" ali
    (`unlinkedIds`: sem família nem ligação com nenhuma outra família da mesa; uma família sozinha na mesa nunca é
    marcada; mesas dos donos e da equipe não são avaliadas), avisos (passou da capacidade só por fixação manual, grupo
    maior que a mesa), lista "Sem mesa" e "o que mudou" (quem trocou de mesa).
@@ -776,6 +791,8 @@ número de conhecidas. Uma unidade "tem ligação" quando alguma outra família 
 - Uma unidade da Família A vai para a mesa onde já está a Família A, mesmo que outra mesa tenha várias amigas.
 - Convidado G sem família: no padrão completa a mesa com menos lugares sobrando; em `group-only` abre uma mesa
   própria.
+- Mesas de 3. A amiga de D, B conhecida de C, C (2 pessoas) amiga de D: família por família, D senta com C e sobram A
+  e B, que não se conhecem, juntos. O ajuste final troca B e D: C com B, A com D, ninguém sem ligação.
 
 **Determinismo:** mesma entrada, mesma saída (desempate por `order` do convidado, depois id, depois a alocação
 anterior). Sem aleatoriedade. Mesas abertas pelo algoritmo têm id `auto-guests-N`, `auto-none-N`, `auto-hosts-N` ou
@@ -786,7 +803,9 @@ junto vai para a mesa seguinte; criança vai com os pais; filha adulta senta com
 nem mãe indo não é alocada; donos (e a família dos donos) na mesa dos donos; equipe numa família senta por afinidade,
 equipe sem família junta na mesa da equipe; sem ligação preenche sobras nos três modos; fixado não se move e puxa a
 família; `maxTables`; capacidade padrão vs. por mesa; `unlinkedIds` e `boxIds`; estabilidade; mesma entrada →
-mesma saída.
+mesma saída; uma caixa que cabe numa mesa nunca se divide (e no limite de `maxTables` se divide em vez de ficar
+sem mesa); o ajuste final troca famílias para ninguém ficar sem ligação, não deixa mesa para dois quando dá para
+evitar e não lista mesa aberta que esvaziou.
 
 ### 20.1 Layout do espaço: lugar marcado ou lugar livre
 
