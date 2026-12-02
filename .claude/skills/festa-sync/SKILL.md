@@ -19,7 +19,10 @@ queue ordering, 401 never drops work, `{ instant }` reads).
 6. A 401 stops sending and never drops the queue by itself. The interceptor then drops the token, which is a
    sign-out: the copy, queue and conflicts of that identity are cleared (a shared device never shows them to the
    next person), and a different identity's copy is wiped on open before anything is read.
-7. "Atualizar dados" (Settings) clears the cached copy, **never** the queue.
+7. "Atualizar dados" (Mais › Este aparelho, every device; `core/data-refresh.ts` → `Sync.reload()`) downloads the
+   whole copy again with no cursor and keeps the identity, the queue and the conflicts. It sends the queue first and
+   pulls the full copy only once the queue is empty (else nothing is dropped and the count is shown); offline it is
+   disabled. The full answer replaces the copy in one transaction, so a failed download keeps the old one.
 8. Business numbers (counts, totals, seating) are recomputed from the copy with `api/src/shared/*`; never stored.
 
 ## Storage (`core/local-db.ts`, IndexedDB via `idb`)

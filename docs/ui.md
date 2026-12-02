@@ -176,7 +176,14 @@ Route `/mais` (`pages/more`); the desktop sidebar calls it "Admin" on an admin d
   **Configurações da festa**.
 
 Everyone sees **App** (a "Progresso do app" link to `/progresso`) and **Este aparelho**: **Procurar atualização**
-(`AppUpdate.check()`, the result in a live region) and **Sair deste aparelho** (asked first). Confirmations are an inline row (`components/confirm-row`) under the action:
+(`AppUpdate.check()`, the result in a live region), **Atualizar dados** and **Sair deste aparelho** (asked first).
+**Atualizar dados** (`pages/more/refresh-data` over `core/data-refresh.ts`, SPEC section 8): hint "Apaga a cópia deste
+aparelho e baixa tudo de novo. O acesso continua o mesmo."; asked first (ok tone: nothing changes on the server). While
+it runs the button reads "Atualizando…" and a polite live region says "Enviando as alterações deste aparelho…", then
+"Baixando todos os dados…"; it ends with "Pronto: os dados foram baixados de novo." (`ok`) or, in `warn`, "2 alterações
+ainda não foram enviadas, então nada foi apagado…", no internet, or a failed download (nothing dropped in each case).
+Offline the button is disabled and its hint says why ("Sem internet: os dados só são atualizados com conexão, e nada é
+apagado offline."). Confirmations are an inline row (`components/confirm-row`) under the action:
 it takes focus, Escape cancels, focus goes back to the button. Desktop: the page is `max-w-2xl`.
 
 ### Offline e conflito
@@ -271,5 +278,5 @@ festa** (name, date, venue note), **Orçamento** (ceiling `plannedBudget`, empty
 headcount basis) and **Mesas** (segmented layout "Lugar marcado | Lugar livre"; for assigned seats also seats per table, seats confirmed, the
 maximum tables and how guests without a level are placed). Checked with the shared
 `EVENT_FIELD_READERS` before anything is queued; only changed fields are patched, a cleared optional field as null.
-Affinity levels are plain numbers ("Nível 1"): their labels are not edited or shown. Later: **Atualizar dados** (clears
-the local copy, never the queue). No theme or language switch.
+Affinity levels are plain numbers ("Nível 1"): their labels are not edited or shown. No theme or language switch.
+**Atualizar dados** is not here: it lives in Mais › Este aparelho, for every device.
