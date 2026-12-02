@@ -1,27 +1,22 @@
-import { boxOfGuests, familyUnits, groupsById, hostBoxIds, MAX_CANVAS_COORDINATE, unitGroupId } from '@shared/groups';
+import { boxOfGuests, familyUnits, groupsById, hostBoxIds, unitGroupId } from '@shared/groups';
 
-import type { AffinityGroup, AffinityKind, CanvasPosition, Guest, Id } from '@shared/models';
+import { ACQUAINTANCES_WEIGHT, FRIENDS_WEIGHT, HOSTS_WEIGHT } from './affinity-layout';
 
-/** Canvas units (the SVG viewBox), not pixels: the drawing scales to the screen width. */
-export const BOX_WIDTH = 200;
+import type { LayoutLink } from './affinity-layout';
+import type { AffinityGroup, AffinityKind, Guest, Id } from '@shared/models';
+
+/** Canvas units (the SVG viewBox): one unit is one CSS pixel once the screen is wide enough. */
+export const BOX_WIDTH = 180;
 const HEADER_HEIGHT = 40;
 const ROW_HEIGHT = 22;
 const BOTTOM_PADDING = 12;
-/** Boxes without a saved place go on a grid of this many columns, this far apart. */
-const AUTO_COLUMNS = 3;
-const AUTO_STEP_X = BOX_WIDTH + 60;
-const AUTO_STEP_Y = 240;
-/** Room around the drawing, so a box at the edge is not cut. */
-const MARGIN = 24;
 /** Longer names are cut with "…" on the canvas (the panel and the list show them whole). */
-const MAX_CANVAS_NAME = 24;
+const MAX_CANVAS_NAME = 22;
 
 /** One family box as drawn and listed. */
 export interface BoxView {
   id: Id;
   name: string;
-  /** The saved place, or the automatic one. */
-  position: CanvasPosition;
   width: number;
   height: number;
   /** Family units in the box (couple, children, adult children; a crew member alone), adults first. */
@@ -32,28 +27,12 @@ export interface BoxView {
   hosts: boolean;
 }
 
-/** A line between two boxes, drawn once per pair. */
+/** A line between two boxes, once per pair (the drawing works out where it runs). */
 export interface LineView {
   key: string;
   from: Id;
   to: Id;
   kind: AffinityKind;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-}
-
-export interface CanvasBounds {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** The place of the n-th box (by order) that has none saved. */
-export function autoPosition(index: number): CanvasPosition {
-  return { x: (index % AUTO_COLUMNS) * AUTO_STEP_X, y: Math.floor(index / AUTO_COLUMNS) * AUTO_STEP_Y };
 }
 
 /** Rows a box draws: the name, the "liga a todos" mark of the hosts' box, then one per person (at least one). */
@@ -68,14 +47,13 @@ export function boxViews(groups: readonly AffinityGroup[], guests: readonly Gues
   const hostBoxes = hostBoxIds(guests, boxOfGuests(guests, byId));
   return [...byId.values()]
     .sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1))
-    .map((group, index) => {
+    .map(group => {
       const own = units.filter(unit => unitGroupId(unit, byId) === group.id);
       const members = own.flat();
       const hosts = hostBoxes.has(group.id);
       return {
         id: group.id,
         name: group.name,
-        position: group.position ?? autoPosition(index),
         width: BOX_WIDTH,
         height: boxHeight(members.length, hosts),
         units: own,
@@ -84,11 +62,6 @@ export function boxViews(groups: readonly AffinityGroup[], guests: readonly Gues
       };
     });
 }
-
-const center = (box: BoxView): CanvasPosition => ({
-  x: box.position.x + box.width / 2,
-  y: box.position.y + box.height / 2,
-});
 
 /** One line per linked pair of drawn boxes (the stronger kind wins if the two sides disagree). */
 export function lineViews(boxes: readonly BoxView[], groups: readonly AffinityGroup[]): LineView[] {
@@ -106,31 +79,25 @@ export function lineViews(boxes: readonly BoxView[], groups: readonly AffinityGr
       if (lines.get(key)?.kind === 'friends') {
         continue;
       }
-      const start = center(a);
-      const end = center(b);
-      lines.set(key, { key, from: a.id, to: b.id, kind: link.kind, x1: start.x, y1: start.y, x2: end.x, y2: end.y });
+      lines.set(key, { key, from: a.id, to: b.id, kind: link.kind });
     }
   }
   return [...lines.values()];
 }
 
-/** The rectangle the drawing needs, with a margin; an empty canvas still has the size of one box. */
-export function canvasBounds(boxes: readonly BoxView[]): CanvasBounds {
-  if (boxes.length === 0) {
-    return { x: -MARGIN, y: -MARGIN, width: BOX_WIDTH + 2 * MARGIN, height: boxHeight(0, false) + 2 * MARGIN };
-  }
-  const left = Math.min(...boxes.map(box => box.position.x));
-  const top = Math.min(...boxes.map(box => box.position.y));
-  const right = Math.max(...boxes.map(box => box.position.x + box.width));
-  const bottom = Math.max(...boxes.map(box => box.position.y + box.height));
-  return { x: left - MARGIN, y: top - MARGIN, width: right - left + 2 * MARGIN, height: bottom - top + 2 * MARGIN };
-}
-
-/** A place the API accepts: whole canvas units inside the limits. */
-export function clampPosition({ x, y }: CanvasPosition): CanvasPosition {
-  const clamp = (value: number): number =>
-    Math.max(-MAX_CANVAS_COORDINATE, Math.min(MAX_CANVAS_COORDINATE, Math.round(value)));
-  return { x: clamp(x), y: clamp(y) };
+/** What pulls boxes together in the drawing: each line by its kind, and the hosts' box a little to every box. */
+export function layoutLinks(boxes: readonly BoxView[], lines: readonly LineView[]): LayoutLink[] {
+  const drawn = lines.map(line => ({
+    from: line.from,
+    to: line.to,
+    weight: line.kind === 'friends' ? FRIENDS_WEIGHT : ACQUAINTANCES_WEIGHT,
+  }));
+  const hosts = boxes
+    .filter(box => box.hosts)
+    .flatMap(host =>
+      boxes.filter(other => other.id !== host.id).map(other => ({ from: host.id, to: other.id, weight: HOSTS_WEIGHT }))
+    );
+  return [...drawn, ...hosts];
 }
 
 /** A name short enough for a box on the canvas. */

@@ -1,42 +1,86 @@
-import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 import { I18n } from '@core/i18n';
 
 import { AFFINITY_TEXT } from './affinity.i18n';
-import { canvasBounds, canvasName, clampPosition, rowY } from './affinity-view';
+import { boxAt, centerOf, edgePoint, layoutBoxes } from './affinity-layout';
+import { canvasName, layoutLinks, rowY } from './affinity-view';
 
+import type { Rect } from './affinity-layout';
 import type { BoxView, LineView } from './affinity-view';
-import type { ElementRef } from '@angular/core';
-import type { CanvasPosition, Id } from '@shared/models';
+import type { AffinityKind, Id } from '@shared/models';
 
-/** A box moves only past this many screen pixels: a shorter touch is a tap that picks it. */
+/** A press moves this many screen pixels before it pulls a line: a shorter touch is a tap that picks the box. */
 const DRAG_THRESHOLD = 6;
 /** Dashes of an acquaintances line (friends lines are solid), in canvas units. */
 const ACQUAINTANCES_DASH = '7 6';
+/** Dashes of the line being pulled, before it is dropped on a box. */
+const PULL_DASH = '2 6';
 const BOX_PADDING_X = 12;
+/** Room around the drawing, so the outline of a box at the edge is not cut. */
+const MARGIN = 16;
+/** Narrowest drawing, in canvas units: two boxes side by side (a phone scales it down a little). */
+const MIN_LAYOUT_WIDTH = 408;
+/** Width used before the screen is measured (and in tests). */
+const DEFAULT_FRAME_WIDTH = 960;
+/** The layout is worked out again only when the width changes by this much (no jitter while resizing). */
+const WIDTH_STEP = 40;
+/** The kind chooser shown where a line is dropped, in canvas units. */
+const CHOOSER_WIDTH = 300;
+const CHOOSER_HEIGHT = 156;
 
-export interface BoxMove {
-  id: Id;
-  position: CanvasPosition;
+export interface LinkChoice {
+  from: Id;
+  to: Id;
+  /** The kind of the line, or null to remove it. */
+  kind: AffinityKind | null;
 }
 
-/** A box being dragged: where the pointer started and how far it is from canvas units. */
-interface Drag {
+/** A line being pulled from a box: the pointer in canvas units and the box under it. */
+interface Pull {
+  from: Id;
+  x: number;
+  y: number;
+  over: Id | null;
+}
+
+/** A press on a box, before it is known to be a tap or a pull. */
+interface Press {
   id: Id;
   pointerId: number;
   startX: number;
   startY: number;
-  origin: CanvasPosition;
-  /** Canvas units per screen pixel. */
-  scale: number;
-  moved: boolean;
+  pulling: boolean;
+}
+
+/** A box with its place in the automatic layout. */
+type PlacedBox = BoxView & Rect;
+
+interface Segment extends LineView {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
 }
 
 /**
  * The Afinidade drawing (docs/SPEC.md section 17, docs/ui.md "Afinidade"): one box per family with its people, and
- * the lines between boxes (friends solid, acquaintances dashed; the legend says it in words). A tap picks a box, a
- * drag moves it (mouse or finger, pointer events); the page saves the place. Everything here is also in the list
- * view, which is the keyboard and screen reader way to edit.
+ * the lines between boxes (friends solid, acquaintances dashed; the legend says it in words). The boxes arrange
+ * themselves (`affinity-layout.ts`): nobody places them, and the drawing keeps the screen width and grows down.
+ *
+ * A tap picks a box; pressing a box and pulling to another draws a line: on release a chooser asks the kind
+ * (or removes the line). Everything here is also in the list view, the keyboard and screen reader way to edit.
  */
 @Component({
   selector: 'app-affinity-canvas',
@@ -50,109 +94,204 @@ export class AffinityCanvas {
   /** The box a line starts from while "Ligar a…" waits for the other box. */
   readonly linkFromId = input<Id | null>(null);
   readonly picked = output<Id>();
-  readonly moved = output<BoxMove>();
+  readonly linked = output<LinkChoice>();
 
   protected readonly t = inject(I18n).for(AFFINITY_TEXT);
   protected readonly dash = ACQUAINTANCES_DASH;
+  protected readonly pullDash = PULL_DASH;
   protected readonly padX = BOX_PADDING_X;
   protected readonly rowY = rowY;
   protected readonly canvasName = canvasName;
+  protected readonly kinds: readonly AffinityKind[] = ['friends', 'acquaintances'];
+  protected readonly chooserWidth = CHOOSER_WIDTH;
+  protected readonly chooserHeight = CHOOSER_HEIGHT;
+  protected readonly chooserButton =
+    'flex min-h-11 items-center justify-center rounded-lg border border-line-strong px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
 
-  /** The bounds of the saved places only: the drawing does not jump while a box is dragged. */
-  private readonly bounds = computed(() => canvasBounds(this.boxes()));
+  /** The width the drawing has on screen, in CSS pixels (rounded to WIDTH_STEP). */
+  private readonly frameWidth = signal(DEFAULT_FRAME_WIDTH);
+  private readonly layoutWidth = computed(() => Math.max(MIN_LAYOUT_WIDTH, this.frameWidth()) - 2 * MARGIN);
+  private readonly layout = computed(() =>
+    layoutBoxes(this.boxes(), layoutLinks(this.boxes(), this.lines()), this.layoutWidth())
+  );
+  /** Two boxes the pulled line was dropped between: the chooser asks the kind. */
+  protected readonly dropped = signal<{ from: Id; to: Id } | null>(null);
+  protected readonly pull = signal<Pull | null>(null);
+  private press: Press | null = null;
+
+  protected readonly placed = computed((): PlacedBox[] => {
+    const { rects } = this.layout();
+    return this.boxes().flatMap(box => {
+      const rect = rects.get(box.id);
+      return rect ? [{ ...box, ...rect }] : [];
+    });
+  });
+
+  /** Each line from the edge of one box to the edge of the other, so it never runs under its own boxes. */
+  protected readonly segments = computed((): Segment[] => {
+    const { rects } = this.layout();
+    return this.lines().flatMap(line => {
+      const a = rects.get(line.from);
+      const b = rects.get(line.to);
+      if (!a || !b) {
+        return [];
+      }
+      const start = edgePoint(a, centerOf(b));
+      const end = edgePoint(b, centerOf(a));
+      return [{ ...line, x1: start.x, y1: start.y, x2: end.x, y2: end.y }];
+    });
+  });
+
+  /** The line being pulled: from the edge of its box to the pointer. */
+  protected readonly pulled = computed(() => {
+    const pull = this.pull();
+    const from = pull ? this.layout().rects.get(pull.from) : undefined;
+    if (!pull || !from) {
+      return null;
+    }
+    const start = edgePoint(from, pull);
+    return { x1: start.x, y1: start.y, x2: pull.x, y2: pull.y };
+  });
+
+  private readonly frame = computed(() => {
+    const height = Math.max(this.layout().height, this.dropped() ? CHOOSER_HEIGHT : 0);
+    return { x: -MARGIN, y: -MARGIN, width: this.layoutWidth() + 2 * MARGIN, height: height + 2 * MARGIN };
+  });
   protected readonly viewBox = computed(() => {
-    const { x, y, width, height } = this.bounds();
+    const { x, y, width, height } = this.frame();
     return `${x} ${y} ${width} ${height}`;
   });
-  private readonly dragged = signal<BoxMove | null>(null);
-  private drag: Drag | null = null;
 
-  /** Boxes in place, the dragged one where the pointer is; lines follow the dragged box too. */
-  protected readonly shownBoxes = computed(() => {
-    const dragged = this.dragged();
-    return this.boxes().map(box => (box.id === dragged?.id ? { ...box, position: dragged.position } : box));
-  });
-  protected readonly shownLines = computed(() => {
-    const dragged = this.dragged();
-    if (!dragged) {
-      return this.lines();
+  /** The chooser over the middle of the dropped line, kept inside the drawing. */
+  protected readonly chooser = computed(() => {
+    const dropped = this.dropped();
+    const { rects } = this.layout();
+    const a = dropped ? rects.get(dropped.from) : undefined;
+    const b = dropped ? rects.get(dropped.to) : undefined;
+    if (!dropped || !a || !b) {
+      return null;
     }
-    const box = this.boxes().find(candidate => candidate.id === dragged.id);
-    if (!box) {
-      return this.lines();
-    }
-    const dx = dragged.position.x - box.position.x;
-    const dy = dragged.position.y - box.position.y;
-    return this.lines().map(line => ({
-      ...line,
-      ...(line.from === box.id && { x1: line.x1 + dx, y1: line.y1 + dy }),
-      ...(line.to === box.id && { x2: line.x2 + dx, y2: line.y2 + dy }),
-    }));
+    const names = new Map(this.boxes().map(box => [box.id, box.name]));
+    const frame = this.frame();
+    const middle = { x: (centerOf(a).x + centerOf(b).x) / 2, y: (centerOf(a).y + centerOf(b).y) / 2 };
+    const within = (value: number, start: number, size: number, own: number): number =>
+      Math.max(start, Math.min(start + size - own, value - own / 2));
+    return {
+      ...dropped,
+      x: within(middle.x, frame.x, frame.width, CHOOSER_WIDTH),
+      y: within(middle.y, frame.y, frame.height, CHOOSER_HEIGHT),
+      a: names.get(dropped.from) ?? '',
+      b: names.get(dropped.to) ?? '',
+      kind: this.lines().find(line => line.key === lineKey(dropped.from, dropped.to))?.kind ?? null,
+    };
   });
+
+  constructor() {
+    afterNextRender(() => {
+      this.measure(this.host.nativeElement.getBoundingClientRect().width);
+      if (typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const observer = new ResizeObserver(([entry]) => this.measure(entry.contentRect.width));
+      observer.observe(this.host.nativeElement);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
+
+  private measure(width: number): void {
+    if (width > 0) {
+      this.frameWidth.set(Math.max(WIDTH_STEP, Math.round(width / WIDTH_STEP) * WIDTH_STEP));
+    }
+  }
 
   protected boxClass(box: BoxView): string {
-    if (box.id === this.selectedId()) {
+    if (box.id === this.selectedId() || box.id === this.pull()?.over) {
       return 'fill-surface stroke-ink';
     }
-    return box.id === this.linkFromId() ? 'fill-canvas stroke-ink' : 'fill-surface stroke-line-strong';
+    return box.id === this.linkFromId() || box.id === this.pull()?.from
+      ? 'fill-canvas stroke-ink'
+      : 'fill-surface stroke-line-strong';
   }
 
   protected strokeWidth(box: BoxView): number {
-    return box.id === this.selectedId() || box.id === this.linkFromId() ? 3 : 1.5;
+    const pull = this.pull();
+    const marked = [this.selectedId(), this.linkFromId(), pull?.from, pull?.over];
+    return marked.includes(box.id) ? 3 : 1.5;
+  }
+
+  /** A pointer position in canvas units (the SVG keeps its aspect ratio, so one scale fits both axes). */
+  private toCanvas(event: PointerEvent): { x: number; y: number } {
+    const rect = this.svg().nativeElement.getBoundingClientRect();
+    const frame = this.frame();
+    const scale = rect.width > 0 ? frame.width / rect.width : 1;
+    return { x: frame.x + (event.clientX - rect.left) * scale, y: frame.y + (event.clientY - rect.top) * scale };
   }
 
   protected down(event: PointerEvent, box: BoxView): void {
     if (event.button > 0) {
       return;
     }
-    const width = this.svg().nativeElement.getBoundingClientRect().width;
     (event.currentTarget as Element | null)?.setPointerCapture?.(event.pointerId);
-    this.drag = {
+    this.press = {
       id: box.id,
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      origin: box.position,
-      scale: width > 0 ? this.bounds().width / width : 1,
-      moved: false,
+      pulling: false,
     };
   }
 
   protected move(event: PointerEvent): void {
-    const drag = this.drag;
-    if (!drag || event.pointerId !== drag.pointerId) {
+    const press = this.press;
+    if (!press || event.pointerId !== press.pointerId) {
       return;
     }
-    const dx = event.clientX - drag.startX;
-    const dy = event.clientY - drag.startY;
-    if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) {
+    if (!press.pulling && Math.hypot(event.clientX - press.startX, event.clientY - press.startY) < DRAG_THRESHOLD) {
       return;
     }
-    drag.moved = true;
-    this.dragged.set({
-      id: drag.id,
-      position: clampPosition({ x: drag.origin.x + dx * drag.scale, y: drag.origin.y + dy * drag.scale }),
-    });
+    press.pulling = true;
+    const point = this.toCanvas(event);
+    const over = boxAt(this.layout().rects, point);
+    this.pull.set({ from: press.id, ...point, over: over === press.id ? null : over });
   }
 
-  /** The end of a drag saves the place; a touch that did not move picks the box. */
+  /** The end of a press: a pull dropped on another box asks the kind; a touch that did not move picks the box. */
   protected up(event: PointerEvent): void {
-    const drag = this.drag;
-    if (!drag || event.pointerId !== drag.pointerId) {
+    const press = this.press;
+    if (!press || event.pointerId !== press.pointerId) {
       return;
     }
-    const dragged = this.dragged();
+    const pull = this.pull();
     this.cancel();
-    if (drag.moved && dragged) {
-      this.moved.emit(dragged);
+    if (!press.pulling) {
+      this.picked.emit(press.id);
       return;
     }
-    this.picked.emit(drag.id);
+    if (pull?.over) {
+      this.dropped.set({ from: pull.from, to: pull.over });
+    }
   }
 
   protected cancel(): void {
-    this.drag = null;
-    this.dragged.set(null);
+    this.press = null;
+    this.pull.set(null);
+  }
+
+  protected choose(kind: AffinityKind | null): void {
+    const dropped = this.dropped();
+    this.dropped.set(null);
+    if (dropped) {
+      this.linked.emit({ ...dropped, kind });
+    }
+  }
+
+  protected closeChooser(): void {
+    this.dropped.set(null);
   }
 }
+
+/** The key `lineViews` gives the line between two boxes (ids in order). */
+const lineKey = (a: Id, b: Id): string => (a < b ? `${a}|${b}` : `${b}|${a}`);

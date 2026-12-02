@@ -25,25 +25,21 @@ describe('GroupsState', () => {
     expect([...state.byId().keys()]).toEqual(['f1', 'f2']);
   });
 
-  it('creates a box at the end with no lines, and an optional place', async () => {
+  it('creates a box at the end with no lines and no place (the drawing arranges itself)', async () => {
     const state = TestBed.inject(GroupsState);
     const id = await state.create('Família C');
-    await state.create('Família D', { x: 10, y: 20 });
+    await state.create('Família D');
     expect(queued().map(op => [op.action, op.fields])).toEqual([
       ['put', { name: 'Família C', order: 3, links: [] }],
-      ['put', { name: 'Família D', order: 4, links: [], position: { x: 10, y: 20 } }],
+      ['put', { name: 'Família D', order: 4, links: [] }],
     ]);
     expect(state.get(id)?.name).toBe('Família C');
   });
 
-  it('renames and moves with one-field patches', async () => {
+  it('renames with a one-field patch', async () => {
     const state = TestBed.inject(GroupsState);
     await state.rename('f1', 'Família Z');
-    await state.move('f2', { x: 5, y: 6 });
-    expect(queued()).toEqual([
-      { target: 'group', docId: 'f1', action: 'patch', fields: { name: 'Família Z' } },
-      { target: 'group', docId: 'f2', action: 'patch', fields: { position: { x: 5, y: 6 } } },
-    ]);
+    expect(queued()).toEqual([{ target: 'group', docId: 'f1', action: 'patch', fields: { name: 'Família Z' } }]);
   });
 
   it('draws, changes and removes a line with one op on the edited box; both ends show it at once', async () => {

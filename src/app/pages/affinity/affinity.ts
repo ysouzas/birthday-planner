@@ -11,7 +11,7 @@ import { AffinityCanvas } from './affinity-canvas';
 import { boxViews, lineViews, unitsWithoutBox } from './affinity-view';
 import { GroupPanel } from './group-panel';
 
-import type { BoxMove } from './affinity-canvas';
+import type { LinkChoice } from './affinity-canvas';
 import type { BoxView } from './affinity-view';
 import type { SegmentOption } from '@components/segmented/segmented';
 import type { Id } from '@shared/models';
@@ -26,7 +26,7 @@ interface Linking {
 
 /**
  * Convidados › Afinidade (docs/SPEC.md section 17, docs/ui.md "Afinidade"): the family boxes, who is in each and the
- * lines between them, as a drawing (tap, drag) or as a list (keyboard and screen readers). The seating on Mesas
+ * lines between them, as a drawing (tap a box, pull a line from box to box) or as a list (keyboard and screen readers). The seating on Mesas
  * reads these: families sit with the families they have the most lines to. Every approved device may edit them.
  */
 @Component({
@@ -106,8 +106,10 @@ export class Affinity {
     this.selectedId.set(this.selectedId() === id ? null : id);
   }
 
-  protected moveBox({ id, position }: BoxMove): void {
-    void this.groupsState.move(id, position);
+  /** A line pulled from one box to another on the drawing, with the kind chosen there (null removes it). */
+  protected drawLine({ from, to, kind }: LinkChoice): void {
+    this.linking.set(null);
+    void this.groupsState.link(from, to, kind);
   }
 
   protected startLink(): void {

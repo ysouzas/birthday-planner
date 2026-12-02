@@ -3,62 +3,138 @@ import { TestBed } from '@angular/core/testing';
 import { AffinityCanvas } from '@pages/affinity/affinity-canvas';
 import { boxViews, lineViews } from '@pages/affinity/affinity-view';
 
+import { textOf } from '../helpers/dom';
 import { groupList, guestList } from '../helpers/guests';
 import { useDeviceLanguage } from '../helpers/language';
+import { affinityGroup } from '../helpers/sync';
 
-import type { BoxMove } from '@pages/affinity/affinity-canvas';
+import type { LinkChoice } from '@pages/affinity/affinity-canvas';
+import type { AffinityGroup } from '@shared/models';
 
-function render(selectedId: string | null = null, linkFromId: string | null = null) {
+/** Canvas units to the left of and above the first box (jsdom has no layout: one unit is one pixel). */
+const MARGIN = 16;
+
+function render(
+  groups: AffinityGroup[] = groupList(),
+  selectedId: string | null = null,
+  linkFromId: string | null = null
+) {
   useDeviceLanguage('pt-BR');
   const fixture = TestBed.createComponent(AffinityCanvas);
-  const boxes = boxViews(groupList(), guestList());
+  const boxes = boxViews(groups, guestList());
   fixture.componentRef.setInput('boxes', boxes);
-  fixture.componentRef.setInput('lines', lineViews(boxes, groupList()));
+  fixture.componentRef.setInput('lines', lineViews(boxes, groups));
   fixture.componentRef.setInput('selectedId', selectedId);
   fixture.componentRef.setInput('linkFromId', linkFromId);
   const picked: string[] = [];
-  const moved: BoxMove[] = [];
+  const linked: LinkChoice[] = [];
   fixture.componentInstance.picked.subscribe(id => picked.push(id));
-  fixture.componentInstance.moved.subscribe(move => moved.push(move));
+  fixture.componentInstance.linked.subscribe(choice => linked.push(choice));
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
   const box = (id: string) => el.querySelector(`[data-testid="box-${id}"]`) as Element;
-  const fire = (id: string, type: string, clientX = 0, clientY = 0, button = 0) => {
-    box(id).dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, clientY, button }));
+  /** The middle of a box on screen. */
+  const middleOf = (id: string) => {
+    const [x, y] = (box(id).getAttribute('transform') ?? '').match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [0, 0];
+    const rect = box(id).querySelector('rect');
+    const width = Number(rect?.getAttribute('width'));
+    const height = Number(rect?.getAttribute('height'));
+    return { clientX: x + MARGIN + width / 2, clientY: y + MARGIN + height / 2 };
+  };
+  const fire = (id: string, type: string, at = { clientX: 0, clientY: 0 }, button = 0) => {
+    box(id).dispatchEvent(new MouseEvent(type, { bubbles: true, button, ...at }));
     fixture.detectChanges();
   };
-  return { el, box, fire, picked, moved };
+  /** Presses `from` and lets go over `to` (or over nothing). */
+  const pull = (from: string, to: { clientX: number; clientY: number }) => {
+    const start = middleOf(from);
+    fire(from, 'pointerdown', start);
+    fire(from, 'pointermove', { clientX: start.clientX + 20, clientY: start.clientY });
+    fire(from, 'pointermove', to);
+    fire(from, 'pointerup', to);
+  };
+  const q = (selector: string) => el.querySelector<HTMLElement>(selector);
+  return { el, box, q, fire, pull, middleOf, picked, linked, fixture };
 }
 
 describe('AffinityCanvas', () => {
   it('outlines the box being edited and the one a line starts from', () => {
-    const { box } = render('f1', 'f2');
+    const { box } = render(groupList(), 'f1', 'f2');
     expect(box('f1').querySelector('rect')?.getAttribute('stroke-width')).toBe('3');
     expect(box('f2').querySelector('rect')?.getAttribute('class')).toContain('fill-canvas');
   });
 
-  it('a small wobble is still a tap; a right click does nothing', () => {
-    const { fire, picked, moved } = render();
-    fire('f1', 'pointerdown', 10, 10);
-    fire('f1', 'pointermove', 13, 12);
-    fire('f1', 'pointerup', 13, 12);
-    fire('f2', 'pointerdown', 0, 0, 2);
-    fire('f2', 'pointerup', 0, 0, 2);
-    expect(picked).toEqual(['f1']);
-    expect(moved).toEqual([]);
+  it('arranges the boxes by itself: side by side, apart, a line from edge to edge', () => {
+    const { el, box } = render();
+    const line = el.querySelector('[data-testid="line-f1|f2"]');
+    const xOf = (id: string) =>
+      Number(
+        box(id)
+          .getAttribute('transform')
+          ?.match(/-?\d+(\.\d+)?/)?.[0]
+      );
+    const [left, right] = xOf('f1') < xOf('f2') ? ['f1', 'f2'] : ['f2', 'f1'];
+    const width = Number(box(left).querySelector('rect')?.getAttribute('width'));
+    const ends = [Number(line?.getAttribute('x1')), Number(line?.getAttribute('x2'))].sort((a, b) => a - b);
+    expect(ends).toEqual([xOf(left) + width, xOf(right)]);
   });
 
-  it('the box and its lines follow the pointer while dragged; a cancelled drag saves nothing', () => {
-    const { el, box, fire, moved } = render();
-    const line = () => el.querySelector('[data-testid="line-f1|f2"]');
-    const x1 = Number(line()?.getAttribute('x1'));
-    fire('f1', 'pointerdown', 0, 0);
-    fire('f1', 'pointermove', 40, 0);
-    expect(box('f1').getAttribute('transform')).toBe('translate(40 0)');
-    expect(Number(line()?.getAttribute('x1'))).toBe(x1 + 40);
-    fire('f1', 'pointercancel');
-    expect(box('f1').getAttribute('transform')).toBe('translate(0 0)');
-    fire('f1', 'pointerup', 40, 0);
-    expect(moved).toEqual([]);
+  it('a saved place does not matter', () => {
+    const moved = groupList().map(group => ({ ...group, position: { x: 5000, y: 5000 } }));
+    expect(render(moved).box('f1').getAttribute('transform')).toBe(render().box('f1').getAttribute('transform'));
+  });
+
+  it('a small wobble is still a tap; a right click does nothing', () => {
+    const { fire, picked, linked, middleOf } = render();
+    const at = middleOf('f1');
+    fire('f1', 'pointerdown', at);
+    fire('f1', 'pointermove', { clientX: at.clientX + 3, clientY: at.clientY + 2 });
+    fire('f1', 'pointerup', at);
+    fire('f2', 'pointerdown', at, 2);
+    fire('f2', 'pointerup', at, 2);
+    expect(picked).toEqual(['f1']);
+    expect(linked).toEqual([]);
+  });
+
+  it('pulls a line from one box to another and asks the kind there', () => {
+    const groups = [...groupList(), affinityGroup('f3', { order: 3, name: 'Família C' })];
+    const { q, el, pull, middleOf, fire, picked, linked, fixture } = render(groups);
+    const start = middleOf('f1');
+    fire('f1', 'pointerdown', start);
+    fire('f1', 'pointermove', middleOf('f3'));
+    expect(q('[data-testid="pulled-line"]')).not.toBeNull();
+    expect(q('[data-testid="box-f3"] rect')?.getAttribute('stroke-width')).toBe('3');
+    fire('f1', 'pointerup', middleOf('f3'));
+    expect(q('[data-testid="pulled-line"]')).toBeNull();
+    expect(textOf(q('[data-testid="link-chooser"]'))).toContain('Como Família A e Família C se conhecem?');
+    expect(el.querySelector('[data-testid="drop-unlink"]')).toBeNull();
+    q('[data-testid="drop-as-acquaintances"]')?.click();
+    fixture.detectChanges();
+    expect(linked).toEqual([{ from: 'f1', to: 'f3', kind: 'acquaintances' }]);
+    expect(q('[data-testid="link-chooser"]')).toBeNull();
+    expect(picked).toEqual([]);
+    pull('f3', middleOf('f2'));
+    q('[data-testid="drop-cancel"]')?.click();
+    fixture.detectChanges();
+    expect(q('[data-testid="link-chooser"]')).toBeNull();
+    expect(linked).toHaveLength(1);
+  });
+
+  it('a pull onto two linked boxes shows the kind they have and can remove the line', () => {
+    const { q, pull, middleOf, linked, fixture } = render();
+    pull('f2', middleOf('f1'));
+    expect(q('[data-testid="drop-as-friends"]')?.getAttribute('aria-pressed')).toBe('true');
+    q('[data-testid="drop-unlink"]')?.click();
+    fixture.detectChanges();
+    expect(linked).toEqual([{ from: 'f2', to: 'f1', kind: null }]);
+  });
+
+  it('a pull let go over no box, or back on its own box, draws nothing', () => {
+    const { q, pull, middleOf, linked, picked } = render();
+    pull('f1', { clientX: 5, clientY: 5000 });
+    pull('f1', middleOf('f1'));
+    expect(q('[data-testid="link-chooser"]')).toBeNull();
+    expect(linked).toEqual([]);
+    expect(picked).toEqual([]);
   });
 });

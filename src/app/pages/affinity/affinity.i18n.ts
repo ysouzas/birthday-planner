@@ -20,8 +20,8 @@ export const AFFINITY_TEXT = {
     en: 'Drawing of the families: {boxes} boxes and {lines} lines. The list shows the same, to edit with a keyboard.',
   },
   canvasHint: {
-    pt: 'Toque numa família para editar; arraste para mudar de lugar.',
-    en: 'Tap a family to edit it; drag it to move it.',
+    pt: 'Toque numa família para editar. Para ligar, puxe uma linha de uma família até a outra.',
+    en: 'Tap a family to edit it. To link two families, pull a line from one to the other.',
   },
   hostsMark: { pt: 'liga a todos', en: 'linked to all' },
   nobodyYet: { pt: 'Ninguém ainda', en: 'Nobody yet' },

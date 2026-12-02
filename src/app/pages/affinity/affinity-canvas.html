@@ -6,7 +6,7 @@
     data-testid="affinity-canvas"
     [attr.viewBox]="viewBox()"
     [attr.aria-label]="t('canvasLabel', { boxes: boxes().length, lines: lines().length })">
-    @for (line of shownLines(); track line.key) {
+    @for (line of segments(); track line.key) {
       <line
         class="stroke-ink"
         stroke-width="2"
@@ -19,11 +19,11 @@
         [attr.y2]="line.y2"
         [attr.stroke-dasharray]="line.kind === 'acquaintances' ? dash : null" />
     }
-    @for (box of shownBoxes(); track box.id) {
+    @for (box of placed(); track box.id) {
       <g
-        class="cursor-grab touch-none"
+        class="cursor-pointer touch-none"
         [attr.data-testid]="`box-${box.id}`"
-        [attr.transform]="`translate(${box.position.x} ${box.position.y})`"
+        [attr.transform]="`translate(${box.x} ${box.y})`"
         (pointerdown)="down($event, box)"
         (pointermove)="move($event)"
         (pointerup)="up($event)"
@@ -52,6 +52,58 @@
           </text>
         }
       </g>
+    }
+    @if (pulled(); as line) {
+      <line
+        class="pointer-events-none stroke-ink"
+        stroke-width="2"
+        stroke-linecap="round"
+        data-testid="pulled-line"
+        [attr.x1]="line.x1"
+        [attr.y1]="line.y1"
+        [attr.x2]="line.x2"
+        [attr.y2]="line.y2"
+        [attr.stroke-dasharray]="pullDash" />
+    }
+    @if (chooser(); as choice) {
+      <foreignObject [attr.x]="choice.x" [attr.y]="choice.y" [attr.width]="chooserWidth" [attr.height]="chooserHeight">
+        <div
+          class="card flex flex-col gap-2 px-3 py-3"
+          role="group"
+          data-testid="link-chooser"
+          [attr.aria-label]="t('linkKindQuestion', { a: choice.a, b: choice.b })"
+          (keydown.escape)="closeChooser()">
+          <p class="text-sm font-semibold">{{ t('linkKindQuestion', { a: choice.a, b: choice.b }) }}</p>
+          <div class="grid grid-cols-2 gap-2">
+            @for (kind of kinds; track kind) {
+              <button
+                type="button"
+                [attr.data-testid]="`drop-as-${kind}`"
+                [attr.aria-pressed]="choice.kind === kind"
+                [class]="kind === choice.kind ? `${chooserButton} bg-ink text-canvas` : `${chooserButton} bg-surface`"
+                (click)="choose(kind)">
+                {{ t(`kind_${kind}`) }}
+              </button>
+            }
+            @if (choice.kind) {
+              <button
+                type="button"
+                data-testid="drop-unlink"
+                [class]="`${chooserButton} bg-surface`"
+                (click)="choose(null)">
+                {{ t('unlink') }}
+              </button>
+            }
+            <button
+              type="button"
+              data-testid="drop-cancel"
+              [class]="`${chooserButton} text-muted`"
+              (click)="closeChooser()">
+              {{ t('cancelLink') }}
+            </button>
+          </div>
+        </div>
+      </foreignObject>
     }
   </svg>
 </div>

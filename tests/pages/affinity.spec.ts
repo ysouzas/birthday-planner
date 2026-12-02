@@ -86,18 +86,30 @@ describe('Affinity', () => {
     expect(textOf(q('[data-testid="panel-hosts"]'))).toContain('liga a todas as famílias');
   });
 
-  it('a tap opens the box in the panel; a drag saves its new place', async () => {
-    const { q, pointer, tap, refresh } = await render();
+  it('a tap opens the box in the panel; a line pulled to another box draws it with the kind chosen there', async () => {
+    const { q, pointer, tap, refresh, click } = await render();
     await tap('f1');
     expect(textOf(q('[data-testid="panel-title"]'))).toBe('Família A');
-    pointer('[data-testid="box-f2"]', 'pointerdown', 100, 100);
-    pointer('[data-testid="box-f2"]', 'pointermove', 150, 130);
-    pointer('[data-testid="box-f2"]', 'pointerup', 150, 130);
+    /** The middle of a box on screen (jsdom: one canvas unit per pixel, 16 of margin). */
+    const middleOf = (id: string) => {
+      const box = q(`[data-testid="box-${id}"]`);
+      const [x, y] = (box.getAttribute('transform') ?? '').match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [0, 0];
+      const rect = box.querySelector('rect');
+      return [x + 16 + Number(rect?.getAttribute('width')) / 2, y + 16 + Number(rect?.getAttribute('height')) / 2];
+    };
+    const [fromX, fromY] = middleOf('f2');
+    const [toX, toY] = middleOf('f1');
+    pointer('[data-testid="box-f2"]', 'pointerdown', fromX, fromY);
+    pointer('[data-testid="box-f2"]', 'pointermove', toX, toY);
+    pointer('[data-testid="box-f2"]', 'pointerup', toX, toY);
     await refresh();
-    const [move] = queued();
-    expect(move).toMatchObject({ target: 'group', docId: 'f2', action: 'patch' });
-    expect(move.fields).toEqual({ position: { x: 260 + 50, y: 30 } });
-    // The drag did not pick the other box.
+    await click('[data-testid="drop-as-acquaintances"]');
+    expect(queued()).toEqual([
+      { target: 'group', docId: 'f2', action: 'patch', fields: { link: { groupId: 'f1', kind: 'acquaintances' } } },
+    ]);
+    expect(q('[data-testid="line-f1|f2"]').getAttribute('data-kind')).toBe('acquaintances');
+    // Nothing is saved about where a box sits, and the pull did not pick the other box.
+    expect(queued().some(op => 'position' in (op.fields ?? {}))).toBe(false);
     expect(textOf(q('[data-testid="panel-title"]'))).toBe('Família A');
   });
 
