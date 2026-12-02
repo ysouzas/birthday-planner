@@ -1,0 +1,29 @@
+<router-outlet />
+
+@if (update.updating()) {
+  <div
+    class="fixed inset-0 z-[60] grid place-content-center justify-items-center gap-4 bg-canvas px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="update-title"
+    aria-describedby="update-text">
+    <!-- The app mark: dark tile with a big 1 (inverts in dark mode through the tokens). -->
+    <div
+      class="grid size-16 place-items-center rounded-2xl bg-ink font-display text-4xl leading-none font-bold text-surface"
+      aria-hidden="true">
+      1
+    </div>
+    <svg
+      class="size-7 animate-spin text-accent motion-reduce:animate-none"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      aria-hidden="true">
+      <path d="M12 3a9 9 0 1 0 9 9" />
+    </svg>
+    <h1 id="update-title" class="font-display text-xl leading-tight font-bold">{{ t('updating') }}</h1>
+    <p id="update-text" class="max-w-xs text-[15px] text-muted">{{ t('updateReady') }}</p>
+  </div>
+}

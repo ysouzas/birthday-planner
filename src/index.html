@@ -6,14 +6,20 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f151b" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#10151b" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Festa" />
     <meta name="description" content="Convidados, orçamentos, tarefas e mesas da festa de aniversário." />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <!-- iOS ignores the manifest icons and name: without these it draws a letter on a plain tile. -->
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
   </head>
   <body>
     <app-root></app-root>
+    <noscript>Ative o JavaScript para usar o app. / Enable JavaScript to use the app.</noscript>
   </body>
 </html>
