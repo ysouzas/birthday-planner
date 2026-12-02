@@ -16,6 +16,7 @@ import {
   roundMoney,
   sanitizeGuestPatch,
   setPartner,
+  takesSeat,
   unlinkGuest,
   validParentIds,
 } from '../../src/shared/guests.js';
@@ -341,6 +342,22 @@ describe('guest patch', () => {
     expect(sanitizeGuestPatch({ host: true }).patch).toEqual({ host: true });
     expect(sanitizeGuestPatch({ host: null }).patch).toEqual({ host: undefined });
     expect(sanitizeGuestPatch({ host: 'yes' }).issues).toEqual([{ code: 'field-invalid', params: { field: 'host' } }]);
+  });
+
+  it('reads the own-chair mark of a baby: true, cleared by null, nothing else', () => {
+    expect(sanitizeGuestPatch({ needsSeat: true }).patch).toEqual({ needsSeat: true });
+    expect(sanitizeGuestPatch({ needsSeat: null }).patch).toEqual({ needsSeat: undefined });
+    expect(sanitizeGuestPatch({ needsSeat: 1 }).issues).toEqual([
+      { code: 'field-invalid', params: { field: 'needsSeat' } },
+    ]);
+  });
+
+  it('everyone takes a seat but a baby without their own chair', () => {
+    expect(takesSeat({ ageGroup: 'adult' })).toBe(true);
+    expect(takesSeat({ ageGroup: 'child' })).toBe(true);
+    expect(takesSeat({ ageGroup: 'staff' })).toBe(true);
+    expect(takesSeat({ ageGroup: 'infant' })).toBe(false);
+    expect(takesSeat({ ageGroup: 'infant', needsSeat: true })).toBe(true);
   });
 
   it('refuses a body that is not an object', () => {

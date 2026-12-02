@@ -30,6 +30,8 @@ export const FIELD_TEXT = {
   affinityLevel: { pt: 'nível de afinidade', en: 'affinity level' },
   tableId: { pt: 'mesa', en: 'table' },
   tableLocked: { pt: 'mesa fixa', en: 'table locked' },
+  needsSeat: { pt: 'precisa de cadeira', en: 'needs a seat' },
+  host: { pt: 'dono da festa', en: 'host' },
   phone: { pt: 'telefone', en: 'phone' },
   dietary: { pt: 'restrição alimentar', en: 'dietary needs' },
   notes: { pt: 'observações', en: 'notes' },
@@ -63,11 +65,10 @@ export const FIELD_TEXT = {
   headcountBasis: { pt: 'base da contagem', en: 'headcount basis' },
   plannedBudget: { pt: 'teto de gastos', en: 'spending ceiling' },
   affinityLabels: { pt: 'nomes dos níveis', en: 'level names' },
-  tableLayout: { pt: 'disposição das mesas', en: 'table layout' },
+  tableLayout: { pt: 'lugar marcado ou livre', en: 'assigned or free seating' },
   wildcardMode: { pt: 'curingas', en: 'wildcards' },
   defaultTableCapacity: { pt: 'lugares por mesa', en: 'seats per table' },
   tableCapacityConfirmed: { pt: 'lugares confirmados', en: 'seats confirmed' },
-  infantTakesSeat: { pt: 'bebê ocupa lugar', en: 'infant takes a seat' },
   maxTables: { pt: 'máximo de mesas', en: 'maximum tables' },
 } satisfies Messages;
 

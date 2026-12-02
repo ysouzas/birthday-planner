@@ -80,7 +80,6 @@ export const eventDoc = (fields: Partial<EventDoc> = {}): EventDoc => ({
   wildcardMode: 'fill-then-group',
   defaultTableCapacity: 10,
   tableCapacityConfirmed: false,
-  infantTakesSeat: true,
   ...fields,
 });
 

@@ -29,6 +29,7 @@ export interface BaseDoc {
 export const HEADCOUNT_BASES = ['confirmedAndPending', 'confirmedOnly'] as const;
 export type HeadcountBasis = (typeof HEADCOUNT_BASES)[number];
 
+/** separate = assigned seats at tables ("Lugar marcado"); rows = free seating, nobody has a seat ("Lugar livre"). */
 export const TABLE_LAYOUTS = ['separate', 'rows'] as const;
 export type TableLayout = (typeof TABLE_LAYOUTS)[number];
 
@@ -50,7 +51,6 @@ export interface EventDoc extends BaseDoc {
   defaultTableCapacity: number;
   /** false shows a warning on the Tables screen. */
   tableCapacityConfirmed: boolean;
-  infantTakesSeat: boolean;
   maxTables?: number;
 }
 
@@ -75,6 +75,8 @@ export interface Guest extends BaseDoc {
   affinityLevels: number[];
   /** A host of the party ("dono da festa"): close to every level, and sits at the hosts table with the family. */
   host?: boolean;
+  /** Only for infants: true = the baby has their own chair (over 6 months). Without it a baby takes no seat. */
+  needsSeat?: boolean;
   /** Only when pinned by hand. */
   tableId?: Id;
   /** true = the automatic seating does not move this person. */

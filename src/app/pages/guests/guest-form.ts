@@ -86,6 +86,7 @@ export class GuestForm {
   private readonly byId = computed(() => guestsById(this.state.guests()));
   private readonly adults = computed(() => this.state.guests().filter(guest => guest.ageGroup === 'adult'));
   protected readonly isAdult = computed(() => this.guest().ageGroup === 'adult');
+  protected readonly isInfant = computed(() => this.guest().ageGroup === 'infant');
   protected readonly isChild = computed(() => isChildAge(this.guest()));
   protected readonly partnerOptions = computed(() => this.adults().filter(adult => adult.id !== this.guest().id));
   /** Anyone but the crew may sit with their parents (spec 17). */
@@ -189,6 +190,10 @@ export class GuestForm {
     }
     // A couple shares its levels: the partner gets the same patch.
     void this.state.setLevels(this.guest().id, patch.affinityLevels);
+  }
+
+  protected setNeedsSeat(on: boolean): void {
+    void this.state.setNeedsSeat(this.guest().id, on);
   }
 
   protected setHost(on: boolean): void {

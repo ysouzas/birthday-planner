@@ -139,6 +139,11 @@ export const GUESTS_TEXT = {
     en: 'Delete {name}? It stays in the trash for 7 days, and the partner and children are unlinked from them.',
   },
   deleteAction: { pt: 'Excluir', en: 'Delete' },
+  fieldNeedsSeat: { pt: 'Precisa de cadeira', en: 'Needs a seat' },
+  needsSeatHint: {
+    pt: 'Bebês com mais de 6 meses têm cadeira própria. Sem isso, o bebê não ocupa lugar na mesa.',
+    en: 'Babies over 6 months have their own chair. Without it, the baby takes no seat.',
+  },
   fieldHost: { pt: 'Dono(a) da festa', en: 'Party host' },
   hostHint: {
     pt: 'Afinidade com todos; senta na Mesa dos donos com a família. Vale para o casal.',

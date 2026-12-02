@@ -62,7 +62,6 @@ export const DEFAULT_EVENT_SETTINGS: Omit<
   wildcardMode: 'fill-then-group',
   defaultTableCapacity: 10,
   tableCapacityConfirmed: false,
-  infantTakesSeat: true,
 };
 
 export const EVENT_FIELD_READERS: FieldReaders<EventSettings> = {
@@ -76,7 +75,6 @@ export const EVENT_FIELD_READERS: FieldReaders<EventSettings> = {
   wildcardMode: oneOf(WILDCARD_MODES),
   defaultTableCapacity: integerIn(1, MAX_TABLE_CAPACITY),
   tableCapacityConfirmed: flag,
-  infantTakesSeat: flag,
   maxTables: optional(integerIn(1, MAX_TABLES)),
 };
 

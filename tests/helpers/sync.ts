@@ -77,7 +77,6 @@ export function eventDoc(overrides: Partial<EventDoc> = {}): EventDoc {
     wildcardMode: 'fill-then-group',
     defaultTableCapacity: 10,
     tableCapacityConfirmed: false,
-    infantTakesSeat: false,
     ...overrides,
   };
 }

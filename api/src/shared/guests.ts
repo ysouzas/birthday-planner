@@ -259,6 +259,9 @@ export const CHILD_AGE_GROUPS: readonly AgeGroup[] = ['child', 'infant'];
 export const isActive = (doc: { deletedAt?: string }): boolean => doc.deletedAt === undefined;
 export const isChildAge = (guest: Pick<Guest, 'ageGroup'>): boolean => CHILD_AGE_GROUPS.includes(guest.ageGroup);
 export const isStaff = (guest: Pick<Guest, 'ageGroup'>): boolean => guest.ageGroup === 'staff';
+/** Everyone takes a seat, except a baby without their own chair (`needsSeat`, babies over 6 months). */
+export const takesSeat = (guest: Pick<Guest, 'ageGroup' | 'needsSeat'>): boolean =>
+  guest.ageGroup !== 'infant' || guest.needsSeat === true;
 /** Everyone but the crew may have parents on the list: children, and adults who sit with their parents' family. */
 export const canHaveParents = (guest: Pick<Guest, 'ageGroup'>): boolean => !isStaff(guest);
 
@@ -553,6 +556,7 @@ export type GuestPatch = Pick<
   | 'parentIds'
   | 'affinityLevels'
   | 'host'
+  | 'needsSeat'
   | 'tableId'
   | 'tableLocked'
   | 'phone'
@@ -576,6 +580,7 @@ export const GUEST_PATCH_READERS: FieldReaders<GuestPatch> = {
   parentIds: optional(distinctListOf(docId, MAX_PARENTS)),
   affinityLevels: affinityLevelsReader,
   host: optional(flag),
+  needsSeat: optional(flag),
   tableId: optional(docId),
   tableLocked: optional(flag),
   phone: optionalText(MAX_PHONE),

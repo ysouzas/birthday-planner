@@ -141,6 +141,22 @@ describe('GuestForm', () => {
     expect(el.querySelector<HTMLInputElement>('[data-testid="host"]')?.checked).toBe(true);
   });
 
+  it('gives a baby their own chair, and only babies have the option', async () => {
+    const { el, refresh } = await render('f');
+    const box = el.querySelector<HTMLInputElement>('[data-testid="needs-seat"]');
+    expect(box?.checked).toBe(false);
+    expect(textOf(box?.closest('label'))).toContain('Precisa de cadeira');
+    box?.click();
+    await refresh();
+    expect(queued()).toEqual([{ docId: 'f', action: 'patch', fields: { needsSeat: true } }]);
+    el.querySelector<HTMLInputElement>('[data-testid="needs-seat"]')?.click();
+    await refresh();
+    // Unticking writes null (the queue may fold it into the pending patch of the same field).
+    expect(queued().at(-1)).toEqual({ docId: 'f', action: 'patch', fields: { needsSeat: null } });
+    const adult = await render('a');
+    expect(adult.el.querySelector('[data-testid="needs-seat"]')).toBeNull();
+  });
+
   it('offers the next level once the highest is used, so a new level is created by ticking it', async () => {
     const { el, refresh } = await render('g');
     const boxes = () => el.querySelectorAll<HTMLInputElement>('[data-testid="levels"] input');
