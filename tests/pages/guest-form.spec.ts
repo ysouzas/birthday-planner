@@ -1,0 +1,158 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+
+import { GuestsState } from '@core/guests-state';
+import { MutationQueue } from '@core/mutation-queue';
+import { GuestForm } from '@pages/guests/guest-form';
+
+import { textOf } from '../helpers/dom';
+import { seedGuests } from '../helpers/guests';
+import { useDeviceLanguage } from '../helpers/language';
+import { settle, until, useFakeIndexedDb } from '../helpers/sync';
+
+@Component({
+  imports: [GuestForm],
+  template: `@if (guest(); as guest) {
+    <app-guest-form [guest]="guest" />
+  }`,
+})
+class Host {
+  private readonly state = inject(GuestsState);
+  readonly id = signal('a');
+  readonly guest = computed(() => this.state.get(this.id()));
+}
+
+async function render(id: string, language = 'pt-BR') {
+  useDeviceLanguage(language);
+  const fixture = TestBed.createComponent(Host);
+  fixture.componentInstance.id.set(id);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const el = fixture.nativeElement as HTMLElement;
+  const refresh = async () => {
+    await settle();
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  /** Types into a field and leaves it (the `change` event), like a person would. */
+  const fill = async (selector: string, value: string) => {
+    const field = el.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(selector);
+    if (!field) {
+      throw new Error(`No field ${selector}`);
+    }
+    field.value = value;
+    field.dispatchEvent(new Event('change'));
+    await refresh();
+  };
+  return { el, fill, refresh };
+}
+
+const queued = () =>
+  TestBed.inject(MutationQueue)
+    .ops()
+    .map(({ op }) => ({ docId: op.docId, action: op.action, fields: op.fields }));
+
+const byLabel = (el: HTMLElement, label: string) => {
+  const found = [...el.querySelectorAll('label')].find(l => textOf(l) === label);
+  const id = found?.getAttribute('for');
+  return id ? `#${id}` : '#missing';
+};
+
+describe('GuestForm', () => {
+  useFakeIndexedDb();
+
+  beforeEach(async () => {
+    await seedGuests();
+  });
+
+  it('labels every field and fills it from the guest', async () => {
+    const { el } = await render('a');
+    const value = (label: string) => el.querySelector<HTMLInputElement>(byLabel(el, label))?.value;
+    expect(value('Nome')).toBe('Guest A');
+    expect(value('Faixa')).toBe('adult');
+    expect(value('Casal')).toBe('b');
+    expect(value('Restrição alimentar')).toBe('Sem glúten');
+    expect(value('Telefone')).toBe('');
+    expect(textOf(el.querySelector('[data-testid="levels"]'))).toBe('Nível 1 · Família Nível 2 · Amigos');
+  });
+
+  it('saves a changed field as a one-field patch', async () => {
+    const { el, fill } = await render('a');
+    await fill(byLabel(el, 'Nome'), '  Guest A2 ');
+    await fill(byLabel(el, 'Telefone'), '+1 202 555 0101');
+    expect(queued()).toEqual([
+      { docId: 'a', action: 'patch', fields: { name: 'Guest A2' } },
+      { docId: 'a', action: 'patch', fields: { phone: '+1 202 555 0101' } },
+    ]);
+  });
+
+  it('writes nothing when the value did not change', async () => {
+    const { el, fill } = await render('a');
+    await fill(byLabel(el, 'Nome'), 'Guest A ');
+    expect(queued()).toEqual([]);
+  });
+
+  it('clears an optional text with null', async () => {
+    const { el, fill } = await render('a');
+    await fill(byLabel(el, 'Restrição alimentar'), '   ');
+    expect(queued()).toEqual([{ docId: 'a', action: 'patch', fields: { dietary: null } }]);
+  });
+
+  it('refuses a blank name with the translated shared message, linked to the field', async () => {
+    const { el, fill } = await render('a', 'en-US');
+    await fill(byLabel(el, 'Name'), ' ');
+    const input = el.querySelector(byLabel(el, 'Name'));
+    const error = document.getElementById(input?.getAttribute('aria-describedby') ?? '');
+    expect(textOf(error)).toBe('Missing or invalid value: Name');
+    expect(input?.getAttribute('aria-invalid')).toBe('true');
+    expect(queued()).toEqual([]);
+  });
+
+  it('refuses a text that is too long', async () => {
+    const { el, fill } = await render('a');
+    await fill(byLabel(el, 'Restrição alimentar'), 'x'.repeat(201));
+    expect(textOf(el.querySelector('[role="alert"]'))).toBe('Restrição alimentar deve ter no máximo 200 caracteres');
+    expect(queued()).toEqual([]);
+  });
+
+  it('toggles affinity levels', async () => {
+    const { el, refresh } = await render('a');
+    const boxes = el.querySelectorAll<HTMLInputElement>('[data-testid="levels"] input');
+    boxes[1].click();
+    await refresh();
+    expect(queued()).toEqual([{ docId: 'a', action: 'patch', fields: { affinityLevels: [1, 2] } }]);
+  });
+
+  it('sets the partner with one op on this guest; both sides show the couple', async () => {
+    const { el, fill } = await render('g');
+    await fill(byLabel(el, 'Casal'), 'd');
+    expect(queued()).toEqual([{ docId: 'g', action: 'patch', fields: { partnerId: 'd' } }]);
+    const state = TestBed.inject(GuestsState);
+    expect(state.get('d')?.partnerId).toBe('g');
+    expect(state.get('e')?.partnerId).toBeUndefined();
+  });
+
+  it('unpairs with "Sem par"', async () => {
+    const { el, fill } = await render('a');
+    await fill(byLabel(el, 'Casal'), '');
+    expect(queued()).toEqual([{ docId: 'a', action: 'patch', fields: { partnerId: null } }]);
+    expect(TestBed.inject(GuestsState).get('b')?.partnerId).toBeUndefined();
+  });
+
+  it('picks up to two parents for a child', async () => {
+    const { el, fill } = await render('c');
+    expect(el.querySelector(byLabel(el, 'Casal'))).toBeNull();
+    await fill(byLabel(el, 'Pai ou mãe 2'), 'g');
+    expect(queued().map(op => op.fields)).toEqual([{ parentIds: ['a', 'g'] }]);
+    await fill(byLabel(el, 'Pai ou mãe 1'), '');
+    // Waiting patches of the same field coalesce into one op.
+    expect(queued().map(op => op.fields)).toEqual([{ parentIds: ['g'] }]);
+  });
+
+  it('changes the age group and keeps the links valid', async () => {
+    const { el, fill } = await render('c');
+    await fill(byLabel(el, 'Faixa'), 'adult');
+    await until(() => queued().length > 0);
+    expect(queued()).toEqual([{ docId: 'c', action: 'patch', fields: { ageGroup: 'adult', parentIds: [] } }]);
+  });
+});

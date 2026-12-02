@@ -1,13 +1,13 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 
 import { StatusPill } from '@components/status-pill/status-pill';
-import { EventState } from '@core/event-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
 import { TablesState } from '@core/tables-state';
 import { effectiveRsvp, guestsById, isChildAge } from '@shared/guests';
 
-import { AGE_TEXT, childHint, LEVEL_CLASS, parentNames, STATUS_TEXT, STATUS_TONE, telHref } from './guest-view';
+import { GuestForm } from './guest-form';
+import { AGE_TEXT, childHint, STATUS_TEXT, STATUS_TONE } from './guest-view';
 import { GUESTS_TEXT } from './guests.i18n';
 
 import type { RowStatus } from './guest-view';
@@ -49,7 +49,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-guest-panel',
-  imports: [StatusPill],
+  imports: [GuestForm, StatusPill],
   templateUrl: './guest-panel.html',
   host: { class: 'flex flex-col gap-4' },
 })
@@ -63,12 +63,10 @@ export class GuestPanel {
   private readonly i18n = inject(I18n);
   private readonly state = inject(GuestsState);
   private readonly tables = inject(TablesState);
-  private readonly event = inject(EventState).event;
   protected readonly t = this.i18n.for(GUESTS_TEXT);
 
   protected readonly uid = `guest-panel-${++nextId}`;
   protected readonly rsvpOptions = RSVP_OPTIONS;
-  protected readonly levelClass = LEVEL_CLASS;
   protected readonly labelClass = 'text-xs text-muted';
   protected readonly optionClass =
     'flex min-h-11 items-center justify-center rounded-lg border border-line-strong bg-surface px-2 text-sm font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent';
@@ -98,16 +96,6 @@ export class GuestPanel {
     return hint === 'waitsForParent' ? this.t('rsvpWaitsForParent') : '';
   });
 
-  protected readonly partner = computed(() => {
-    const id = this.guest()?.partnerId;
-    return id ? this.byId().get(id) : undefined;
-  });
-
-  protected readonly parents = computed(() => {
-    const guest = this.guest();
-    return guest ? this.joinNames(parentNames(guest, this.byId())) : '';
-  });
-
   protected readonly children = computed(() => {
     const id = this.guestId();
     return this.joinNames(
@@ -124,8 +112,6 @@ export class GuestPanel {
     return table && guest?.tableLocked ? this.t('tablePinned', { name: table.name }) : this.t('tableAuto');
   });
 
-  protected readonly phoneHref = computed(() => telHref(this.guest()?.phone));
-
   protected statusText(status: RowStatus): string {
     return this.t(STATUS_TEXT[status]);
   }
@@ -136,11 +122,6 @@ export class GuestPanel {
 
   protected ageText(guest: Guest): string {
     return this.t(AGE_TEXT[guest.ageGroup]);
-  }
-
-  protected levelText(level: number): string {
-    const label = this.event()?.affinityLabels[level - 1];
-    return label ? this.t('levelNamed', { n: level, label }) : this.t('level', { n: level });
   }
 
   protected setRsvp(rsvp: Rsvp): void {
