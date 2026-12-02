@@ -8,6 +8,7 @@ import { resetClock, setClock } from '../../src/lib/clock.js';
 import { docsDeps } from '../../src/lib/docs.js';
 import { MAX_REMEMBERED_OPS } from '../../src/app/docs/fields.js';
 import {
+  ADMIN,
   budget,
   DEVICE_A,
   DEVICE_B,
@@ -141,7 +142,7 @@ describe('app/docs mutations', () => {
       expect(created).toMatchObject({ status: 'applied', doc: { status: 'chosen' } });
       expect((await docsDeps().docs.budget.get('b01'))?.doc.status).toBe('received');
       const event = await one(
-        DEVICE_A,
+        ADMIN,
         op({ target: 'event', docId: 'event', action: 'put', fields: { name: 'Festa de 1 ano' } })
       );
       expect(event).toMatchObject({ status: 'applied', doc: { id: 'event', defaultTableCapacity: 10 } });
@@ -381,7 +382,7 @@ describe('app/docs mutations', () => {
     it('patches the event with the event readers', async () => {
       seedEvent(eventDoc());
       const results = await apply(
-        DEVICE_A,
+        ADMIN,
         op({ target: 'event', docId: 'event', baseUpdatedAt: IMPORTED_AT, fields: { defaultTableCapacity: 8 } }),
         op({ target: 'event', docId: 'event', baseUpdatedAt: IMPORTED_AT, fields: { tableLayout: 'circle' } }),
         op({ target: 'event', docId: 'event', action: 'delete' }),
@@ -394,6 +395,50 @@ describe('app/docs mutations', () => {
         'field-invalid',
       ]);
       expect((await docsDeps().event.get())?.doc.defaultTableCapacity).toBe(8);
+    });
+
+    it('refuses every event op from a user device and still applies the rest of the batch', async () => {
+      seedEvent(eventDoc());
+      seedGuest(guest('g01'));
+      const results = await apply(
+        DEVICE_A,
+        op({ target: 'event', docId: 'event', baseUpdatedAt: IMPORTED_AT, fields: { tableLayout: 'rows' } }),
+        op({ docId: 'g01', baseUpdatedAt: IMPORTED_AT, fields: { rsvp: 'confirmed' } }),
+        op({
+          target: 'event',
+          docId: 'event',
+          action: 'put',
+          fields: { name: 'Festa de 1 ano', infantTakesSeat: true },
+        }),
+        op({ target: 'event', docId: 'event', action: 'delete' })
+      );
+      expect(results.map(result => result.error?.code ?? result.status)).toEqual([
+        'event-admin-only',
+        'applied',
+        'event-admin-only',
+        'event-admin-only',
+      ]);
+      expect(results[0]).toEqual({ opId: 'op-1', status: 'refused', error: { code: 'event-admin-only' } });
+      expect((await docsDeps().event.get())?.doc).toEqual(eventDoc());
+      expect((await stored('g01'))?.rsvp).toBe('confirmed');
+    });
+
+    it('takes the role from the caller only, whatever the op carries', async () => {
+      const results = await apply(
+        DEVICE_A,
+        {
+          ...op({ target: 'event', docId: 'event', action: 'put', fields: { name: 'Festa de 1 ano' } }),
+          role: 'admin',
+        },
+        op({
+          target: 'event',
+          docId: 'event',
+          action: 'put',
+          fields: { name: 'Festa de 1 ano', role: 'admin', updatedBy: 'Admin A' },
+        })
+      );
+      expect(results.map(result => result.error?.code)).toEqual(['event-admin-only', 'event-admin-only']);
+      expect(await docsDeps().event.get()).toBeNull();
     });
   });
 

@@ -156,6 +156,10 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, Record<Lang, string>> = {
   },
   'doc-too-large': { pt: 'Este item é grande demais para salvar', en: 'This item is too large to save' },
   'event-not-deletable': { pt: 'A festa em si não pode ser excluída', en: 'The event itself cannot be deleted' },
+  'event-admin-only': {
+    pt: 'Só um administrador muda as configurações da festa',
+    en: 'Only an administrator can change the party settings',
+  },
   'trash-not-found': { pt: 'Este item não está mais na lixeira', en: 'This item is no longer in the trash' },
   'import-invalid': {
     pt: 'O arquivo tem problemas: nada foi importado',
