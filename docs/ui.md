@@ -161,12 +161,16 @@ Route `/mais` (`pages/more`); the desktop sidebar calls it "Admin" on an admin d
   aparece no aparelho da pessoa.", **Aprovar como usuário** (ok tone), **Recusar**, and a secondary **Aprovar como
   admin** that asks first. Fetched every 5 s while visible (paused when hidden); empty: "Nenhum pedido agora."; the
   count is announced in a polite live region.
-- **Dados:** Importar arquivo, Exportar backup, Convidados em CSV, shown muted with "Em breve" until they land.
+- **Dados** (`pages/more/data-tools`): **Importar arquivo** (link to `/mais/importar`), **Exportar backup**
+  (`GET /api/export` saved as `festa-backup-YYYY-MM-DD.json`: share sheet on a touch device, download elsewhere) and
+  **Convidados em CSV** (built on the device by `core/guests-csv.ts`: `;`, UTF-8 BOM, effective RSVP, levels by
+  number, cells starting with `= + - @`, tab or CR prefixed with `'`). The result goes to a polite live region.
 - **Aparelhos:** name · device, role · "visto agora / ontem", `pill-ok` "Este aparelho"; **Tornar admin / usuário**
   and **Revogar**, each asked first. `last-admin` refusals shown translated; revoking this device signs it out.
 - **Atividade:** behind **Ver atividade**, the last 50 lines (action, who, when, `pill-ok` Feito / `pill-bad`
   Recusado · status).
-- Later: **Lixeira** (count), **Configurações da festa** (data, teto, níveis de afinidade, mesas).
+- **Festa** (every device): **Lixeira** with its count (`GET /api/trash` when Mais opens) and, for admins,
+  **Configurações da festa**.
 
 Everyone sees **App** (a "Progresso do app" link to `/progresso`) and **Este aparelho**: **Procurar atualização**
 (`AppUpdate.check()`, the result in a live region) and **Sair deste aparelho** (asked first). Confirmations are an inline row (`components/confirm-row`) under the action:
@@ -238,13 +242,30 @@ has to confirm, `bad` over capacity. Desktop: tables in a 2-3 column grid.
 
 ### Importar arquivo
 
-"Só você, como admin, pode importar". The chosen file (name, size, "gerado a partir de 2 arquivos .md"), **O que vai
-entrar** tiles (novos, atualizados, convidados, tarefas), the item list with **Novo** / **Atualiza** pills, a warning
-card for values marked "a conferir", segmented **Juntar com o que existe | Substituir tudo** with the consequence
-("Substituir manda o que existe para a lixeira por 7 dias."), the main button **Importar 4 itens** and "Nada é
-gravado até você confirmar. O app não guarda PDFs nem os .md originais, só os dados do JSON."
+Route `/mais/importar` (admin; `core/import-state.ts`). "Só você, como admin, pode importar". **Escolher arquivo
+.json** (refused unread over 2 MB, the API's body limit) or paste the text. The device checks the file first with the
+shared `validateImport` and lists the issues by path, translated ("O arquivo tem problemas: nada foi importado"); only
+a clean file goes to the API as a dry run. **O que vai entrar**: tiles Novos / Atualizados / Sem mudança (and Para a
+lixeira with replace), what the file holds (convidados, equipe, orçamentos, tarefas, mesas), the event change, and a
+warning card for what was fixed on the way in. Segmented **Juntar com o que existe | Substituir tudo** ("Juntar
+atualiza pelo id e mantém o resto. Substituir manda o que existe para a lixeira por 7 dias."; changing the mode asks
+the dry run again), the main button **Importar 4 itens** (created + updated; replace asks first), then "Importado: 4
+itens. Sincronizando…" and a sync. A 400 `import-invalid` shows the API's issues; a 429 shows the translated rate
+limit with **Tentar de novo**. "Nada é gravado até você confirmar. O app não guarda PDFs nem os .md originais, só os
+dados do JSON." The file content lives in memory only: never logged or stored.
+
+### Lixeira
+
+Route `/mais/lixeira` (every device; `core/trash-state.ts`). What was deleted in the last 7 days, newest first: label,
+kind pill, "Excluído por Convidado A · há 2 horas", "some em 3 dias" and **Restaurar** (then a sync; an entry already
+gone shows `trash-not-found` and the list reloads). Admins also get **Esvaziar lixeira**, asked first.
 
 ### Configurações
 
-Event name, date, ceiling (`plannedBudget`), headcount basis, affinity labels, table defaults, **Atualizar dados**
-(clears the local copy, never the queue). No theme or language switch.
+Route `/mais/festa` (shown to admins; not a security boundary, the API lets any approved device patch the event): **A
+festa** (name, date, venue note), **Orçamento** (ceiling `plannedBudget`, empty = none), **Contagem** (segmented
+headcount basis) and **Mesas** (segmented layout, seats per table or per row, seats confirmed, infants take a seat; for
+separate tables also the maximum tables and how guests without a level are placed). Checked with the shared
+`EVENT_FIELD_READERS` before anything is queued; only changed fields are patched, a cleared optional field as null.
+Affinity levels are plain numbers ("Nível 1"): their labels are not edited or shown. Later: **Atualizar dados** (clears
+the local copy, never the queue). No theme or language switch.
