@@ -28,9 +28,8 @@ const UPDATE_TEXT: Record<UpdateCheck, TextKey> = {
   off: 'update_off',
 };
 
-/** Placeholder rows of "Dados" until import and export land. */
+/** Placeholder rows of "Dados" until export lands. */
 const DATA_ROWS: readonly { label: TextKey; hint: TextKey }[] = [
-  { label: 'importFile', hint: 'importFileHint' },
   { label: 'exportBackup', hint: 'exportBackupHint' },
   { label: 'guestsCsv', hint: 'guestsCsvHint' },
 ];
@@ -81,6 +80,11 @@ export class More {
   protected readonly confirmingSignOut = signal(false);
 
   protected readonly sectionTitleClass = 'font-display text-[13px] font-bold tracking-[0.06em] text-muted uppercase';
+  /** A row of a card list that opens another screen or runs an action. */
+  protected readonly linkRowClass =
+    'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg py-2.5 text-left focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60';
+  protected readonly chevronClass =
+    'size-4 flex-none fill-none stroke-current stroke-2 text-muted [stroke-linecap:round] [stroke-linejoin:round]';
   protected readonly buttonClass =
     'flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
 

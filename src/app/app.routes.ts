@@ -1,4 +1,4 @@
-import { signedInGuard, signedOutGuard } from '@core/access.guard';
+import { adminGuard, signedInGuard, signedOutGuard } from '@core/access.guard';
 
 import type { Routes } from '@angular/router';
 
@@ -21,6 +21,11 @@ export const routes: Routes = [
       { path: 'tarefas', loadComponent: () => import('./pages/tasks/tasks').then(m => m.Tasks) },
       { path: 'mesas', loadComponent: () => import('./pages/tables/tables').then(m => m.Tables) },
       { path: 'mais', loadComponent: () => import('./pages/more/more').then(m => m.More) },
+      {
+        path: 'mais/importar',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./pages/import/import').then(m => m.Import),
+      },
       { path: 'progresso', loadComponent: () => import('./pages/progress/progress').then(m => m.Progress) },
     ],
   },
