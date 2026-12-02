@@ -152,5 +152,6 @@ export const GUESTS_TEXT = {
   hostPill: { pt: 'Dono da festa', en: 'Host' },
   levelsAll: { pt: 'Todos (dono da festa)', en: 'Everyone (host)' },
   levelsFollowParents: { pt: 'Segue os pais: {levels}', en: 'Follows the parents: {levels}' },
+  levelsEveryone: { pt: 'Todos', en: 'Everyone' },
   levelsShared: { pt: 'Vale também para {name}.', en: 'Also applies to {name}.' },
 } satisfies Messages;

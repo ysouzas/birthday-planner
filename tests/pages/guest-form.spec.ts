@@ -140,6 +140,39 @@ describe('GuestForm', () => {
     expect(el.querySelector<HTMLInputElement>('[data-testid="host"]')?.checked).toBe(true);
   });
 
+  it('says a couple shares its levels', async () => {
+    const { el } = await render('a');
+    expect(textOf(el.querySelector('[data-testid="levels"]')?.closest('fieldset'))).toContain(
+      'Vale também para Guest B.'
+    );
+  });
+
+  it('a host has every level instead of the checkboxes', async () => {
+    await TestBed.inject(GuestsState).setHost('g', true);
+    const { el } = await render('g');
+    expect(el.querySelector('[data-testid="levels"]')).toBeNull();
+    expect(textOf(el.querySelector('[data-testid="levels-note"]'))).toBe('Afinidade Todos (dono da festa)');
+  });
+
+  it('a child with parents follows their levels, with no field of its own', async () => {
+    const { el } = await render('c');
+    expect(el.querySelector('[data-testid="levels"]')).toBeNull();
+    expect(textOf(el.querySelector('[data-testid="levels-note"]'))).toBe('Afinidade Segue os pais: Nível 1');
+  });
+
+  it('a child of a host follows "Todos"', async () => {
+    await TestBed.inject(GuestsState).setHost('a', true);
+    const { el } = await render('c');
+    expect(textOf(el.querySelector('[data-testid="levels-note"]'))).toBe('Afinidade Segue os pais: Todos');
+  });
+
+  it('a child with no parent on the list keeps its own levels', async () => {
+    await TestBed.inject(GuestsState).patch('c', { parentIds: [] });
+    const { el } = await render('c');
+    expect(el.querySelector('[data-testid="levels"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="levels-note"]')).toBeNull();
+  });
+
   it('a child has no host option', async () => {
     const { el } = await render('c');
     expect(el.querySelector('[data-testid="host"]')).toBeNull();

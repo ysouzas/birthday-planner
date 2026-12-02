@@ -115,8 +115,9 @@ describe('Guests', () => {
       expect(text(row('b'))).toBe('Guest B Nível 1 Não vai');
       expect(row('a')?.getAttribute('data-indent')).toBe('false');
       expect(row('c')?.getAttribute('data-indent')).toBe('true');
-      expect(text(row('c'))).toBe('Child C Criança · só vale com um dos pais Confirmado');
-      expect(text(row('f'))).toBe('Baby F Bebê · os pais não vão Não vai');
+      // A child shows the levels it takes from its parents.
+      expect(text(row('c'))).toBe('Child C Nível 1 Criança · só vale com um dos pais Confirmado');
+      expect(text(row('f'))).toBe('Baby F Nível 2 Bebê · os pais não vão Não vai');
       expect(text(row('g'))).toBe('Guest G Nível 1 Nível 2 Pendente');
     });
 
@@ -147,7 +148,7 @@ describe('Guests', () => {
     it('filters with "Sem nível"', async () => {
       const { fixture, el } = await render();
       await click(fixture, chip(el, 'Sem nível'));
-      expect(shownIds(el)).toEqual(['c', 'e', 'f']);
+      expect(shownIds(el)).toEqual(['e']);
     });
 
     it('a total sets its filter, and pressing it again shows everyone', async () => {
@@ -168,9 +169,9 @@ describe('Guests', () => {
       await search(fixture, el, 'gluten');
       expect(shownIds(el)).toEqual(['a']);
       await search(fixture, el, 'nivel 2');
-      expect(shownIds(el)).toEqual(['d', 'g']);
+      expect(shownIds(el)).toEqual(['d', 'f', 'g']);
       await search(fixture, el, 'amigos');
-      expect(shownIds(el)).toEqual(['d', 'g']);
+      expect(shownIds(el)).toEqual(['d', 'f', 'g']);
       await search(fixture, el, 'crew');
       expect(shownIds(el)).toEqual(['s']);
     });
@@ -216,7 +217,7 @@ describe('Guests', () => {
     const cells = (id: string) => [...(table?.querySelector(`[data-guest="${id}"]`)?.children ?? [])].map(text);
     expect(cells('a')).toEqual(['Guest A', 'Adult', 'Confirmed', 'Level 1', 'Couple with Guest B · 1 child', '—']);
     expect(cells('b')).toEqual(['Guest B', 'Adult', 'Not coming', 'Level 1', 'Couple with Guest A', '+1 202 555 0100']);
-    expect(cells('c')).toEqual(['Child C', 'Child', 'Confirmed', 'No level', 'Parents: Guest A and Guest B', '—']);
+    expect(cells('c')).toEqual(['Child C', 'Child', 'Confirmed', 'Level 1', 'Parents: Guest A and Guest B', '—']);
     expect(cells('s')).toEqual(['Crew S', 'Crew', 'Crew', 'No level', '—', '—']);
     expect(el.querySelector('[data-testid="families"]')).toBeNull();
   });
@@ -254,6 +255,8 @@ describe('Guests', () => {
     await seedGuests(withHost());
     const { el } = await render();
     expect(text(el.querySelector('[data-guest="g"] [data-testid="host-pill"]'))).toBe('Dono da festa');
+    expect(text(el.querySelector('[data-guest="g"] [data-testid="levels-all"]'))).toBe('Todos (dono da festa)');
+    expect(text(el.querySelector('[data-guest="g"]'))).not.toContain('Nível 1');
     expect(el.querySelector('[data-guest="a"] [data-testid="host-pill"]')).toBeNull();
   });
 
@@ -262,6 +265,23 @@ describe('Guests', () => {
     await seedGuests(withHost());
     const { el } = await render('en-US');
     expect(text(el.querySelector('tr[data-guest="g"] [data-testid="host-pill"]'))).toBe('Host');
+    expect(text(el.querySelector('tr[data-guest="g"] [data-testid="levels-all"]'))).toBe('Everyone (host)');
+  });
+
+  it('finds a host under every level chip and never under "Sem nível"', async () => {
+    await seedGuests(withHost());
+    const { fixture, el } = await render();
+    await click(fixture, chip(el, 'Nível 1'));
+    expect(shownIds(el)).toContain('g');
+    await click(fixture, chip(el, 'Todos'));
+    await click(fixture, chip(el, 'Sem nível'));
+    expect(shownIds(el)).toEqual(['e']);
+  });
+
+  it('shows the child of a host under every level, as "Todos"', async () => {
+    await seedGuests(guestList().map(g => (g.id === 'a' ? { ...g, host: true } : g)));
+    const { el } = await render();
+    expect(text(el.querySelector('[data-guest="c"] [data-testid="levels-all"]'))).toBe('Todos (dono da festa)');
   });
 
   it('shows a placeholder while the copy is not loaded yet', async () => {

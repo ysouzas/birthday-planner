@@ -9,8 +9,18 @@ import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
 import { Store } from '@core/store';
 import { Viewport } from '@core/viewport';
-import { countsByStatus, effectiveRsvp, families, guestsById, headcount, isChildAge, isStaff } from '@shared/guests';
+import {
+  countsByStatus,
+  effectiveLevels,
+  effectiveRsvp,
+  families,
+  guestsById,
+  headcount,
+  isChildAge,
+  isStaff,
+} from '@shared/guests';
 
+import { GuestLevels } from './guest-levels';
 import { GuestNew } from './guest-new';
 import { GuestPanel } from './guest-panel';
 import { GuestRowItem } from './guest-row';
@@ -18,12 +28,12 @@ import {
   AGE_TEXT,
   childHint,
   knownLevels,
-  LEVEL_CLASS,
   levelFilter,
   matchesFilters,
   matchesSearch,
   normalize,
   parentNames,
+  searchLevels,
   STATUS_TEXT,
   STATUS_TONE,
 } from './guest-view';
@@ -64,7 +74,7 @@ interface Chip {
  */
 @Component({
   selector: 'app-guests',
-  imports: [FilterChip, GuestNew, GuestPanel, GuestRowItem, KpiTile, StatusPill],
+  imports: [FilterChip, GuestLevels, GuestNew, GuestPanel, GuestRowItem, KpiTile, StatusPill],
   templateUrl: './guests.html',
   host: { class: 'flex w-full flex-col gap-3' },
 })
@@ -94,6 +104,7 @@ export class Guests {
   private readonly guests = computed(() => this.state.guests().filter(guest => !isStaff(guest)));
   private readonly crew = computed(() => this.state.guests().filter(isStaff));
   private readonly labels = computed(() => this.event()?.affinityLabels ?? []);
+  private readonly knownLevels = computed(() => knownLevels(this.state.guests(), this.labels()));
 
   protected readonly counts = computed(() => countsByStatus(this.state.guests()));
   private readonly people = computed(() =>
@@ -131,7 +142,7 @@ export class Guests {
     { label: this.t('filterAll'), filter: null },
     { label: this.t('filterAdults'), filter: 'adults' },
     { label: this.t('filterChildren'), filter: 'children' },
-    ...knownLevels(this.state.guests(), this.labels()).map(n => ({
+    ...this.knownLevels().map(n => ({
       label: this.t('level', { n }),
       filter: levelFilter(n),
     })),
@@ -142,9 +153,15 @@ export class Guests {
     const byId = this.byId();
     const filters = this.filters();
     const query = normalize(this.query());
+    const known = this.knownLevels();
     const levelNames = (n: number): string[] => [this.t('level', { n }), this.labels()[n - 1] ?? ''];
-    return (guest: Guest): boolean =>
-      matchesFilters(guest, effectiveRsvp(guest, byId), filters) && matchesSearch(guest, query, levelNames);
+    return (guest: Guest): boolean => {
+      const affinity = effectiveLevels(guest, byId);
+      return (
+        matchesFilters(guest, { rsvp: effectiveRsvp(guest, byId), affinity }, filters) &&
+        matchesSearch(guest, searchLevels(affinity, known), query, levelNames)
+      );
+    };
   });
 
   protected readonly cards = computed((): FamilyCard[] =>
@@ -174,7 +191,6 @@ export class Guests {
 
   protected readonly filtering = computed(() => this.filters().size > 0 || this.query().trim() !== '');
 
-  protected readonly levelClass = LEVEL_CLASS;
   /** The screen's main action, in the accent. */
   protected readonly addClass =
     'flex min-h-11 items-center justify-center rounded-lg bg-accent px-3.5 text-sm font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
@@ -190,10 +206,6 @@ export class Guests {
 
   protected ageText(guest: Guest): string {
     return this.t(AGE_TEXT[guest.ageGroup]);
-  }
-
-  protected levelText(level: number): string {
-    return this.t('level', { n: level });
   }
 
   protected isOn(filter: GuestFilter | null): boolean {
@@ -289,14 +301,20 @@ export class Guests {
     return rows;
   }
 
-  private baseRow(guest: Guest, byId: GuestsById): Pick<GuestRow, 'guest' | 'status' | 'pending'> {
-    return { guest, status: effectiveRsvp(guest, byId), pending: this.state.isPending(guest.id) };
+  private baseRow(guest: Guest, byId: GuestsById): Pick<GuestRow, 'guest' | 'status' | 'affinity' | 'pending'> {
+    return {
+      guest,
+      status: effectiveRsvp(guest, byId),
+      affinity: effectiveLevels(guest, byId),
+      pending: this.state.isPending(guest.id),
+    };
   }
 
   private staffRow(guest: Guest): GuestRow {
     return {
       guest,
       status: 'staff',
+      affinity: effectiveLevels(guest, this.byId()),
       indent: false,
       line: guest.notes ?? '',
       family: this.t('none'),

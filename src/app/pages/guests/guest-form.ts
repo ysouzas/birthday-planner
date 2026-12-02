@@ -4,10 +4,17 @@ import { translateApiError } from '@core/api-error.i18n';
 import { EventState } from '@core/event-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
-import { guestLinkIssues, guestsById, isChildAge, MAX_PARENTS, sanitizeGuestPatch } from '@shared/guests';
+import {
+  effectiveLevels,
+  guestLinkIssues,
+  guestsById,
+  isChildAge,
+  MAX_PARENTS,
+  sanitizeGuestPatch,
+} from '@shared/guests';
 import { AGE_GROUPS } from '@shared/models';
 
-import { knownLevels, telHref } from './guest-view';
+import { knownLevels, parentNames, telHref } from './guest-view';
 import { GUESTS_TEXT } from './guests.i18n';
 
 import type { DocPatch } from '@core/doc-state';
@@ -92,6 +99,26 @@ export class GuestForm {
     }));
   });
   protected readonly phoneHref = computed(() => telHref(this.guest().phone));
+
+  /** A child with parents on the list has no levels of its own: it follows them (spec 17). */
+  protected readonly followsParents = computed(
+    () => this.isChild() && parentNames(this.guest(), this.byId()).length > 0
+  );
+  protected readonly isHost = computed(() => this.guest().host === true);
+  /** "Nível 1 · Nível 2", "Todos" when a parent is a host, or "Sem nível". */
+  protected readonly parentsLevelsText = computed(() => {
+    const { everyone, levels } = effectiveLevels(this.guest(), this.byId());
+    if (everyone) {
+      return this.t('levelsEveryone');
+    }
+    return levels.map(n => this.t('level', { n })).join(' · ') || this.t('filterNoLevel');
+  });
+  /** The partner who shares the levels and the host mark, when the couple points both ways. */
+  protected readonly partnerName = computed(() => {
+    const guest = this.guest();
+    const partner = guest.partnerId ? this.byId().get(guest.partnerId) : undefined;
+    return partner?.partnerId === guest.id ? partner.name : null;
+  });
 
   protected id(field: string): string {
     return `${this.uid}-${field}`;

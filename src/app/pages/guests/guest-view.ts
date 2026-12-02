@@ -2,7 +2,7 @@ import { effectiveRsvp, isChildAge } from '@shared/guests';
 
 import type { GUESTS_TEXT } from './guests.i18n';
 import type { PillTone } from '@components/status-pill/status-pill';
-import type { GuestsById } from '@shared/guests';
+import type { Affinity, GuestsById } from '@shared/guests';
 import type { AgeGroup, Guest, Rsvp } from '@shared/models';
 
 /**
@@ -25,7 +25,13 @@ export function normalize(text: string): string {
     .trim();
 }
 
-function matchesFilter(guest: Guest, rsvp: Rsvp, filter: GuestFilter): boolean {
+/** What a guest is filtered by: the effective RSVP and the effective levels (children follow their parents). */
+export interface GuestFacts {
+  rsvp: Rsvp;
+  affinity: Affinity;
+}
+
+function matchesFilter(guest: Guest, { rsvp, affinity }: GuestFacts, filter: GuestFilter): boolean {
   switch (filter) {
     case 'adults':
       return guest.ageGroup === 'adult';
@@ -35,27 +41,34 @@ function matchesFilter(guest: Guest, rsvp: Rsvp, filter: GuestFilter): boolean {
     case 'pending':
     case 'declined':
       return rsvp === filter;
+    // A host is close to everyone: every level chip finds them and they are never "Sem nível" (spec 17).
     case 'noLevel':
-      return guest.affinityLevels.length === 0;
+      return !affinity.everyone && affinity.levels.length === 0;
     default:
-      return guest.affinityLevels.some(level => levelFilter(level) === filter);
+      return affinity.everyone || affinity.levels.some(level => levelFilter(level) === filter);
   }
 }
 
-/** True when no filter is on, or the guest matches any of them (`rsvp` is the effective one). */
-export function matchesFilters(guest: Guest, rsvp: Rsvp, filters: ReadonlySet<GuestFilter>): boolean {
-  return filters.size === 0 || [...filters].some(filter => matchesFilter(guest, rsvp, filter));
+/** True when no filter is on, or the guest matches any of them. */
+export function matchesFilters(guest: Guest, facts: GuestFacts, filters: ReadonlySet<GuestFilter>): boolean {
+  return filters.size === 0 || [...filters].some(filter => matchesFilter(guest, facts, filter));
 }
 
 /**
  * Search over name, dietary restriction, notes and level names (spec 7.1). `query` is already normalized;
- * `levelNames` answers every name a level goes by ("Nível 1", its label).
+ * `levels` are the levels the guest is found by, and `levelNames` answers every name a level goes by ("Nível 1",
+ * its label).
  */
-export function matchesSearch(guest: Guest, query: string, levelNames: (level: number) => string[]): boolean {
+export function matchesSearch(
+  guest: Guest,
+  levels: readonly number[],
+  query: string,
+  levelNames: (level: number) => string[]
+): boolean {
   if (!query) {
     return true;
   }
-  const haystack = [guest.name, guest.dietary ?? '', guest.notes ?? '', ...guest.affinityLevels.flatMap(levelNames)];
+  const haystack = [guest.name, guest.dietary ?? '', guest.notes ?? '', ...levels.flatMap(levelNames)];
   return haystack.some(text => normalize(text).includes(query));
 }
 
@@ -76,6 +89,11 @@ export function parentNames(guest: Guest, byId: GuestsById): string[] {
   return (guest.parentIds ?? []).flatMap(id => byId.get(id)?.name ?? []);
 }
 
+/** The levels a guest is found by: all of them for a host (or a host's child), otherwise their effective ones. */
+export function searchLevels(affinity: Affinity, known: readonly number[]): readonly number[] {
+  return affinity.everyone ? known : affinity.levels;
+}
+
 /** Every level used by a guest or named on the event, ascending. */
 export function knownLevels(guests: readonly Guest[], labels: readonly string[]): number[] {
   const levels = new Set<number>(labels.map((_label, index) => index + 1));
@@ -92,6 +110,8 @@ export type RowStatus = Rsvp | 'staff';
 export interface GuestRow {
   guest: Guest;
   status: RowStatus;
+  /** The levels shown: a child's come from its parents, a host's are everyone. */
+  affinity: Affinity;
   /** A child shown under its family's adults. */
   indent: boolean;
   /** Phone card subline: "Casal com Guest B · 2 filhos", "Criança · só vale com um dos pais". */
