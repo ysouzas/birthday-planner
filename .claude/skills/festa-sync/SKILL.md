@@ -66,6 +66,10 @@ puts and patches; nothing saves where a box sits (the drawing arranges itself).
 - Contract: `api/src/shared/sync.ts`. One cycle = push the queue, then pull. One cycle at a time.
 - Pull: `GET /api/sync?since=<cursor>` (no `since` = full copy; `full: true` replaces the copy, queued ops stay on
   top). Merge docs by `updatedAt` (newer wins), keep tombstones, store the new cursor.
+- The cursor is saved with `cursorKinds` (`CURSOR_KINDS` in `core/local-db.ts`, the `DOC_KINDS` joined). A cursor from
+  a version that synced fewer kinds is dropped on load, so a **new doc kind** triggers one full pull by itself (an
+  incremental pull would never bring the docs of that kind written before the cursor). Adding a kind needs nothing
+  else.
 - Push: `POST /api/mutations` in chunks of `MAX_MUTATION_OPS` (200), in order.
 - Triggers: start after sign-in, `online`, visible again, focus, 500 ms after a change, and every 30 s only while
   visible (no timer while hidden). Failure (status 0, timeout, 404 "not deployed yet", 429, 5xx): keep everything,
