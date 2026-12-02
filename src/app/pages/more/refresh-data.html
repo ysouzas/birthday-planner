@@ -1,0 +1,27 @@
+<button
+  #refreshButton
+  type="button"
+  data-testid="refresh-data"
+  aria-describedby="refresh-data-hint"
+  [class]="buttonClass"
+  [disabled]="!refresh.online() || refresh.working()"
+  [attr.aria-expanded]="confirming()"
+  (click)="ask()">
+  {{ refresh.working() ? t('refreshing') : t('refreshData') }}
+</button>
+<p id="refresh-data-hint" class="-mt-1.5 text-xs text-muted">
+  {{ refresh.online() ? t('refreshHint') : t('refreshOffline') }}
+</p>
+@if (confirming() && refresh.online()) {
+  <app-confirm-row
+    tone="ok"
+    [message]="t('refreshConfirm')"
+    [confirmLabel]="t('refreshData')"
+    (confirmed)="confirm(refreshButton)"
+    (cancelled)="cancel(refreshButton)" />
+}
+<p class="text-[13px] empty:hidden" role="status" aria-live="polite" data-testid="refresh-result">
+  @if (message(); as shown) {
+    <span [class]="shown.tone">{{ shown.text }}</span>
+  }
+</p>

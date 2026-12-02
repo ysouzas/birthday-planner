@@ -13,6 +13,7 @@ import { ACCESS_ROUTE } from '@core/token.interceptor';
 import { DataTools } from './data-tools';
 import { DeviceRow } from './device-row';
 import { MORE_TEXT } from './more.i18n';
+import { RefreshData } from './refresh-data';
 import { RequestCard } from './request-card';
 
 import type { UpdateCheck } from '@core/app-update';
@@ -34,13 +35,12 @@ const isTextKey = (key: string): key is TextKey => Object.hasOwn(MORE_TEXT, key)
 
 /**
  * "Mais" (docs/SPEC.md section 10, docs/ui.md "Mais › Admin"): for an admin, access requests to approve, data tools,
- * approved devices and the activity log; for everyone, the app progress and this device (check for updates, sign
- * out). Showing the admin
- * parts only to admins is convenience: every admin call is checked by the API.
+ * approved devices and the activity log; for everyone, the app progress and this device (check for updates, refresh
+ * the data, sign out). Showing the admin parts only to admins is convenience: every admin call is checked by the API.
  */
 @Component({
   selector: 'app-more',
-  imports: [ConfirmRow, DataTools, DeviceRow, RequestCard, RouterLink],
+  imports: [ConfirmRow, DataTools, DeviceRow, RefreshData, RequestCard, RouterLink],
   providers: [AdminState],
   templateUrl: './more.html',
   host: { class: 'flex w-full flex-col gap-2.5 lg:max-w-2xl' },
