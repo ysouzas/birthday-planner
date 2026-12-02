@@ -44,10 +44,19 @@ export interface ConflictRecord {
   at: IsoDateTime;
 }
 
+/**
+ * The doc kinds this version of the app syncs. Saved next to the cursor: a cursor saved by a version that knew fewer
+ * kinds (before family boxes existed, say) would never bring the older docs of the new kind, so it is dropped and the
+ * next sync is a full one.
+ */
+export const CURSOR_KINDS = DOC_KINDS.join(',');
+
 /** Sync bookkeeping kept next to the copy. */
 export interface SyncMeta {
   /** The `cursor` of the last sync, passed back as `since`. */
   cursor: IsoDateTime | null;
+  /** The doc kinds the cursor covers (`CURSOR_KINDS` of the version that saved it). */
+  cursorKinds: string | null;
   /** Device clock of the last good sync, for "Última sincronização há X". */
   syncedAt: IsoDateTime | null;
   event: EventDoc | null;
@@ -56,7 +65,7 @@ export interface SyncMeta {
 }
 
 /** Everything the copy holds, loaded once when the sync starts. */
-export interface Snapshot extends Omit<SyncMeta, 'owner'> {
+export interface Snapshot extends Omit<SyncMeta, 'owner' | 'cursorKinds'> {
   docs: StoredDoc[];
   queue: QueuedOp[];
   conflicts: ConflictRecord[];
@@ -247,14 +256,20 @@ export class LocalDb {
     }
     const conflicts = await tx.objectStore('conflicts').getAll();
     const meta = tx.objectStore('meta');
-    const [cursor, syncedAt, event] = await Promise.all([meta.get('cursor'), meta.get('syncedAt'), meta.get('event')]);
+    const [cursor, cursorKinds, syncedAt, event] = await Promise.all([
+      meta.get('cursor'),
+      meta.get('cursorKinds'),
+      meta.get('syncedAt'),
+      meta.get('event'),
+    ]);
     await tx.done;
     this.nextSeq = Math.max(this.nextSeq, ...queue.map(entry => entry.seq + 1));
     return {
       docs,
       queue,
       conflicts,
-      cursor: typeof cursor === 'string' ? cursor : null,
+      // A cursor from a version that synced fewer kinds is dropped: the next sync brings the whole event.
+      cursor: typeof cursor === 'string' && cursorKinds === CURSOR_KINDS ? cursor : null,
       syncedAt: typeof syncedAt === 'string' ? syncedAt : null,
       event: typeof event === 'object' && event !== null ? event : null,
     };

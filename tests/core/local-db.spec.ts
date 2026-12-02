@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { LocalDb } from '@core/local-db';
+import { CURSOR_KINDS, LocalDb } from '@core/local-db';
 
 import { guest, T0, T1, useFakeIndexedDb } from '../helpers/sync';
 
@@ -23,12 +23,26 @@ const CONFLICT: ConflictRecord = {
 describe('LocalDb', () => {
   useFakeIndexedDb();
 
+  it('drops a cursor saved by a version that synced fewer kinds: the next sync is a full one', async () => {
+    const db = TestBed.inject(LocalDb);
+    await db.open('device-1');
+    await db.apply({ docs: [{ kind: 'guest', doc: guest('g1') }], meta: { cursor: T1, syncedAt: T1 } });
+    TestBed.resetTestingModule();
+    const old = await TestBed.inject(LocalDb).open('device-1');
+    expect(old.cursor).toBeNull();
+    // The copy itself stays (it shows until the full answer replaces it).
+    expect(old.docs).toEqual([{ kind: 'guest', doc: guest('g1') }]);
+    await TestBed.inject(LocalDb).apply({ meta: { cursor: T1, cursorKinds: 'guest,budget,task,table' } });
+    TestBed.resetTestingModule();
+    expect((await TestBed.inject(LocalDb).open('device-1')).cursor).toBeNull();
+  });
+
   it('keeps docs, meta, queue and conflicts across a reload', async () => {
     const db = TestBed.inject(LocalDb);
     await db.open('device-1');
     await db.apply({
       docs: [{ kind: 'guest', doc: guest('g1') }],
-      meta: { cursor: T1, syncedAt: T1 },
+      meta: { cursor: T1, cursorKinds: CURSOR_KINDS, syncedAt: T1 },
       putConflicts: [CONFLICT],
     });
     const seq = await db.addOp({ op: OP, at: T0, sent: false });

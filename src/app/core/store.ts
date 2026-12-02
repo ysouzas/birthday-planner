@@ -5,7 +5,7 @@ import { EVENT_DOC_ID } from '@shared/sync';
 
 import { groupLinkEffects } from './group-links';
 import { guestLinkEffects } from './guest-links';
-import { LocalDb } from './local-db';
+import { CURSOR_KINDS, LocalDb } from './local-db';
 import { MutationQueue } from './mutation-queue';
 
 import type { DbChange, QueuedOp, Snapshot, StoredDoc } from './local-db';
@@ -239,7 +239,7 @@ export class Store {
    */
   async applySync(response: SyncResponse, syncedAt: IsoDateTime): Promise<void> {
     const copy = this.server();
-    const meta = { cursor: response.cursor, syncedAt };
+    const meta = { cursor: response.cursor, cursorKinds: CURSOR_KINDS, syncedAt };
     if (response.full) {
       const docs = perKind<DocMap>(
         kind => new Map(response.docs[kind].filter(doc => !doc.deletedAt).map(doc => [doc.id, doc]))
