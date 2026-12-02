@@ -770,11 +770,13 @@ número de conhecidas. Uma unidade "tem ligação" quando alguma outra família 
    equipe está numa família senta pela afinidade (passo 2), como qualquer convidado.
 6. **Ajuste final, olhando a festa inteira:** os passos acima vão família por família, e uma escolha cedo pode deixar
    alguém sem ninguém próximo depois. Enquanto uma troca melhora o resultado, a melhor é feita: uma família (ou todas
-   as famílias de uma mesma caixa sentadas juntas) muda para outra mesa de convidados já ocupada onde cabe, ou duas
-   trocam de mesa quando cada uma cabe no lugar da outra. Nenhuma mesa nova abre; uma mesa aberta que esvazia some.
+   as famílias de uma mesma caixa sentadas juntas) muda para outra mesa de convidados já ocupada onde cabe, duas
+   trocam de mesa quando cada uma cabe no lugar da outra, ou uma mesa inteira se esvazia (cada família dela, a maior
+   primeiro, vai para o lugar livre onde fica melhor). Nenhuma mesa nova abre; uma mesa aberta que esvazia some.
    Mesas dos donos e da equipe, fixados e quem tem parente fixado não mudam; em `group-only` quem não tem ligação
-   também não; uma caixa que cabe numa mesa muda sempre inteira. **Melhor** é, nesta ordem de peso: uma caixa maior
-   que uma mesa no menor número de mesas (dividir custa mais que deixar uma pessoa sem ligação); menos pessoas "sem ligação"; sem mesa para dois (pior que uma pessoa sem ligação, melhor que
+   também não; uma caixa que cabe numa mesa muda sempre inteira. **Melhor** é, nesta ordem de peso: **menos mesas** (duas mesas
+   pela metade viram uma, mesmo com famílias que não se conhecem); uma caixa maior que uma mesa no menor número de
+   mesas (dividir custa mais que deixar uma pessoa sem ligação); menos pessoas "sem ligação"; sem mesa para dois (pior que uma pessoa sem ligação, melhor que
    duas) e muito menos mesa para um; mais linhas entre as caixas de cada mesa (amigas valem mais que conhecidas);
    empate: quem fica na mesa anterior, depois a troca que muda menos pessoas.
 7. Resultado: cada mesa com ocupação, as famílias sentadas nela (`boxIds`), quem está "sem ligação" ali

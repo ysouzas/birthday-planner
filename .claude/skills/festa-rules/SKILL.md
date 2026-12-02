@@ -161,9 +161,11 @@ the hosts' families left out) is not `'none'` to it.
    Last so guests win when `maxTables` is tight.
 6. **Rearrange** (`rearrange`, the whole party at once): while one change lowers the total cost, the best one is
    made: one family, or every movable family of one box at a table as a block, moves to another occupied guest table
-   with room, or two of them trade tables when each fits in the other's seats. No table opens; an opened table left
+   with room, two of them trade tables when each fits in the other's seats, or a whole table is emptied
+   (`emptyTable`: each family there, biggest first, to the free seat where it costs least). No table opens; an opened table left
    empty is dropped (`dropEmptyOpenedTables`). Hosts and staff tables, pinned guests and units beside a pinned relative
-   never move; in `group-only` units without ties stay too. Cost per guest table (`tableCost`): `BOX_AT_TABLE_COST`
+   never move; in `group-only` units without ties stay too. Cost per guest table (`tableCost`): `TABLE_COST` (100000) per occupied table (fewest
+   tables first: two half-empty tables become one, strangers or not), `BOX_AT_TABLE_COST`
    (2000) per box there (a split box pays twice), `UNLINKED_PERSON_COST` (1000) per person "sem ligação",
    `LONELY_SEAT_COST` (1500) per seat a table is short of 3 (table for two 1500, for one 3000), minus `LINE_GAIN`
    per pair of boxes (friends 10, acquaintances 1); ties: `KEEP_GAIN` per person at their previous table, then
@@ -191,7 +193,7 @@ table; a child goes with the parents; an adult daughter sits with her parents an
 parent going is not seated; hosts (and the hosts' box linking everyone) first, nobody else at their table; staff in a
 box by affinity, staff without a box together last; the three wildcard modes; a pinned guest never moves and pulls
 the family; `maxTables`; default vs per-table capacity; `boxIds` / `unlinkedIds`; stability with `previous`; same
-input in any order → same output; `rows` seats nobody; a box that fits a table never splits (and splits at
+input in any order → same output; `rows` seats nobody; two half-empty tables become one; a box that fits a table never splits (and splits at
 `maxTables` rather than leaving people without a table); the rearrange trades families so nobody is left without a line,
 avoids a table for two when it can and drops an opened table it emptied.
 
