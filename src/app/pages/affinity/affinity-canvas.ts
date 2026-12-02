@@ -207,7 +207,11 @@ export class AffinityCanvas {
     }
   }
 
+  /** The hosts' box is always green (outlined thicker when picked); the others show picking and pulling. */
   protected boxClass(box: BoxView): string {
+    if (box.hosts) {
+      return 'fill-ok-bg stroke-ok';
+    }
     if (box.id === this.selectedId() || box.id === this.pull()?.over) {
       return 'fill-surface stroke-ink';
     }

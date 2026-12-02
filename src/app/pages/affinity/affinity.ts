@@ -73,6 +73,14 @@ export class Affinity {
   protected readonly buttonClass =
     'flex min-h-11 items-center justify-center rounded-lg px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
+  /** A card of the list: the hosts' box green, the picked one ringed. */
+  protected listCardClass(box: BoxView): string {
+    const base =
+      'card flex w-full flex-col items-start gap-1 text-left focus-visible:outline-2 focus-visible:outline-accent';
+    const hosts = box.hosts ? ' bg-ok-bg border-ok' : '';
+    return box.id === this.selectedId() ? `${base}${hosts} ring-2 ring-ink` : `${base}${hosts}`;
+  }
+
   protected memberText(box: BoxView): string {
     return box.members.map(member => member.name).join(', ') || this.t('nobodyYet');
   }

@@ -57,18 +57,14 @@
             <li>
               <button
                 type="button"
-                [class]="
-                  box.id === selectedId()
-                    ? 'card flex w-full flex-col items-start gap-1 text-left ring-2 ring-ink focus-visible:outline-2 focus-visible:outline-accent'
-                    : 'card flex w-full flex-col items-start gap-1 text-left focus-visible:outline-2 focus-visible:outline-accent'
-                "
+                [class]="listCardClass(box)"
                 [attr.data-testid]="`list-${box.id}`"
                 [attr.aria-pressed]="box.id === selectedId()"
                 (click)="pick(box.id)">
                 <span class="flex flex-wrap items-center gap-2">
                   <span class="text-[15px] font-semibold">{{ box.name }}</span>
                   @if (box.hosts) {
-                    <span class="pill-info">{{ t('hostsMark') }}</span>
+                    <span class="pill-ok">{{ t('hostsMark') }}</span>
                   }
                 </span>
                 <span class="text-sm">{{ memberText(box) }}</span>

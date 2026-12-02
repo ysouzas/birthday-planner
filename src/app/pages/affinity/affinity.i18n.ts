@@ -28,8 +28,8 @@ export const AFFINITY_TEXT = {
   legendFriends: { pt: 'Amigos', en: 'Friends' },
   legendAcquaintances: { pt: 'Conhecidos', en: 'Acquaintances' },
   legendHosts: {
-    pt: 'A família dos donos da festa liga a todas.',
-    en: 'The hosts’ family is linked to every family.',
+    pt: 'A família dos donos da festa (em verde) liga a todas.',
+    en: 'The hosts’ family (in green) is linked to every family.',
   },
   empty: { pt: 'Nenhuma família ainda.', en: 'No family yet.' },
   emptyHint: {
@@ -44,8 +44,8 @@ export const AFFINITY_TEXT = {
   fieldName: { pt: 'Nome da família', en: 'Family name' },
   nameInvalid: { pt: 'Informe o nome, com até {max} caracteres.', en: 'Enter the name, up to {max} characters.' },
   hostsNote: {
-    pt: 'Família dos donos da festa: liga a todas as famílias, sem precisar de linhas.',
-    en: 'The hosts’ family: linked to every family, no lines needed.',
+    pt: 'Família dos donos da festa: liga a todas as famílias, sem precisar de linhas. Ela sempre existe e não pode ser excluída.',
+    en: 'The hosts’ family: linked to every family, no lines needed. It always exists and cannot be deleted.',
   },
   membersTitle: { pt: 'Pessoas', en: 'People' },
   removeUnit: { pt: 'Tirar', en: 'Remove' },

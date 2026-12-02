@@ -146,18 +146,21 @@
   }
 </section>
 
-@if (confirmingDelete()) {
-  <app-confirm-row
-    [message]="t('deleteConfirm', { name: box().name })"
-    [confirmLabel]="t('deleteAction')"
-    (confirmed)="deleteBox()"
-    (cancelled)="confirmingDelete.set(false)" />
-} @else {
-  <button
-    type="button"
-    data-testid="group-delete"
-    class="flex min-h-11 items-center justify-center self-start rounded-lg px-3 text-sm font-semibold text-bad focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-    (click)="confirmingDelete.set(true)">
-    {{ t('deleteGroup') }}
-  </button>
+<!-- The hosts' family always exists (HostsGroup creates it again otherwise): it has no delete. -->
+@if (!box().hosts) {
+  @if (confirmingDelete()) {
+    <app-confirm-row
+      [message]="t('deleteConfirm', { name: box().name })"
+      [confirmLabel]="t('deleteAction')"
+      (confirmed)="deleteBox()"
+      (cancelled)="confirmingDelete.set(false)" />
+  } @else {
+    <button
+      type="button"
+      data-testid="group-delete"
+      class="flex min-h-11 items-center justify-center self-start rounded-lg px-3 text-sm font-semibold text-bad focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      (click)="confirmingDelete.set(true)">
+      {{ t('deleteGroup') }}
+    </button>
+  }
 }

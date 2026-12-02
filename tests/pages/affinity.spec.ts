@@ -72,18 +72,24 @@ describe('Affinity', () => {
     const line = q('[data-testid="line-f1|f2"]');
     expect(line.getAttribute('data-kind')).toBe('friends');
     expect(line.getAttribute('stroke-dasharray')).toBeNull();
-    expect(textOf(q('[data-testid="legend"]'))).toBe('Amigos Conhecidos A família dos donos da festa liga a todas.');
+    expect(textOf(q('[data-testid="legend"]'))).toBe(
+      'Amigos Conhecidos A família dos donos da festa (em verde) liga a todas.'
+    );
     expect(textOf(q('[data-testid="without-box"]'))).toBe('2 pessoas sem família.');
     expect(q('[data-testid="affinity-canvas"]').getAttribute('aria-label')).toContain('2 caixas e 1 ligações');
     expect(el.querySelector('[data-testid="hosts-mark"]')).toBeNull();
   });
 
-  it('marks the hosts’ box "liga a todos"', async () => {
+  it('marks the hosts’ box "liga a todos", in green, with no delete', async () => {
     await seedGuests(guestList().map(g => (g.id === 'd' ? { ...g, host: true } : g)));
-    const { q, tap } = await render();
+    const { el, q, tap } = await render();
     expect(textOf(q('[data-testid="box-f2"] [data-testid="hosts-mark"]'))).toBe('liga a todos');
     await tap('f2');
     expect(textOf(q('[data-testid="panel-hosts"]'))).toContain('liga a todas as famílias');
+    // Always green, and it cannot be deleted (it always exists).
+    expect(q('[data-testid="box-f2"] rect').getAttribute('class')).toBe('fill-ok-bg stroke-ok');
+    expect(q('[data-testid="box-f1"] rect').getAttribute('class')).toBe('fill-surface stroke-line-strong');
+    expect(el.querySelector('[data-testid="group-delete"]')).toBeNull();
   });
 
   it('a tap opens the box in the panel; a line pulled to another box draws it with the kind chosen there', async () => {
