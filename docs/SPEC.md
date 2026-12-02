@@ -669,8 +669,10 @@ Os antigos níveis (`affinityLevels`, `PartyTable.affinityLevel`, `EventDoc.affi
   tem família não tem proximidade com ninguém.
 - **Donos da festa** (`host: true`): a família com um dono **liga a todas** como amigos, sem precisar de linhas (o
   desenho marca "liga a todos"). Eles e a família deles (par e filhos) têm **mesa fixa**: a "Mesa dos donos"
-  (`PartyTable.forHosts`), montada antes de todas. Ninguém mais senta nela automaticamente; outros entram só fixados
-  à mão. A família dos donos não aparece em "Sem família".
+  (`PartyTable.forHosts`), montada antes de todas. **Os donos nunca ficam sozinhos:** os lugares que sobram vão
+  primeiro para quem está na família (caixa) dos donos, depois para famílias inteiras (todas as pessoas da caixa de
+  uma vez, nunca dividida; a mais ligada primeiro, depois a maior) e por fim para quem não tem ligação. A família dos
+  donos não aparece em "Sem família".
 - **Convidados:** coluna e pílula com a família de cada um, filtro "Sem família", busca pelo nome da família, link
   para **Afinidade** (`/convidados/afinidade`). No formulário: "Família (afinidade)" com as famílias que existem e
   "Sem família", e abaixo as famílias ligadas a ela (com o tipo).
@@ -729,14 +731,19 @@ número de conhecidas. Uma unidade "tem ligação" quando alguma outra família 
 **Passos:**
 
 0. **Donos da festa primeiro:** o grupo com um dono (`host`) vai para a mesa marcada `forHosts` (uma guardada, senão
-   uma aberta, "Mesa dos donos"). Essa mesa fica fora de todos os passos seguintes.
+   uma aberta, "Mesa dos donos"). Depois a mesa dos donos é completada: quem está na caixa dos donos; famílias
+   inteiras que cabem por completo (a com mais ligações a outras famílias primeiro, depois a maior, depois a ordem da
+   lista); unidades sem ligação (a maior primeiro). Quem senta ali sai dos passos seguintes, e a mesa também.
 1. Base de cálculo: a mesma do custo (`headcountBasis`).
 2. **Por afinidade** (unidades com ligação, inclusive da equipe que está numa família): quem tem um parente fixado
    senta primeiro na mesa dele, se a unidade inteira couber. Depois, repetidamente, o par unidade-mesa com a **maior
    pontuação positiva** em que a unidade inteira cabe é sentado; empate: a mesa anterior da unidade, depois a ordem
-   de semente. Quando nenhuma unidade esperando pontua em nenhuma mesa, a próxima pela **ordem de semente** abre mesa:
-   a mesa anterior dela se ainda estiver vazia, senão uma mesa guardada vazia, senão uma nova; no limite de
-   `maxTables` completa a mesa com menos lugares sobrando onde cabe, senão vai para "Sem mesa" com aviso.
+   de semente. Quando nenhuma unidade esperando pontua em nenhuma mesa, a próxima pela **ordem de semente** vai para
+   uma mesa sem ninguém próximo. **Sem mesa para dois:** enquanto todos que faltam sentar (as unidades esperando e,
+   fora de `group-only`, as sem ligação) couberem nos lugares livres das mesas abertas, ela completa a mesa aberta
+   com menos lugares sobrando onde cabe. Senão abre mesa: a mesa anterior dela se ainda estiver vazia, senão uma
+   mesa guardada vazia, senão uma nova; no limite de `maxTables` completa a mesa com menos lugares sobrando onde
+   cabe, senão vai para "Sem mesa" com aviso.
    - **Ordem de semente:** a família (caixa) com mais lugares primeiro (enche uma mesa própria), depois a menos
      ligada, depois a unidade maior, depois a ordem da lista.
 3. **Melhoria:** cada unidade muda para outra mesa com lugar onde a pontuação é **estritamente maior** (ou igual, se

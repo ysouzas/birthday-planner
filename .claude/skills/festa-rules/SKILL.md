@@ -113,7 +113,8 @@ exported, but nothing uses or shows them.
   `'none'`. No box (or a deleted one) = `'none'` with everyone. Two lines on one pair (bad data): the stronger wins.
 - **Hosts** (`host: true`, "donos da festa"): the box with a host (`hostBoxIds`) is at least `'friends'` with every
   box, with no line drawn ("liga a todos"). The hosts and their family sit at a **fixed hosts table**
-  (`PartyTable.forHosts`, "Mesa dos donos"). The hosts' families never appear under "Sem família".
+  (`PartyTable.forHosts`, "Mesa dos donos"), and they **never sit alone** there (step 0). The hosts' families never
+  appear under "Sem família".
 - Limits: name 1 to 60 (`MAX_GROUP_NAME`), position integers within ±100000 (`MAX_CANVAS_COORDINATE`), up to 300 lines
   per box.
 
@@ -129,15 +130,20 @@ friends line beats any number of acquaintances). A unit **has ties** when some o
 the hosts' families left out) is not `'none'` to it.
 
 0. **Hosts first:** a unit with a `host` goes to the `forHosts` table (a stored one, else one opened as
-   `auto-hosts-N`). That table is out of every later step (only pins put others there).
+   `auto-hosts-N`). Then that table is filled (`fillHostsTables`): units in the hosts' box; **whole boxes** that fit
+   entirely (never split; most lines to other attending boxes first, then the most seats, then list order); units
+   without ties (bigger first). Whoever sits there, and the table, are out of every later step.
 1. Units: `familyUnits` of the attending guests (effective `declined` left out, including a child whose parents do
    not go), without their pinned members. Seats = adults + children + babies with their own chair (`needsSeat`,
    `takesSeat()`). Crew = staff with no box.
 2. **By affinity** (units with ties): a unit beside a pinned relative sits there first (if it fits). Then repeatedly the
    **best positive** unit-table placement that fits is seated; ties: the unit's previous table, then **seed order**.
-   No positive placement left → the next unit by seed order opens a table: its previous table if still empty, an
-   empty stored guest table, at `maxTables` the open table with the fewest seats left that fits, else a new one
-   (`auto-guests-N`); none → "Sem mesa" with a warning.
+   No positive placement left → the next unit by seed order goes where nobody is close (`seedTable`). **No table
+   for two:** while everyone still to seat (the waiting units plus, unless `group-only`, the units without ties) fits
+   in the free seats of the open guest tables, it completes the open table with the fewest seats left that fits.
+   Otherwise it opens a table: its previous table if still empty, an empty stored guest table, at `maxTables` the
+   open table with the fewest seats left that fits, else a new one (`auto-guests-N`); none → "Sem mesa" with a
+   warning.
    - **Seed order:** box with the most seats first, then the fewest ties, then the bigger unit, then list order.
 3. **Improve:** each unit moves to a table with room where its score is **strictly higher** (or equal and it is its
    previous table), until nothing moves (`MAX_IMPROVEMENT_ROUNDS` = 5).
