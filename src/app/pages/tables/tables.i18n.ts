@@ -67,6 +67,8 @@ export const TABLES_TEXT = {
     en: '{n} people over capacity. Unpin someone or create another table.',
   },
   emptyTable: { pt: 'Ninguém nesta mesa ainda.', en: 'Nobody at this table yet.' },
+  familiesAtTable: { pt: 'Famílias nesta mesa', en: 'Families at this table' },
+  noFamilyGroup: { pt: 'Sem família', en: 'No family' },
 
   infant: { pt: '· bebê', en: '· baby' },
   pinned: { pt: '· fixado', en: '· pinned' },

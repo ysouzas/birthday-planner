@@ -45,6 +45,24 @@ describe('seatingView', () => {
     expect(view.noFamily.map(chip => chip.id)).toEqual(['n1']);
   });
 
+  it('groups the people of each table by family box, the ones in no box last; a table with no box stays a list', () => {
+    const { guests, groups, tables, event } = smallParty();
+    const view = seatingView(guests, groups, tables, event);
+    expect(
+      view.tables.map(table => [table.id, table.groups.map(f => [f.boxId, f.name, f.chips.map(c => c.id)])])
+    ).toEqual([
+      ['t1', [['f1', 'Família A', ['a1', 'a2', 'c1', 'i1', 'p1']]]],
+      [
+        'auto-guests-1',
+        [
+          ['f2', 'Família B', ['f1']],
+          [null, null, ['n1']],
+        ],
+      ],
+      ['auto-staff-2', []],
+    ]);
+  });
+
   it('groups the tables: the families, then the staff; tables where nobody is in a family apart', () => {
     const { guests, groups, tables, event } = smallParty();
     const blocks = (view: ReturnType<typeof seatingView>) =>

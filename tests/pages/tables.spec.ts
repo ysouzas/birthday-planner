@@ -81,7 +81,9 @@ describe('Tables', () => {
     expect(summary).toContain('Estimativa: 3 mesas de 4 para 8 pessoas');
     const titles = [...el.querySelectorAll('section h2')].map(h => h.textContent?.trim());
     expect(titles).toEqual(['Famílias', 'Equipe', 'Sem família · 1']);
-    expect(q(el, '[data-testid="table-t1"] [data-testid="table-families"]').textContent).toContain('Família A');
+    const family = q(el, '[data-testid="table-t1"] [data-testid="table-family-f1"]');
+    expect(family.querySelector('h4')?.textContent).toContain('Família A');
+    expect(family.querySelectorAll('[data-testid^="chip-"]').length).toBeGreaterThan(0);
   });
 
   it('shows English on any other device', () => {

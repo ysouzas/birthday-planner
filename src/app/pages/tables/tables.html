@@ -229,13 +229,28 @@
       <h3 [id]="`table-${table.id}-name`" class="text-[15px] font-semibold">{{ tableLabel(table) }}</h3>
       <span [class]="pillClass(table)" data-testid="table-pill">{{ occupancy(table) }}</span>
     </div>
-    @if (table.families.length > 0) {
-      <p class="text-xs text-muted" data-testid="table-families">{{ table.families.join(' · ') }}</p>
-    }
     <div class="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
       <div [class]="fillClass(table)" [style.width.%]="table.fill"></div>
     </div>
-    @if (table.chips.length > 0) {
+    @if (table.groups.length > 0) {
+      <ul class="flex flex-wrap gap-2" [attr.aria-label]="t('familiesAtTable')">
+        @for (family of table.groups; track family.boxId) {
+          <li
+            class="flex min-w-0 flex-col gap-1.5 rounded-[10px] border border-line px-2.5 pt-2 pb-2.5"
+            [attr.data-testid]="`table-family-${family.boxId ?? 'none'}`">
+            <h4 class="text-xs font-semibold text-muted">{{ family.name ?? t('noFamilyGroup') }}</h4>
+            <app-guest-chips
+              [chips]="family.chips"
+              [options]="options()"
+              [openId]="openIn(`table-${table.id}-${family.boxId ?? 'none'}`)"
+              (toggled)="toggle(`table-${table.id}-${family.boxId ?? 'none'}`, $event)"
+              (pinned)="pin($event)"
+              (unpinned)="unpin($event)"
+              (closed)="closePicker()" />
+          </li>
+        }
+      </ul>
+    } @else if (table.chips.length > 0) {
       <app-guest-chips
         [chips]="table.chips"
         [options]="options()"

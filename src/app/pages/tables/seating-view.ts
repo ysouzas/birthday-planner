@@ -25,6 +25,15 @@ export interface SeatChip {
   unlinked: boolean;
 }
 
+/** The people of one family box at a table, drawn as a box with the family's name on top. */
+export interface SeatFamily {
+  /** The box id; null = the people in no family box. */
+  boxId: Id | null;
+  /** The box name; null for the people in no family box. */
+  name: string | null;
+  chips: SeatChip[];
+}
+
 export interface TableView {
   id: Id;
   /** false = opened by the algorithm, not stored yet. */
@@ -35,6 +44,11 @@ export interface TableView {
   name: string | null;
   /** Names of the family boxes seated here, in seat order. */
   families: string[];
+  /**
+   * The people grouped by family box, in seat order (the ones in no box last). Empty when nobody here is in a box:
+   * the table then shows its people as one plain list.
+   */
+  groups: SeatFamily[];
   /** The hosts table ("Mesa dos donos"). */
   forHosts: boolean;
   /** The staff table ("Mesa da equipe"). */
@@ -102,6 +116,7 @@ export function seatingView(
   const byId = guestsById(guests);
   const boxes = groupsById(groups);
   const unlinked = new Set(seating.tables.flatMap(table => table.unlinkedIds));
+  const boxOf = boxOfGuests(guests, boxes);
 
   const chipOf = (id: Id): SeatChip[] => {
     const guest = byId.get(id);
@@ -129,6 +144,7 @@ export function seatingView(
       position: index + 1,
       name: table.opened ? null : (tables.find(stored => stored.id === table.tableId)?.name ?? null),
       families: table.boxIds.flatMap(boxId => boxes.get(boxId)?.name ?? []),
+      groups: familiesAt(chips, boxOf, boxes),
       forHosts: table.forHosts,
       forStaff: table.forStaff,
       capacity: table.capacity,
@@ -151,6 +167,27 @@ export function seatingView(
     seats: seating.tables.reduce((sum, table) => sum + table.seatsTaken, 0),
     warnings: seating.warnings,
   };
+}
+
+/** The chips of a table by family box, boxes in the order their first person sits, the people in no box last. */
+function familiesAt(
+  chips: readonly SeatChip[],
+  boxOf: ReadonlyMap<Id, Id>,
+  boxes: ReadonlyMap<Id, AffinityGroup>
+): SeatFamily[] {
+  if (chips.every(chip => !boxOf.has(chip.id))) {
+    return [];
+  }
+  const byBox = new Map<Id | null, SeatChip[]>();
+  for (const chip of chips) {
+    const boxId = boxOf.get(chip.id) ?? null;
+    byBox.set(boxId, [...(byBox.get(boxId) ?? []), chip]);
+  }
+  const named = [...byBox.entries()].flatMap(([boxId, members]) =>
+    boxId === null ? [] : [{ boxId, name: boxes.get(boxId)?.name ?? null, chips: members }]
+  );
+  const loose = byBox.get(null);
+  return loose ? [...named, { boxId: null, name: null, chips: loose }] : named;
 }
 
 /** Families in no box (a box shared by the whole unit). The hosts' family is not listed: it has its own table. */
