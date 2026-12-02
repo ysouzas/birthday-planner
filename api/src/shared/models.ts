@@ -186,6 +186,8 @@ export interface PartyTable extends BaseDoc {
   affinityLevel?: number;
   /** The hosts table: the automatic seating puts the hosts here and nobody else (others only by a pin). */
   forHosts?: boolean;
+  /** The staff table: the automatic seating puts the vendor crew here, together, and nobody else. */
+  forStaff?: boolean;
   order: number;
 }
 

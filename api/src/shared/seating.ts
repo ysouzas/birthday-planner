@@ -43,6 +43,8 @@ export interface SeatedTable {
   level: number | null;
   /** The hosts table: only the hosts' families sit here automatically (others only by a pin). */
   forHosts: boolean;
+  /** The staff table: only the vendor crew sits here automatically, together. */
+  forStaff: boolean;
   /** Seats: the table's own capacity, else the event default. */
   capacity: number;
   /** In seat order (pinned first, then families: adults then children). */
@@ -72,7 +74,7 @@ export interface SeatMove {
 
 /**
  * The seating. `tables` lists stored tables by `order` (empty ones included), then the tables the algorithm opened,
- * in opening order. Staff and guests who do not count for the basis never appear anywhere.
+ * in opening order. Guests who do not count for the basis never appear anywhere; staff sit only at staff tables.
  */
 export interface SeatingResult {
   tables: SeatedTable[];
@@ -103,6 +105,11 @@ type TablePredicate = (table: SeatedTable) => boolean;
 const OPENED_TABLE_PREFIX = 'auto';
 const NO_LEVEL_KEY = 'none';
 const HOSTS_KEY = 'hosts';
+const STAFF_KEY = 'staff';
+
+/** Who a table is for: everyone (by levels), the hosts' families, or the vendor crew. */
+type TableKind = 'guests' | 'hosts' | 'staff';
+const OPENED_KEY: Record<Exclude<TableKind, 'guests'>, string> = { hosts: HOSTS_KEY, staff: STAFF_KEY };
 const MULTI_LEVEL = 2;
 
 /** The working state of one run. */
@@ -121,6 +128,7 @@ class SeatingPlan {
       opened: false,
       level: table.affinityLevel ?? null,
       forHosts: table.forHosts === true,
+      forStaff: table.forStaff === true,
       capacity: table.capacity > 0 ? table.capacity : settings.defaultTableCapacity,
       guestIds: [],
       seatsTaken: 0,
@@ -156,7 +164,7 @@ class SeatingPlan {
   }
 
   /** A new table at `level` with the default capacity, or undefined (and the guests unseated) when it cannot be. */
-  openFor(guests: readonly Guest[], level: number | null, forHosts = false): SeatedTable | undefined {
+  openFor(guests: readonly Guest[], level: number | null, kind: TableKind = 'guests'): SeatedTable | undefined {
     const seats = this.seatsOfAll(guests);
     const capacity = this.settings.defaultTableCapacity;
     const { maxTables } = this;
@@ -166,7 +174,7 @@ class SeatingPlan {
     if (maxTables !== undefined && !this.canOpen()) {
       return this.leaveUnseated(guests, { code: 'maxTablesReached', guestIds: ids(guests), maxTables });
     }
-    return this.openTable(level, forHosts);
+    return this.openTable(level, kind);
   }
 
   get maxTables(): number | undefined {
@@ -178,12 +186,13 @@ class SeatingPlan {
     return this.maxTables === undefined || this.tables.length < this.maxTables;
   }
 
-  openTable(level: number | null, forHosts = false): SeatedTable {
+  openTable(level: number | null, kind: TableKind = 'guests'): SeatedTable {
     const table: SeatedTable = {
-      tableId: this.nextOpenedId(forHosts ? HOSTS_KEY : (level ?? NO_LEVEL_KEY)),
+      tableId: this.nextOpenedId(kind === 'guests' ? (level ?? NO_LEVEL_KEY) : OPENED_KEY[kind]),
       opened: true,
       level,
-      forHosts,
+      forHosts: kind === 'hosts',
+      forStaff: kind === 'staff',
       capacity: this.settings.defaultTableCapacity,
       guestIds: [],
       seatsTaken: 0,
@@ -216,7 +225,7 @@ class SeatingPlan {
     };
   }
 
-  /** `auto-<level|none|hosts>-<n>`, skipping ids of stored tables. */
+  /** `auto-<level|none|hosts|staff>-<n>`, skipping ids of stored tables. */
   private nextOpenedId(key: number | string): Id {
     let id: Id;
     do {
@@ -238,9 +247,10 @@ const isHost = (guest: Guest): boolean => guest.host === true;
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * Seats every guest who counts for the basis (staff and effective `declined` left out, including children whose
- * parents do not go). Pinned guests stay at their table; families sit together; spec 20 (hosts first, least flexible
- * first, levels ascending, wildcards). Layout `rows` (spec 20.1) seats nobody: people sit where they like.
+ * Seats every guest who counts for the basis (effective `declined` left out, including children whose parents do
+ * not go). Pinned guests stay at their table; families sit together; spec 20 (hosts first, least flexible first,
+ * levels ascending, wildcards, the vendor crew together at the staff table last). Layout `rows` (spec 20.1) seats
+ * nobody: people sit where they like.
  */
 export function autoSeat(
   guests: readonly Guest[],
@@ -252,10 +262,18 @@ export function autoSeat(
     return FREE_SEATING;
   }
   const plan = new SeatingPlan(tables.filter(isActive).sort(byOrder), settings);
-  const attending = attendingGuests(guests, settings.headcountBasis).filter(guest => !isStaff(guest));
-  const pinned = seatPinnedGuests(plan, attending);
-  const groups = seatingGroups(plan, attending, pinned);
+  const coming = attendingGuests(guests, settings.headcountBasis);
+  const pinned = seatPinnedGuests(plan, coming);
+  const groups = seatingGroups(
+    plan,
+    coming.filter(guest => !isStaff(guest)),
+    pinned
+  );
   seatAtSeparateTables(plan, groups, settings.wildcardMode, previous ?? new Map());
+  seatStaff(
+    plan,
+    coming.filter(guest => isStaff(guest) && !pinned.has(guest.id))
+  );
   return plan.result(guests, previous);
 }
 
@@ -304,17 +322,33 @@ const byFirstMember = (a: SeatingGroup, b: SeatingGroup): number => byOrder(a.me
 // ---------------------------------------------------------------------------------------------------------------
 
 const isHostsTable: TablePredicate = table => table.forHosts;
-/** Any table but the hosts table: where the automatic seating may put a family without a host. */
-const isGuestTable: TablePredicate = table => !table.forHosts;
+const isStaffTable: TablePredicate = table => table.forStaff;
+/** Any table but the hosts and staff tables: where the automatic seating may put a family without a host. */
+const isGuestTable: TablePredicate = table => !table.forHosts && !table.forStaff;
 
 /** A hosts table with room (a stored one first), else a new one: the hosts never sit elsewhere automatically. */
 function seatHostGroup(plan: SeatingPlan, group: SeatingGroup, previous: SeatAssignment): void {
   const table =
     keptTable(plan, group, previous, isHostsTable) ??
     plan.tables.find(candidate => isHostsTable(candidate) && plan.fits(candidate, group.seats)) ??
-    plan.openFor(group.members, null, true);
+    plan.openFor(group.members, null, 'hosts');
   if (table) {
     plan.seat(table, group.members);
+  }
+}
+
+/**
+ * The vendor crew sits together, last (guests come first when tables are limited): one by one into the staff
+ * tables, a stored one first, opening another only when the open ones are full.
+ */
+function seatStaff(plan: SeatingPlan, crew: readonly Guest[]): void {
+  for (const member of [...crew].sort(byOrder)) {
+    const table =
+      plan.tables.find(candidate => isStaffTable(candidate) && plan.fits(candidate, plan.seatsOf(member))) ??
+      plan.openFor([member], null, 'staff');
+    if (table) {
+      plan.seat(table, [member]);
+    }
   }
 }
 
@@ -471,6 +505,7 @@ export const TABLE_FIELD_READERS: FieldReaders<TableFields> = {
   capacity: integerIn(1, MAX_TABLE_CAPACITY),
   affinityLevel: optional(integerIn(1, MAX_AFFINITY_LEVEL)),
   forHosts: optional(flag),
+  forStaff: optional(flag),
   order: numberIn(0, MAX_ORDER),
 };
 

@@ -127,10 +127,10 @@ describe('autoSeat: families', () => {
     expect(result.tableOf.get('k1')).toBe(result.tableOf.get('p2'));
   });
 
-  it('staff and declined guests are ignored', () => {
+  it('declined guests are ignored; staff never sit at a guest table', () => {
     const list = [guest('a', [1]), guest('s', [1], { ageGroup: 'staff' }), guest('n', [1], { rsvp: 'declined' })];
     const result = autoSeat(list, [table('t1', 4, 1)], SETTINGS);
-    expect(layout(result)).toEqual({ t1: ['a'] });
+    expect(layout(result)).toEqual({ t1: ['a'], 'auto-staff-1': ['s'] });
   });
 
   it('confirmedOnly leaves pending guests out', () => {
@@ -323,7 +323,48 @@ describe('autoSeat: hosts (donos da festa)', () => {
   });
 });
 
+describe('autoSeat: staff (vendor crew) sit together', () => {
+  const crew = (count: number, fields: Partial<Guest> = {}) =>
+    Array.from({ length: count }, (_, index) => guest(`s${index + 1}`, [], { ageGroup: 'staff', ...fields }));
+
+  it('the crew gets its own table, after the guests, whatever their levels', () => {
+    const result = autoSeat([...crew(2), guest('w', [])], [], SETTINGS);
+    expect(result.tables.map(t => [t.tableId, t.forStaff, t.guestIds])).toEqual([
+      ['auto-none-1', false, ['w']],
+      ['auto-staff-2', true, ['s1', 's2']],
+    ]);
+  });
+
+  it('more crew than a table holds opens another staff table; nobody else fills it', () => {
+    const result = autoSeat([...crew(3), guest('w', [])], [], { ...SETTINGS, defaultTableCapacity: 2 });
+    expect(layout(result)).toEqual({ 'auto-none-1': ['w'], 'auto-staff-2': ['s1', 's2'], 'auto-staff-3': ['s3'] });
+  });
+
+  it('a stored staff table is used first, a pinned crew member stays put, and a declined one is left out', () => {
+    const stored = { ...table('t1', 10), forStaff: true };
+    const list = [...crew(2), guest('s3', [], { ageGroup: 'staff', rsvp: 'declined' })];
+    expect(layout(autoSeat(list, [stored], SETTINGS))).toEqual({ t1: ['s1', 's2'] });
+    const pinned = [guest('s1', [], { ageGroup: 'staff', tableId: 't2', tableLocked: true })];
+    expect(layout(autoSeat(pinned, [stored, table('t2', 4, 1)], SETTINGS))).toEqual({ t1: [], t2: ['s1'] });
+  });
+
+  it('over the venue limit the crew has no table, with a warning', () => {
+    const result = autoSeat([guest('a', [1]), ...crew(1)], [], { ...SETTINGS, maxTables: 1 });
+    expect(result.unseated).toEqual(['s1']);
+    expect(result.warnings).toContainEqual({ code: 'maxTablesReached', guestIds: ['s1'], maxTables: 1 });
+  });
+
+  it('a staff table is never taken for guests', () => {
+    const stored = { ...table('t1', 10), forStaff: true };
+    expect(layout(autoSeat([guest('w', [])], [stored], SETTINGS))).toEqual({ t1: [], 'auto-none-1': ['w'] });
+  });
+});
+
 describe('table patch', () => {
+  it('reads the staff mark', () => {
+    expect(sanitizeTablePatch({ forStaff: true }).patch).toEqual({ forStaff: true });
+  });
+
   it('reads the hosts mark', () => {
     expect(sanitizeTablePatch({ forHosts: true }).patch).toEqual({ forHosts: true });
     expect(sanitizeTablePatch({ forHosts: 'yes' }).issues).toEqual([
