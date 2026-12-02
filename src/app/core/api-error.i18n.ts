@@ -57,6 +57,86 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, Record<Lang, string>> = {
     pt: 'Outra pessoa mudou o mesmo campo. Escolha qual valor manter',
     en: 'Someone else changed the same field. Choose which value to keep',
   },
+
+  // Validation
+  'field-too-many': { pt: '{field} pode ter no máximo {max} itens', en: '{field} can have at most {max} items' },
+  'field-repeated': { pt: '{field} tem valores repetidos', en: '{field} has repeated values' },
+
+  // Guests
+  'guest-partner-invalid': {
+    pt: 'Um casal são dois adultos diferentes da lista',
+    en: 'A couple is two different adults on the list',
+  },
+  'guest-parents-only-children': {
+    pt: 'Só crianças e bebês podem ter pais',
+    en: 'Only children and infants can have parents',
+  },
+  'guest-parent-invalid': {
+    pt: 'O pai ou a mãe precisa ser outro adulto da lista',
+    en: 'A parent must be another adult on the list',
+  },
+
+  // Budgets
+  'budget-tier-required': {
+    pt: 'Um orçamento por pessoa precisa de pelo menos uma faixa de preço',
+    en: 'A per-person budget needs at least one price tier',
+  },
+  'budget-tiers-repeated': {
+    pt: 'Duas faixas de preço começam no mesmo número de adultos',
+    en: 'Two price tiers start at the same number of adults',
+  },
+  'budget-fixed-amount-required': {
+    pt: 'Um orçamento de preço fechado precisa do valor',
+    en: 'A fixed-price budget needs its amount',
+  },
+  'budget-choose-required': {
+    pt: 'Use "Escolher" para escolher um orçamento',
+    en: 'Use "Choose" to pick a budget',
+  },
+  'budget-remainder-repeated': {
+    pt: 'Só um pagamento pode ser "o que faltar"',
+    en: 'Only one payment can be "whatever is left"',
+  },
+
+  // Import
+  'import-not-object': {
+    pt: 'Este arquivo não é uma exportação da Festa de 1 ano',
+    en: 'This file is not a Birthday Planner export',
+  },
+  'import-schema-version': {
+    pt: 'Esta versão de arquivo não é suportada: {version}',
+    en: 'This file version is not supported: {version}',
+  },
+  'import-list-invalid': { pt: '{collection} precisa ser uma lista', en: '{collection} must be a list' },
+  'import-too-many': { pt: '{collection} demais: no máximo {max}', en: 'Too many {collection}: at most {max}' },
+  'import-duplicate-id': {
+    pt: 'O id {id} aparece mais de uma vez em {collection}',
+    en: 'The id {id} appears more than once in {collection}',
+  },
+  'import-partner-missing': {
+    pt: 'Convidado {id}: o par {partnerId} não está no arquivo',
+    en: 'Guest {id}: partner {partnerId} is not in the file',
+  },
+  'import-partner-not-mutual': {
+    pt: 'Os convidados {id} e {partnerId} não apontam um para o outro como casal',
+    en: 'Guests {id} and {partnerId} do not point at each other as partners',
+  },
+  'import-parent-invalid': {
+    pt: 'Convidado {id}: o pai ou a mãe {parentId} não é um adulto do arquivo',
+    en: 'Guest {id}: parent {parentId} is not an adult in the file',
+  },
+  'import-chosen-repeated': {
+    pt: 'Mais de um orçamento escolhido em {category}',
+    en: 'More than one chosen budget for {category}',
+  },
+  'import-parents-ignored': {
+    pt: 'Convidado {id} não é criança: os pais foram ignorados',
+    en: 'Guest {id} is not a child: its parents were ignored',
+  },
+  'import-table-ignored': {
+    pt: 'Convidado {id}: a mesa {tableId} não está no arquivo, a fixação foi ignorada',
+    en: 'Guest {id}: table {tableId} is not in the file, the pin was ignored',
+  },
 };
 
 /** Shown when the call never reached the API (offline, DNS, CORS, aborted). */

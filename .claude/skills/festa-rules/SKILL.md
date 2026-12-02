@@ -1,6 +1,6 @@
 ---
 name: festa-rules
-description: Business rules of Birthday Planner (guests, RSVP of children through their parents, headcount, budget price tiers, VAT, staff, payments, party totals, affinity levels, automatic table seating) with worked examples and the test cases each rule needs. Use whenever you write or change code in api/src/shared/ (guests.ts, budgets.ts, tables.ts, import.ts), any screen that shows counts, totals or seating, or when asked how something should be calculated.
+description: Business rules of Birthday Planner (guests, RSVP of children through their parents, headcount, budget price tiers, VAT, staff, payments, party totals, affinity levels, automatic table seating) with worked examples and the test cases each rule needs. Use whenever you write or change code in api/src/shared/ (guests.ts, budgets.ts, seating.ts, import.ts), any screen that shows counts, totals or seating, or when asked how something should be calculated.
 ---
 
 # Birthday Planner: business rules
@@ -63,7 +63,7 @@ total         = subtotal + vat            → round to 2 decimals only at the en
 ```
 Staff never counts for `minAdults` nor for picking the tier.
 Warnings: `belowMinimum` (adults < minAdults: "abaixo do mínimo de N adultos; o preço por pessoa pode subir"),
-`belowTiers`, `staffPriceUnknown`, `expired` (today > validUntil).
+`belowTiers`, `staffPriceMissing`, `expired` (today > validUntil).
 
 **Worked example A — Espaço A, Opção I (real proposal):** tiers `[{fromAdults: 50, adultPrice: 54}]`, child 18,
 staff 18, infantFree, VAT 15 % not included, minAdults 50. Headcount 46 adults, 13 paying children, 3 infants, 2 staff:
@@ -97,7 +97,7 @@ an approved device's person. Suggested starters only when the list is empty (spe
 (`affinityLabels`). Filters combine with "any". A per-level count counts a person in each of their levels (sum may
 exceed the total); seating never duplicates them.
 
-## Automatic seating (`shared/tables.ts`, `autoSeat(guests, tables, settings, previous?)`) — spec 20
+## Automatic seating (`shared/seating.ts`, `autoSeat(guests, tables, settings, previous?)`) — spec 20
 
 Pure, deterministic (ties by guest `order`, then previous assignment), no button: recomputed whenever RSVP, family
 links, levels, capacity, layout, wildcard mode or basis change. Only manual pins are stored (`tableId` +

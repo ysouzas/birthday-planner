@@ -22,7 +22,7 @@ iPhone and a desktop, synced through the cloud, and usable offline.
 ## Layout (dependencies point inward)
 
 ```
-api/src/shared/     # DOMAIN: models.ts, auth.ts, errors.ts (+ guests, budgets, tables, tasks, import as they land).
+api/src/shared/     # DOMAIN: models.ts, auth.ts, errors.ts (+ guests, budgets, seating, tasks, import, sync).
                     #   Pure, no I/O, imports only from shared/. Compiled by BOTH sides (`@shared/*` in the app).
 api/src/app/        # USE CASES: one function per action, takes ports (interfaces), no HTTP, no SDK.
 api/src/lib/        # ADAPTERS: tables.ts (the ONLY module importing @azure/data-tables), auth.ts, http.ts,
