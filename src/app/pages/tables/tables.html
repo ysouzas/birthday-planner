@@ -107,6 +107,9 @@
         <div class="flex items-baseline justify-between gap-2">
           <h2 [id]="`tables-block-${$index}`" class="text-[15px] font-semibold">
             @switch (block.kind) {
+              @case ('hosts') {
+                {{ t('hostsTitle') }}
+              }
               @case ('level') {
                 {{ levelTitle(block.level, block.label) }}
               }

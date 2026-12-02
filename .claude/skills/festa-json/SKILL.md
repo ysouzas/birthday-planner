@@ -125,6 +125,9 @@ Always the full envelope, even for one budget:
 - `affinityLevels`: whole numbers from 1 (closest) upward, as many as apply (`[1, 2]` sits on the border between two
   levels), `[]` = "Sem nível". Levels map to the event's `affinityLabels` (e.g. 1 Família próxima, 2 Família,
   3 Amigos próximos, 4 Conhecidos); a list with headings by group gives the level per heading. Missing = `[]`.
+  A couple gets the same levels; children may stay `[]` (they sit with their parents).
+- `host: true` only for the hosts ("donos da festa", usually the child's parents): close to everyone, they sit at the
+  fixed hosts table. Leave it out for everyone else.
 - `phone` only if the list has it, as written with country code; `dietary` for restrictions ("sem glúten").
 
 ## Budgets (one doc per option)

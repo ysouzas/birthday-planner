@@ -140,8 +140,8 @@ Resumo:
   `tableCapacityConfirmed`, `infantTakesSeat`, `maxTables?`.
 - `Guest`: `order`, `name`, `ageGroup` (`adult` | `child` | `infant` | `staff`), `rsvp` (`pending` | `confirmed` |
   `declined`), `partnerId?` (simétrico), `parentIds?` (só `child`/`infant`, até 2 adultos), `affinityLevels`
-  (`number[]`, 1-based, `[]` = sem nível), `tableId?` + `tableLocked?` (só quando fixado à mão), `phone?`,
-  `dietary?`, `notes?`.
+  (`number[]`, 1-based, `[]` = sem nível), `host?` (dono da festa, seção 17), `tableId?` + `tableLocked?` (só
+  quando fixado à mão), `phone?`, `dietary?`, `notes?`.
   - Faixas: `infant` = até 3 anos (não paga), `child` = 4 a 12 (menu infantil), `adult` = 13+, `staff` = equipe de
     fornecedor (fotógrafos etc.): **não é convidado**, não entra em mínimos, faixas, mesas nem contagens de
     convidados; tem preço próprio por orçamento (`staffPrice`).
@@ -604,6 +604,12 @@ Decidido:
   "Conhecidos").
 - Mesa tem um `affinityLevel` (ou nenhum). Convidado com vários níveis cabe em qualquer mesa de um dos seus níveis;
   sem nível vai para mesas sem nível ou completa sobras (seção 20).
+- **Casal tem os mesmos níveis**, e a criança segue os pais: na tela, mudar os níveis de um adulto do casal muda os
+  dois; a criança não tem campo próprio ("segue os pais"). As mesas já sentam casal + filhos juntos pela união dos
+  níveis do grupo.
+- **Donos da festa** (`host: true`): a afinidade é com todos. Contam em qualquer filtro de nível, não aparecem em
+  "Sem nível" e têm **mesa fixa**: a "Mesa dos donos" (`PartyTable.forHosts`), montada antes de todas, com os donos
+  e a família deles (par e filhos). Ninguém mais senta nela automaticamente; outros entram só fixados à mão.
 - Contagem por nível conta a pessoa em cada nível dela (a soma pode passar do total); as mesas nunca a duplicam.
 - Filtro de Convidados: chips Nível 1..N + "Sem nível"; combina por "qualquer".
 - Importação: `affinityLevels: [1, 2]`; campo ausente = `[]`.
@@ -644,6 +650,8 @@ bebês (quando `infantTakesSeat`).
 
 **Passos:**
 
+0. **Donos da festa primeiro:** o grupo com um dono (`host`) vai para a mesa marcada `forHosts` (uma guardada, senão
+   uma aberta, "Mesa dos donos"). Essa mesa fica fora de todos os passos seguintes: nenhum nível nem coringa a usa.
 1. Base de cálculo: a mesma do custo (`headcountBasis`).
 2. Ordenar por **menos flexíveis primeiro**: (a) grupos com 1 nível, (b) com 2 ou mais níveis, (c) sem nível. Dentro
    de cada faixa, grupos maiores primeiro.
@@ -674,7 +682,8 @@ se move; capacidade padrão vs. por mesa; mesma entrada → mesma saída.
 `tableLayout`: `'separate' | 'rows'` (padrão `separate`; **[Em aberto]** confirmar com o espaço).
 
 - **`separate`:** vale tudo acima, incluindo coringa e mesas "Sem nível".
-- **`rows`** (mesa corrida): não há "fechar mesa". O algoritmo só **ordena** os grupos na fila: nível 1, depois 2...;
+- **`rows`** (mesa corrida): não há "fechar mesa". O algoritmo só **ordena** os grupos na fila: os donos da festa na
+  cabeceira, depois nível 1, depois 2...;
   quem tem vários níveis fica na **fronteira** entre eles; quem não tem nível vai para o fim ou para as pontas.
   Capacidade = lugares por fila, sem a regra de "grupo inteiro cabe".
 - `wildcardMode` só se aplica a `separate`.

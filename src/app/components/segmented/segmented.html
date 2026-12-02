@@ -1,0 +1,18 @@
+<div
+  role="radiogroup"
+  class="grid auto-cols-fr grid-flow-col gap-1 rounded-[10px] border border-line bg-canvas p-1"
+  [attr.aria-labelledby]="labelledBy()">
+  @for (option of options(); track option.value) {
+    <button
+      type="button"
+      role="radio"
+      [class]="option.value === value() ? `${baseClass} ${onClass}` : `${baseClass} ${offClass}`"
+      [attr.aria-checked]="option.value === value()"
+      [tabIndex]="option.value === value() ? 0 : -1"
+      [disabled]="disabled()"
+      (click)="choose(option.value)"
+      (keydown)="move($event, $index)">
+      {{ option.label }}
+    </button>
+  }
+</div>

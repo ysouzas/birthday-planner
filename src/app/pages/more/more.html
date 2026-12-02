@@ -41,17 +41,7 @@
 
   <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-data-title">
     <h2 id="more-data-title" [class]="sectionTitleClass">{{ t('dataTitle') }}</h2>
-    <ul class="card divide-y divide-line py-0.5">
-      @for (row of dataRows; track row.label) {
-        <li class="flex min-h-11 items-center justify-between gap-3 py-2.5 text-muted">
-          <span class="flex min-w-0 flex-col">
-            <span class="text-sm">{{ t(row.label) }}</span>
-            <span class="text-xs">{{ t(row.hint) }}</span>
-          </span>
-          <span class="pill-neutral">{{ t('soon') }}</span>
-        </li>
-      }
-    </ul>
+    <app-data-tools />
   </section>
 
   <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-devices-title" data-testid="devices">

@@ -457,6 +457,7 @@ export type GuestPatch = Pick<
   | 'rsvp'
   | 'parentIds'
   | 'affinityLevels'
+  | 'host'
   | 'tableId'
   | 'tableLocked'
   | 'phone'
@@ -479,6 +480,7 @@ export const GUEST_PATCH_READERS: FieldReaders<GuestPatch> = {
   rsvp: oneOf(RSVPS),
   parentIds: optional(distinctListOf(docId, MAX_PARENTS)),
   affinityLevels: affinityLevelsReader,
+  host: optional(flag),
   tableId: optional(docId),
   tableLocked: optional(flag),
   phone: optionalText(MAX_PHONE),

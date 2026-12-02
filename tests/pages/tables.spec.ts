@@ -189,6 +189,25 @@ describe('Tables', () => {
     expect(guestsState.patch).toHaveBeenCalledWith('p1', { tableId: 'new-table', tableLocked: true });
   });
 
+  it('puts the hosts at "Mesa dos donos" first, and pinning someone there keeps the mark', async () => {
+    const party = smallParty();
+    party.guests = party.guests.map(g => (g.id === 'a1' || g.id === 'a2' ? { ...g, host: true } : g));
+    const { tablesState } = setup(party);
+    const { fixture, el } = render('pt-BR');
+    const titles = [...el.querySelectorAll('section h2')].map(h => h.textContent?.trim());
+    expect(titles[0]).toBe('Donos da festa');
+    const hosts = q(el, '[data-testid="block-0"]');
+    expect(hosts.textContent).toContain('Mesa dos donos');
+    expect(hosts.textContent).toContain('Guest A');
+    expect(el.querySelector('[data-testid="tables-no-level"]')?.textContent ?? '').not.toContain('Guest A');
+
+    await click(fixture, q(el, '[data-testid="chip-f1"]'));
+    choose(q<HTMLSelectElement>(el, '[data-testid="pin-select"]'), 'auto-hosts-1');
+    await click(fixture, q(el, '[data-testid="pin-apply"]'));
+    await vi.waitFor(() => expect(tablesState.put).toHaveBeenCalled());
+    expect(tablesState.put).toHaveBeenCalledWith({ name: 'Mesa dos donos', capacity: 4, order: 2, forHosts: true });
+  });
+
   it('unpins a pinned guest back to the automatic seating', async () => {
     const party = smallParty();
     party.guests = party.guests.map(g => (g.id === 'f1' ? { ...g, tableId: 't1', tableLocked: true } : g));

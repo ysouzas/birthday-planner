@@ -1,4 +1,4 @@
-import { signedInGuard, signedOutGuard } from '@core/access.guard';
+import { adminGuard, signedInGuard, signedOutGuard } from '@core/access.guard';
 
 import type { Routes } from '@angular/router';
 
@@ -21,10 +21,28 @@ export const routes: Routes = [
         path: 'convidados/:id',
         loadComponent: () => import('./pages/guests/guest-detail').then(m => m.GuestDetail),
       },
-      { path: 'orcamentos', loadComponent: () => import('./pages/budgets/budgets').then(m => m.Budgets) },
+      {
+        path: 'orcamentos/comparar/:category',
+        loadComponent: () => import('./pages/budgets/budget-compare').then(m => m.BudgetCompare),
+      },
+      {
+        // The list stays mounted; a detail or the new form opens beside it (desktop) or instead of it (phone).
+        path: 'orcamentos',
+        loadComponent: () => import('./pages/budgets/budgets').then(m => m.Budgets),
+        children: [
+          { path: '', children: [] },
+          { path: 'novo', loadComponent: () => import('./pages/budgets/budget-new').then(m => m.BudgetNew) },
+          { path: ':id', loadComponent: () => import('./pages/budgets/budget-detail').then(m => m.BudgetDetail) },
+        ],
+      },
       { path: 'tarefas', loadComponent: () => import('./pages/tasks/tasks').then(m => m.Tasks) },
       { path: 'mesas', loadComponent: () => import('./pages/tables/tables').then(m => m.Tables) },
       { path: 'mais', loadComponent: () => import('./pages/more/more').then(m => m.More) },
+      {
+        path: 'mais/importar',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./pages/import/import').then(m => m.Import),
+      },
       { path: 'progresso', loadComponent: () => import('./pages/progress/progress').then(m => m.Progress) },
     ],
   },

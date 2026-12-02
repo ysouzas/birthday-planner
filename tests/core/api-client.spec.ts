@@ -33,3 +33,23 @@ describe('ApiClient · admin routes', () => {
     expect(backend.expectOne(req => req.url === '/api/activity').request.params.get('limit')).toBe('50');
   });
 });
+
+describe('ApiClient · data routes', () => {
+  it('sends a dry run and a real import with the mode as query parameters and the file as the body', () => {
+    const backend = setUpHttp();
+    const api = TestBed.inject(ApiClient);
+    const file = { schemaVersion: 1 };
+
+    void api.importData(file, 'replace', true);
+    const dry = backend.expectOne(req => req.url === '/api/import');
+    expect(dry.request.method).toBe('POST');
+    expect(dry.request.params.get('mode')).toBe('replace');
+    expect(dry.request.params.get('dryRun')).toBe('1');
+    expect(dry.request.body).toBe(file);
+
+    void api.importData(file, 'merge', false);
+    const real = backend.expectOne(req => req.url === '/api/import');
+    expect(real.request.params.get('mode')).toBe('merge');
+    expect(real.request.params.has('dryRun')).toBe(false);
+  });
+});

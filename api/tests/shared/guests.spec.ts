@@ -247,6 +247,12 @@ describe('guest patch', () => {
     ]);
   });
 
+  it('reads the hosts mark: true, cleared by null, nothing else', () => {
+    expect(sanitizeGuestPatch({ host: true }).patch).toEqual({ host: true });
+    expect(sanitizeGuestPatch({ host: null }).patch).toEqual({ host: undefined });
+    expect(sanitizeGuestPatch({ host: 'yes' }).issues).toEqual([{ code: 'field-invalid', params: { field: 'host' } }]);
+  });
+
   it('refuses a body that is not an object', () => {
     expect(sanitizeGuestPatch([]).issues).toEqual([{ code: 'body-not-object' }]);
   });

@@ -1,0 +1,164 @@
+<div class="flex w-full min-w-0 flex-col gap-3 lg:w-[26rem] lg:shrink-0 xl:w-[30rem]">
+  <header
+    [class]="
+      panelOpen()
+        ? 'max-lg:sr-only flex items-center justify-between gap-2 pt-2 lg:pt-0'
+        : 'flex items-center justify-between gap-2 pt-2 lg:pt-0'
+    ">
+    <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+    <a
+      routerLink="/orcamentos/novo"
+      [attr.aria-label]="t('newBudgetLabel')"
+      [class]="
+        panelOpen()
+          ? 'max-lg:hidden flex min-h-11 items-center rounded-lg bg-ink px-4 text-sm font-semibold text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+          : 'flex min-h-11 items-center rounded-lg bg-ink px-4 text-sm font-semibold text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+      "
+      >{{ t('newBudget') }}</a
+    >
+  </header>
+
+  <div [class]="panelOpen() ? 'hidden flex-col gap-3 lg:flex' : 'flex flex-col gap-3'" data-testid="budget-list">
+    <section class="card flex flex-col gap-1" aria-labelledby="budgets-total-title" data-testid="party-total">
+      <h2 id="budgets-total-title" class="text-xs text-muted">{{ t('totalTitle') }}</h2>
+      <p class="font-display text-[30px] leading-tight font-bold" data-testid="party-range">
+        {{ range(totals().range) }}
+      </p>
+      <p class="text-xs text-muted">
+        @for (sentence of explanation(); track $index) {
+          <span>{{ sentence }} </span>
+        }
+      </p>
+      <p [class]="overCeiling() ? 'text-xs font-medium text-warn' : 'text-xs text-muted'" data-testid="ceiling">
+        {{ ceilingText() }}
+      </p>
+      <dl class="mt-2 grid grid-cols-2 gap-2">
+        <div class="rounded-lg bg-canvas px-2.5 py-2">
+          <dt class="text-xs text-muted">{{ t('paid') }}</dt>
+          <dd class="text-[15px] font-semibold" data-testid="paid">{{ ctx.money(totals().paid) }}</dd>
+        </div>
+        <div class="rounded-lg bg-canvas px-2.5 py-2">
+          <dt class="text-xs text-muted">{{ t('remaining') }}</dt>
+          <dd class="text-[15px] font-semibold" data-testid="remaining">{{ range(totals().remaining) }}</dd>
+        </div>
+      </dl>
+      <p class="mt-1 text-xs text-muted">
+        {{
+          t('headcountNote', {
+            adults: ctx.count().adults,
+            children: ctx.count().payingChildren,
+            infants: ctx.count().infants,
+            staff: ctx.count().staff,
+          })
+        }}
+      </p>
+    </section>
+
+    @for (group of groups(); track group.category) {
+      <section class="flex flex-col gap-2" [attr.aria-labelledby]="`budgets-group-${group.category}`">
+        <div class="mt-1 flex items-center justify-between gap-2">
+          <h2 [id]="`budgets-group-${group.category}`" [class]="sectionTitleClass">
+            {{ t(`category_${group.category}`) }}
+          </h2>
+          <span [class]="groupPill[group.status]">{{ t(`group_${group.status}`) }}</span>
+        </div>
+        <div class="card py-1">
+          <p class="pt-1.5 text-xs text-muted">{{ groupSummary(group) }}</p>
+          <ul class="divide-y divide-divider">
+            @for (row of group.rows; track row.budget.id) {
+              <li
+                [class]="
+                  row.budget.status === 'chosen'
+                    ? '-mx-3.5 flex items-center gap-2 bg-ok-bg px-3.5'
+                    : 'flex items-center gap-2'
+                "
+                [attr.data-testid]="`option-${row.budget.id}`">
+                <a
+                  [routerLink]="['/orcamentos', row.budget.id]"
+                  routerLinkActive="font-semibold"
+                  ariaCurrentWhenActive="page"
+                  [class]="rowLinkClass">
+                  <span class="flex min-w-0 flex-col">
+                    <span
+                      [class]="
+                        row.budget.status === 'discarded'
+                          ? 'truncate text-sm font-semibold text-muted line-through'
+                          : 'truncate text-sm font-semibold'
+                      "
+                      >{{ optionName(row.budget) }}</span
+                    >
+                    <span class="text-xs text-muted">{{ subtitle(row.budget) }}</span>
+                  </span>
+                  <span class="flex shrink-0 flex-col items-end gap-1">
+                    <span
+                      [class]="
+                        row.budget.status === 'discarded' ? 'text-[15px] text-muted' : 'text-[15px] font-semibold'
+                      "
+                      data-testid="option-total"
+                      >{{ ctx.money(row.result.total) }}</span
+                    >
+                    @if (row.warning; as warning) {
+                      <span class="pill-warn">{{ warningText(warning) }}</span>
+                    }
+                  </span>
+                </a>
+                @if (canChoose(row.budget)) {
+                  <button
+                    type="button"
+                    [class]="smallButtonClass"
+                    [attr.aria-label]="t('chooseLabel', { name: optionName(row.budget) })"
+                    (click)="choose(row.budget.id)">
+                    {{ t('choose') }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+          @if (group.openCount >= minToCompare) {
+            <div class="pt-1 pb-2">
+              <a
+                [routerLink]="['/orcamentos', 'comparar', group.category]"
+                class="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >{{ t('compare', { n: group.openCount }) }}</a
+              >
+            </div>
+          }
+        </div>
+      </section>
+    } @empty {
+      <p class="card text-sm text-muted">{{ t('emptyAll') }}</p>
+    }
+
+    @if (emptyCategories().length > 0 && groups().length > 0) {
+      <section class="flex flex-col gap-2" aria-labelledby="budgets-other-title">
+        <div class="mt-1 flex items-center justify-between gap-2">
+          <h2 id="budgets-other-title" [class]="sectionTitleClass">{{ t('otherCategories') }}</h2>
+          <span class="pill-neutral">{{ t('group_empty') }}</span>
+        </div>
+        <div class="card flex flex-col gap-2">
+          <p class="text-xs text-muted">{{ t('otherCategoriesNote') }}</p>
+          <ul class="flex flex-wrap gap-2">
+            @for (category of emptyCategories(); track category) {
+              <li>
+                <a
+                  routerLink="/orcamentos/novo"
+                  [queryParams]="{ categoria: category }"
+                  [attr.aria-label]="t('addInCategoryLabel', { category: t(`category_${category}`) })"
+                  class="inline-flex min-h-11 items-center rounded-full border border-line-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent"
+                  >{{ t('addInCategory', { category: t(`category_${category}`) }) }}</a
+                >
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+  </div>
+</div>
+
+<div [class]="panelOpen() ? 'flex min-w-0 flex-1 flex-col gap-3 lg:max-w-2xl' : 'hidden min-w-0 flex-1 lg:flex'">
+  <router-outlet (activate)="setPanelOpen(true)" (deactivate)="setPanelOpen(false)" />
+  @if (!panelOpen()) {
+    <p class="card w-full text-sm text-muted">{{ t('pickOne') }}</p>
+  }
+</div>

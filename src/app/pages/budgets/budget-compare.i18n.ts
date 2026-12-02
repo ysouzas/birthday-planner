@@ -1,0 +1,55 @@
+import type { Messages } from '@core/i18n';
+
+/** Comparar: the options of one category side by side, with the simulator on top. */
+export const BUDGET_COMPARE_TEXT = {
+  title: { pt: 'Comparar opções', en: 'Compare options' },
+  subtitleOne: { pt: '{category} · 1 opção', en: '{category} · 1 option' },
+  subtitleMany: { pt: '{category} · {n} opções', en: '{category} · {n} options' },
+  back: { pt: 'Voltar para Orçamentos', en: 'Back to Budgets' },
+  adultsLabel: {
+    pt: 'Número de adultos ({children} crianças pagam, {infants} bebês grátis, {staff} da equipe)',
+    en: 'Number of adults ({children} children pay, {infants} babies free, {staff} staff)',
+  },
+  tableCaption: { pt: 'Opções lado a lado', en: 'Options side by side' },
+  option: { pt: 'Opção', en: 'Option' },
+  row_total: { pt: 'Total', en: 'Total' },
+  row_perAdult: { pt: 'Por adulto', en: 'Per adult' },
+  row_child: { pt: 'Criança', en: 'Child' },
+  row_minimum: { pt: 'Mínimo', en: 'Minimum' },
+  row_extras: { pt: 'Extras', en: 'Extras' },
+  row_deposit: { pt: 'Sinal', en: 'Deposit' },
+  row_staff: { pt: 'Equipe', en: 'Staff' },
+  row_includes: { pt: 'Inclui', en: 'Includes' },
+  row_excludes: { pt: 'Não inclui', en: 'Leaves out' },
+  row_status: { pt: 'Status', en: 'Status' },
+  row_actions: { pt: 'Ação', en: 'Action' },
+  lowest: { pt: 'menor', en: 'lowest' },
+  fixedPrice: { pt: 'Valor fechado', en: 'Fixed price' },
+  noMinimum: { pt: 'Sem mínimo', en: 'No minimum' },
+  minimumAdults: { pt: '{n} adultos', en: '{n} adults' },
+  none: { pt: '—', en: '—' },
+  staffEach: { pt: '{price} cada', en: '{price} each' },
+  staffUnknown: { pt: 'a confirmar', en: 'to be confirmed' },
+  belowMinimum: {
+    pt: 'Abaixo do mínimo: {names}. O preço por pessoa pode subir.',
+    en: 'Below the minimum: {names}. The price per person may go up.',
+  },
+  moreThanShown: {
+    pt: 'Mostrando as {shown} mais baratas de {n} opções.',
+    en: 'Showing the {shown} cheapest of {n} options.',
+  },
+  chooseCheapest: { pt: 'Escolher o mais barato', en: 'Choose the cheapest' },
+  cheapestIs: { pt: 'O mais barato com {n} adultos: {name}.', en: 'Cheapest with {n} adults: {name}.' },
+  cheapestChosen: { pt: 'O mais barato já é o escolhido.', en: 'The cheapest is already the chosen one.' },
+  choose: { pt: 'Escolher', en: 'Choose' },
+  chooseLabel: { pt: 'Escolher {name}', en: 'Choose {name}' },
+  chosen: { pt: 'Escolhido', en: 'Chosen' },
+  vatNote: {
+    pt: 'Totais com IVA, extras incluídos e equipe. Valores abaixo das faixas são os da primeira faixa: confirme com cada fornecedor.',
+    en: 'Totals with VAT, included extras and staff. Below the tiers, the first tier’s price applies: check with each vendor.',
+  },
+  nothing: {
+    pt: 'Nenhuma opção para comparar nesta categoria.',
+    en: 'No option to compare in this category.',
+  },
+} satisfies Messages;

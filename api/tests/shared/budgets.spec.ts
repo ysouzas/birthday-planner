@@ -10,6 +10,8 @@ import {
   partyTotals,
   paymentSchedule,
   sanitizeBudgetPatch,
+  sortTiers,
+  tierIndexFor,
 } from '../../src/shared/budgets.js';
 import type { Headcount } from '../../src/shared/guests.js';
 import type { Budget, Payment } from '../../src/shared/models.js';
@@ -80,6 +82,26 @@ describe('adultPriceFor', () => {
 
   it('no tiers: price 0', () => {
     expect(adultPriceFor([], 10)).toEqual({ adultPrice: 0, belowTiers: false });
+  });
+});
+
+describe('tierIndexFor', () => {
+  const tiers = [
+    { fromAdults: 80, adultPrice: 50 },
+    { fromAdults: 10, adultPrice: 62 },
+    { fromAdults: 50, adultPrice: 56 },
+  ];
+
+  it('points at the tier in use, in fromAdults order', () => {
+    expect(sortTiers(tiers).map(tier => tier.fromAdults)).toEqual([10, 50, 80]);
+    expect(tierIndexFor(tiers, 46)).toBe(0);
+    expect(tierIndexFor(tiers, 50)).toBe(1);
+    expect(tierIndexFor(tiers, 200)).toBe(2);
+  });
+
+  it('below the first tier: the first one; no tiers: -1', () => {
+    expect(tierIndexFor(tiers, 3)).toBe(0);
+    expect(tierIndexFor([], 3)).toBe(-1);
   });
 });
 

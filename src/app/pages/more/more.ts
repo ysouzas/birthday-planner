@@ -9,6 +9,7 @@ import { Identity } from '@core/identity';
 import { relativeTime } from '@core/relative-time';
 import { ACCESS_ROUTE } from '@core/token.interceptor';
 
+import { DataTools } from './data-tools';
 import { DeviceRow } from './device-row';
 import { MORE_TEXT } from './more.i18n';
 import { RequestCard } from './request-card';
@@ -28,13 +29,6 @@ const UPDATE_TEXT: Record<UpdateCheck, TextKey> = {
   off: 'update_off',
 };
 
-/** Placeholder rows of "Dados" until import and export land. */
-const DATA_ROWS: readonly { label: TextKey; hint: TextKey }[] = [
-  { label: 'importFile', hint: 'importFileHint' },
-  { label: 'exportBackup', hint: 'exportBackupHint' },
-  { label: 'guestsCsv', hint: 'guestsCsvHint' },
-];
-
 const isTextKey = (key: string): key is TextKey => Object.hasOwn(MORE_TEXT, key);
 
 /**
@@ -45,7 +39,7 @@ const isTextKey = (key: string): key is TextKey => Object.hasOwn(MORE_TEXT, key)
  */
 @Component({
   selector: 'app-more',
-  imports: [ConfirmRow, DeviceRow, RequestCard, RouterLink],
+  imports: [ConfirmRow, DataTools, DeviceRow, RequestCard, RouterLink],
   providers: [AdminState],
   templateUrl: './more.html',
   host: { class: 'flex w-full flex-col gap-2.5 lg:max-w-2xl' },
@@ -60,7 +54,6 @@ export class More {
 
   protected readonly me = this.identity.identity;
   protected readonly isAdmin = this.identity.isAdmin;
-  protected readonly dataRows = DATA_ROWS;
   protected readonly activityLimit = ACTIVITY_LIMIT;
 
   /** Told to screen readers when requests come and go. */
