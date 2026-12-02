@@ -29,7 +29,7 @@ export interface BaseDoc {
 export const HEADCOUNT_BASES = ['confirmedAndPending', 'confirmedOnly'] as const;
 export type HeadcountBasis = (typeof HEADCOUNT_BASES)[number];
 
-/** separate = assigned seats at tables ("Lugar marcado"); rows = free seating, nobody has a seat ("Lugar livre"). */
+/** separate = assigned seats at tables ("Assigned seats"); rows = free seating, nobody has a seat ("Free seating"). */
 export const TABLE_LAYOUTS = ['separate', 'rows'] as const;
 export type TableLayout = (typeof TABLE_LAYOUTS)[number];
 
@@ -73,9 +73,9 @@ export interface Guest extends BaseDoc {
   parentIds?: Id[];
   /** 0, 1 or several affinity levels (1-based). Kept in the file, no longer used: affinity is by families. */
   affinityLevels: number[];
-  /** The affinity family ("Família" box) the guest is in (staff too). The whole family unit shares it. */
+  /** The affinity family ("Family" box) the guest is in (staff too). The whole family unit shares it. */
   groupId?: Id;
-  /** A host of the party ("dono da festa"): close to everyone, and sits at the hosts table with the family. */
+  /** A host of the party ("host"): close to everyone, and sits at the hosts table with the family. */
   host?: boolean;
   /** Only for infants: true = the baby has their own chair (over 6 months). Without it a baby takes no seat. */
   needsSeat?: boolean;
@@ -205,14 +205,14 @@ export interface AffinityLink {
   kind: AffinityKind;
 }
 
-/** Where a box sits on the Afinidade canvas (canvas units, its top-left corner). */
+/** Where a box sits on the Affinity canvas (canvas units, its top-left corner). */
 export interface CanvasPosition {
   x: number;
   y: number;
 }
 
 /**
- * An affinity family ("Família" box, spec 17): guests point at it with `Guest.groupId`, lines link it to other
+ * An affinity family ("Family" box, spec 17): guests point at it with `Guest.groupId`, lines link it to other
  * families. The hosts' family (a box with a host in it) counts as linked to every family without any line.
  */
 export interface AffinityGroup extends BaseDoc {

@@ -1,5 +1,5 @@
 /**
- * Affinity families (docs/SPEC.md section 17): the "Família" boxes of the Afinidade screen, who is in which box, the
+ * Affinity families (docs/SPEC.md section 17): the "Family" boxes of the Affinity screen, who is in which box, the
  * lines between boxes (friends or acquaintances, always symmetric, like a couple) and how close two boxes are, which
  * is what the seating scores tables with (section 20).
  *

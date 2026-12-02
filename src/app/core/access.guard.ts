@@ -13,7 +13,7 @@ export const signedInGuard: CanActivateFn = () => inject(Identity).signedIn() ||
 export const signedOutGuard: CanActivateFn = () => !inject(Identity).signedIn() || inject(Router).parseUrl('/');
 
 /**
- * Admin screens (Importar, Configurações da festa) for an admin device; any other goes back to Mais. Convenience only:
+ * Admin screens (Import a file, Party settings) for an admin device; any other goes back to More. Convenience only:
  * the API refuses every admin call from a user device anyway.
  */
-export const adminGuard: CanActivateFn = () => inject(Identity).isAdmin() || inject(Router).parseUrl('/mais');
+export const adminGuard: CanActivateFn = () => inject(Identity).isAdmin() || inject(Router).parseUrl('/more');

@@ -18,8 +18,8 @@ interface DataMessage {
 }
 
 /**
- * "Dados" of Mais (admin): Importar arquivo (its own screen), Exportar backup (the API's export as a JSON file) and
- * Convidados em CSV (built on the device). One export at a time; the result goes to a polite live region.
+ * "Data" of More (admin): Import a file (its own screen), Export a backup (the API's export as a JSON file) and
+ * Guests as CSV (built on the device). One export at a time; the result goes to a polite live region.
  */
 @Component({
   selector: 'app-data-tools',

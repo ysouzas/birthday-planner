@@ -57,7 +57,7 @@ export interface SyncMeta {
   cursor: IsoDateTime | null;
   /** The doc kinds the cursor covers (`CURSOR_KINDS` of the version that saved it). */
   cursorKinds: string | null;
-  /** Device clock of the last good sync, for "Última sincronização há X". */
+  /** Device clock of the last good sync, for "Last synced X ago". */
   syncedAt: IsoDateTime | null;
   event: EventDoc | null;
   /** Device id the copy belongs to: another identity never sees it. */
@@ -114,7 +114,8 @@ export const emptySnapshot = (): Snapshot => ({
 });
 
 /**
- * The offline copy in IndexedDB (DB `festa`): server docs, sync meta, the mutation queue and open conflicts. Never
+ * The offline copy in IndexedDB (DB `festa`, the name of the first version: renaming it would lose every device's copy
+ * and unsent changes): server docs, sync meta, the mutation queue and open conflicts. Never
  * the token: identity stays in localStorage (`core/identity.ts`).
  *
  * Every call is wrapped: private mode, a full disk or a broken database switches to memory-only mode

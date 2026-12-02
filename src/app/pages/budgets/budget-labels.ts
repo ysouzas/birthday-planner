@@ -6,7 +6,7 @@ import type { BudgetWarning } from '@shared/budgets';
 
 export type BudgetsTranslate = Translate<typeof BUDGETS_TEXT>;
 
-/** The short pill text of a warning ("Abaixo do mínimo"). */
+/** The short pill text of a warning ("Below minimum"). */
 export function warningLabel(t: BudgetsTranslate, warning: BudgetWarning): string {
   return t(`warning_${warning.code}`);
 }

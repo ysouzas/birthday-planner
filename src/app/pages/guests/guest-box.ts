@@ -5,7 +5,7 @@ import { I18n } from '@core/i18n';
 import { BOX_CLASS } from './guest-view';
 import { GUESTS_TEXT } from './guests.i18n';
 
-/** The family box of a guest as a chip ("Família A"). With `showEmpty`, a guest in no box says "Sem família". */
+/** The family box of a guest as a chip ("Family A"). With `showEmpty`, a guest in no box says "No family". */
 @Component({
   selector: 'app-guest-box',
   templateUrl: './guest-box.html',

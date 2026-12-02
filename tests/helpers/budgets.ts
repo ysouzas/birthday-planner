@@ -109,13 +109,13 @@ export const plain = (text: string | null | undefined): string => (text ?? '').r
 
 /** The budget routes as the app has them, without the shell and its sign-in guard. */
 export const BUDGET_ROUTES: Routes = [
-  { path: 'orcamentos/comparar/:category', component: BudgetCompare },
+  { path: 'budgets/compare/:category', component: BudgetCompare },
   {
-    path: 'orcamentos',
+    path: 'budgets',
     component: Budgets,
     children: [
       { path: '', children: [] },
-      { path: 'novo', component: BudgetNew },
+      { path: 'new', component: BudgetNew },
       { path: ':id', component: BudgetDetail },
     ],
   },

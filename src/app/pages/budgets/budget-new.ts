@@ -15,7 +15,7 @@ import type { BudgetCategory, Id } from '@shared/models';
 const isCategory = (value: string | null): value is BudgetCategory =>
   BUDGET_CATEGORIES.some(category => category === value);
 
-/** "+ Novo": the empty form, in the category the list asked for (`?categoria=`), venue otherwise. */
+/** "+ New": the empty form, in the category the list asked for (`?categoria=`), venue otherwise. */
 @Component({
   selector: 'app-budget-new',
   imports: [BudgetForm, RouterLink],
@@ -38,10 +38,10 @@ export class BudgetNew {
   );
 
   protected open(id: Id): void {
-    void this.router.navigate(['/orcamentos', id]);
+    void this.router.navigate(['/budgets', id]);
   }
 
   protected back(): void {
-    void this.router.navigateByUrl('/orcamentos');
+    void this.router.navigateByUrl('/budgets');
   }
 }

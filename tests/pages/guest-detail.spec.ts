@@ -164,15 +164,15 @@ describe('GuestDetail', () => {
   it('opens one guest on its own screen with a way back', async () => {
     useDeviceLanguage('pt-BR');
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'convidados/:id', component: GuestDetail }])],
+      providers: [provideRouter([{ path: 'guests/:id', component: GuestDetail }])],
     });
     await seedGuests();
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/convidados/c');
+    await harness.navigateByUrl('/guests/c');
     harness.detectChanges();
     const el = harness.fixture.nativeElement as HTMLElement;
     expect(textOf(el.querySelector('h1'))).toBe('Child C');
-    const back = el.querySelector('a[href="/convidados"]');
+    const back = el.querySelector('a[href="/guests"]');
     expect(back?.getAttribute('aria-label')).toBe('Voltar para Convidados');
   });
 
@@ -181,20 +181,20 @@ describe('GuestDetail', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          { path: 'convidados/:id', component: GuestDetail },
-          { path: 'convidados', children: [] },
+          { path: 'guests/:id', component: GuestDetail },
+          { path: 'guests', children: [] },
         ]),
       ],
     });
     await seedGuests();
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/convidados/g');
+    await harness.navigateByUrl('/guests/g');
     harness.detectChanges();
     const el = harness.fixture.nativeElement as HTMLElement;
     deleteButton(el).click();
     harness.detectChanges();
     [...el.querySelectorAll<HTMLButtonElement>('app-confirm-row button')].find(b => textOf(b) === 'Excluir')?.click();
-    await until(() => TestBed.inject(Router).url === '/convidados');
+    await until(() => TestBed.inject(Router).url === '/guests');
     expect(TestBed.inject(GuestsState).get('g')).toBeUndefined();
   });
 });

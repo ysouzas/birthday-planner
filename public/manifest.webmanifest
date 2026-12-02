@@ -1,9 +1,9 @@
 {
   "id": "/",
-  "name": "Festa de 1 ano",
-  "short_name": "Festa",
-  "description": "Convidados, orçamentos, tarefas e mesas da festa de aniversário.",
-  "lang": "pt-BR",
+  "name": "1st birthday",
+  "short_name": "Party",
+  "description": "Guests, budgets, tasks and tables for the birthday party.",
+  "lang": "en",
   "dir": "ltr",
   "start_url": "/",
   "scope": "/",

@@ -13,7 +13,7 @@ export type RefreshStep = 'sending' | 'downloading';
 export type RefreshOutcome = 'done' | 'pending' | 'offline' | 'failed';
 
 /**
- * "Atualizar dados" (docs/SPEC.md section 8): drops this device's copy of the event and downloads it all again,
+ * "Refresh data" (docs/SPEC.md section 8): drops this device's copy of the event and downloads it all again,
  * keeping the identity (no new approval). Pending changes are never lost: they are sent first, and while any is still
  * waiting nothing is dropped. Online only. The copy is replaced in one go once the full answer arrives
  * (`Sync.reload`), so the state services, which read the `Store`, show the fresh data by themselves.

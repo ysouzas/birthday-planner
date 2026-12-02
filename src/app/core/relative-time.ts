@@ -15,7 +15,7 @@ const UNITS: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [
 ];
 
 /**
- * How long ago (or from now) `at` is, in the device language: "agora", "há 2 minutos", "ontem" / "now", "2 minutes
+ * How long ago (or from now) `at` is, in the device language: "now", "2 minutes
  * ago", "yesterday". Under a minute is "now": seconds would only flicker between polls. An unreadable date gives ''.
  */
 export function relativeTime(at: string, now: number, locale: string): string {

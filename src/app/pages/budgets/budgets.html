@@ -7,7 +7,7 @@
     ">
     <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
     <a
-      routerLink="/orcamentos/novo"
+      routerLink="/budgets/new"
       [attr.aria-label]="t('newBudgetLabel')"
       [class]="
         panelOpen()
@@ -74,7 +74,7 @@
                 "
                 [attr.data-testid]="`option-${row.budget.id}`">
                 <a
-                  [routerLink]="['/orcamentos', row.budget.id]"
+                  [routerLink]="['/budgets', row.budget.id]"
                   routerLinkActive="font-semibold"
                   ariaCurrentWhenActive="page"
                   [class]="rowLinkClass">
@@ -117,7 +117,7 @@
           @if (group.openCount >= minToCompare) {
             <div class="pt-1 pb-2">
               <a
-                [routerLink]="['/orcamentos', 'comparar', group.category]"
+                [routerLink]="['/budgets', 'compare', group.category]"
                 class="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >{{ t('compare', { n: group.openCount }) }}</a
               >
@@ -141,7 +141,7 @@
             @for (category of emptyCategories(); track category) {
               <li>
                 <a
-                  routerLink="/orcamentos/novo"
+                  routerLink="/budgets/new"
                   [queryParams]="{ categoria: category }"
                   [attr.aria-label]="t('addInCategoryLabel', { category: t(`category_${category}`) })"
                   class="inline-flex min-h-11 items-center rounded-full border border-line-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent"

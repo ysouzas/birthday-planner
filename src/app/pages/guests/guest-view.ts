@@ -14,7 +14,7 @@ export type GuestFilter = 'adults' | 'children' | 'confirmed' | 'pending' | 'dec
 /** Why a child's line says what it says, read from the shared effective RSVP (spec 7.1). */
 export type ChildHint = 'parentsDeclined' | 'waitsForParent' | 'withParent' | 'alone';
 
-/** Lowercase without accents, so "familia" finds "Família" and "sem gluten" finds "sem glúten". */
+/** Lowercase without accents, so a search typed without accents still finds names and notes written with them. */
 export function normalize(text: string): string {
   return text
     .normalize('NFD')
@@ -28,7 +28,7 @@ export interface GuestFacts {
   rsvp: Rsvp;
   /** The name of the box the guest's family unit is in; null = none. */
   box: string | null;
-  /** In a family unit with a host: sits at the hosts table, never "Sem família". */
+  /** In a family unit with a host: sits at the hosts table, never "No family". */
   hostFamily: boolean;
 }
 
@@ -81,7 +81,7 @@ export function parentNames(guest: Guest, byId: GuestsById): string[] {
 
 type TextKey = keyof typeof GUESTS_TEXT;
 
-/** The pill of a row: the effective RSVP, or "Equipe" for the crew. */
+/** The pill of a row: the effective RSVP, or "Staff" for the crew. */
 export type RowStatus = Rsvp | 'staff';
 
 /** One person on the list, ready to show. */
@@ -92,9 +92,9 @@ export interface GuestRow {
   box: string | null;
   /** A child shown under its family's adults. */
   indent: boolean;
-  /** Phone card subline: "Casal com Guest B · 2 filhos", "Criança · só vale com um dos pais". */
+  /** Phone card subline: "Couple with Guest B · 2 children", "Child · counts only with a parent". */
   line: string;
-  /** Desktop "Família" column. */
+  /** Desktop "Family" column. */
   family: string;
   pending: boolean;
 }

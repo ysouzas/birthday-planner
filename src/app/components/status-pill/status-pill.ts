@@ -11,7 +11,7 @@ const TONE_CLASS: Record<PillTone, string> = {
   neutral: 'pill-neutral',
 };
 
-/** A status word in a pill ("Confirmado", "Pendente"): the word always says it, the colour only helps. */
+/** A status word in a pill ("Confirmed", "Pending"): the word always says it, the colour only helps. */
 @Component({
   selector: 'app-status-pill',
   template: '{{ label() }}',

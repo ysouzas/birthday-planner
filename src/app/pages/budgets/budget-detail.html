@@ -1,7 +1,7 @@
 @if (budget(); as budget) {
   <header class="flex items-start gap-2 pt-2 lg:pt-0">
     <a
-      routerLink="/orcamentos"
+      routerLink="/budgets"
       [attr.aria-label]="t('back')"
       class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-ink focus-visible:outline-2 focus-visible:outline-accent lg:hidden">
       <svg
@@ -316,7 +316,7 @@
 } @else if (loaded()) {
   <div class="card flex flex-col gap-2">
     <p class="text-sm">{{ labels('notFound') }}</p>
-    <a routerLink="/orcamentos" class="flex min-h-11 items-center text-sm font-semibold text-accent">{{
+    <a routerLink="/budgets" class="flex min-h-11 items-center text-sm font-semibold text-accent">{{
       labels('backToList')
     }}</a>
   </div>

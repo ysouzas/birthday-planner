@@ -38,7 +38,7 @@ export interface TableView {
   id: Id;
   /** false = opened by the algorithm, not stored yet. */
   stored: boolean;
-  /** 1-based place in the seating, for "Mesa 3" when the table has no stored name. */
+  /** 1-based place in the seating, for "Table 3" when the table has no stored name. */
   position: number;
   /** The stored name; null for a table the algorithm opened. */
   name: string | null;
@@ -49,9 +49,9 @@ export interface TableView {
    * the table then shows its people as one plain list.
    */
   groups: SeatFamily[];
-  /** The hosts table ("Mesa dos donos"). */
+  /** The hosts table ("Hosts table"). */
   forHosts: boolean;
-  /** The staff table ("Mesa da equipe"). */
+  /** The staff table ("Staff table"). */
   forStaff: boolean;
   capacity: number;
   seatsTaken: number;
@@ -98,7 +98,7 @@ function toneOf(table: SeatedTable, chips: readonly SeatChip[]): SeatTone {
 }
 
 /**
- * What the Mesas screen shows, straight from `autoSeat` (derived, never stored): the tables with their families and
+ * What the Tables screen shows, straight from `autoSeat` (derived, never stored): the tables with their families and
  * people, the unseated, the people in no family box and the warnings. Only grouping and naming happen here.
  */
 export function seatingView(

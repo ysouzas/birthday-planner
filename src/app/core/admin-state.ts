@@ -31,7 +31,7 @@ const codeOf = (error: unknown): ApiErrorCode | undefined =>
   error instanceof HttpErrorResponse ? readApiErrorBody(error.error)?.code : undefined;
 
 /**
- * What the admin part of "Mais" shows (docs/SPEC.md sections 6 and 10): waiting access requests, approved devices
+ * What the admin part of "More" shows (docs/SPEC.md sections 6 and 10): waiting access requests, approved devices
  * and the activity log, with their loading and error states, and the admin actions on them. Online only: there is
  * no offline copy of admin data.
  *

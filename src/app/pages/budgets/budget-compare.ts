@@ -33,7 +33,7 @@ interface Column {
 const isCategory = (value: string): value is BudgetCategory => BUDGET_CATEGORIES.some(category => category === value);
 
 /**
- * Comparar (docs/ui.md): the open options of one category side by side at a simulated number of adults (never
+ * Compare options (docs/ui.md): the open options of one category side by side at a simulated number of adults (never
  * saved): total (the lowest in ok), price per adult at the tier in use, child, minimum, extras, deposit, staff,
  * includes / leaves out and status, a below-minimum note, and "choose the cheapest". On a phone the table scrolls
  * inside its card, with the row names sticky.

@@ -29,7 +29,7 @@ export interface ExportDone {
 }
 
 /**
- * The two exports of Mais › Dados: the backup (`GET /api/export`, admin only, online) in the import format, and the
+ * The two exports of More › Data: the backup (`GET /api/export`, admin only, online) in the import format, and the
  * guest list as CSV for Excel, built on the device from the local copy (works offline).
  */
 @Service()
@@ -40,10 +40,10 @@ export class DataExport {
   private readonly files = inject(FileSave);
   private readonly i18n = inject(I18n);
 
-  /** Fetches the backup and hands it over as `festa-backup-YYYY-MM-DD.json`. Failures stay `HttpErrorResponse`. */
+  /** Fetches the backup and hands it over as `party-backup-YYYY-MM-DD.json`. Failures stay `HttpErrorResponse`. */
   async backup(): Promise<ExportDone> {
     const file = await this.api.exportData();
-    const fileName = `festa-backup-${localDate()}.json`;
+    const fileName = `party-backup-${localDate()}.json`;
     const blob = new Blob([JSON.stringify(file, null, JSON_INDENT)], { type: 'application/json' });
     return { result: await this.files.save(blob, fileName), fileName };
   }

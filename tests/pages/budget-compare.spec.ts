@@ -40,7 +40,7 @@ describe('Budget compare', () => {
   it('one column per open option of the category, cheapest first, the lowest total marked', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy(options());
-    const { el } = await openUrl('/orcamentos/comparar/venue');
+    const { el } = await openUrl('/budgets/compare/venue');
 
     expect(plain(el.querySelector('h1')?.textContent)).toBe('Comparar opções');
     expect(plain(el.textContent)).toContain('Espaço e buffet · 3 opções');
@@ -65,7 +65,7 @@ describe('Budget compare', () => {
   it('the stepper recalculates every column and writes nothing', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy(options());
-    const { harness, el } = await openUrl('/orcamentos/comparar/venue');
+    const { harness, el } = await openUrl('/budgets/compare/venue');
     const queue = TestBed.inject(MutationQueue);
 
     const more = buttonNamed(el, 'Mais um adulto');
@@ -86,7 +86,7 @@ describe('Budget compare', () => {
   it('"Escolher o mais barato" chooses the lowest total, then says it is chosen', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy(options().map(b => (b.id === 'venue-a-1' ? { ...b, status: 'chosen' as const } : b)));
-    const { harness, el } = await openUrl('/orcamentos/comparar/venue');
+    const { harness, el } = await openUrl('/budgets/compare/venue');
     const queue = TestBed.inject(MutationQueue);
 
     buttonNamed(el, 'Escolher o mais barato').click();
@@ -104,7 +104,7 @@ describe('Budget compare', () => {
   it('a column can be chosen on its own', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy(options());
-    const { el } = await openUrl('/orcamentos/comparar/venue');
+    const { el } = await openUrl('/budgets/compare/venue');
     const queue = TestBed.inject(MutationQueue);
 
     buttonNamed(el, 'Escolher Venue A · Option II').click();
@@ -115,14 +115,14 @@ describe('Budget compare', () => {
   it('an unknown category or one without options says so', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy(options());
-    const { el } = await openUrl('/orcamentos/comparar/nothing');
+    const { el } = await openUrl('/budgets/compare/nothing');
     expect(plain(el.textContent)).toContain('Nenhuma opção para comparar nesta categoria.');
   });
 
   it('speaks English', async () => {
     useDeviceLanguage('en-US');
     await seedCopy(options());
-    const { el } = await openUrl('/orcamentos/comparar/venue');
+    const { el } = await openUrl('/budgets/compare/venue');
     expect(plain(el.querySelector('h1')?.textContent)).toBe('Compare options');
     expect(row(el, 'Total')).toEqual(['€2,763 lowest', '€3,484.50', '€3,590.30']);
     expect(buttonNamed(el, 'Choose the cheapest')).toBeTruthy();

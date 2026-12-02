@@ -34,13 +34,13 @@ describe('localDate', () => {
 });
 
 describe('DataExport', () => {
-  it('fetches the backup and saves it as festa-backup-<date>.json', async () => {
+  it('fetches the backup and saves it as party-backup-<date>.json', async () => {
     const exports = TestBed.inject(DataExport);
     const done = exports.backup();
     const file = { app: 'birthday-planner', schemaVersion: 1, guests: [] };
     backend.expectOne({ method: 'GET', url: '/api/export' }).flush(file);
-    expect(await done).toEqual({ result: 'downloaded', fileName: 'festa-backup-2026-12-02.json' });
-    expect(save.mock.calls[0][1]).toBe('festa-backup-2026-12-02.json');
+    expect(await done).toEqual({ result: 'downloaded', fileName: 'party-backup-2026-12-02.json' });
+    expect(save.mock.calls[0][1]).toBe('party-backup-2026-12-02.json');
     expect(JSON.parse(await savedText())).toEqual(file);
   });
 

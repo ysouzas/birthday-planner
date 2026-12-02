@@ -9,7 +9,7 @@ import { Store } from '@core/store';
 import { GuestPanel } from './guest-panel';
 import { GUESTS_TEXT } from './guests.i18n';
 
-/** `/convidados/:id`: one guest on its own screen (phone), with a way back to the list. */
+/** `/guests/:id`: one guest on its own screen (phone), with a way back to the list. */
 @Component({
   selector: 'app-guest-detail',
   imports: [GuestPanel, RouterLink],
@@ -26,6 +26,6 @@ export class GuestDetail {
   protected readonly loading = computed(() => !this.store.loaded());
 
   protected backToList(): void {
-    void this.router.navigateByUrl('/convidados');
+    void this.router.navigateByUrl('/guests');
   }
 }

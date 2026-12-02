@@ -134,7 +134,7 @@
   <h2 id="more-party-title" [class]="sectionTitleClass">{{ t('partyTitle') }}</h2>
   <ul class="card divide-y divide-line py-0.5">
     <li>
-      <a routerLink="/mais/lixeira" data-testid="more-trash" [class]="rowClass">
+      <a routerLink="/more/trash" data-testid="more-trash" [class]="rowClass">
         <span class="flex min-w-0 flex-col">
           <span class="text-sm font-medium">{{ t('trash') }}</span>
           <span class="text-xs text-muted">{{ t('trashHint') }}</span>
@@ -151,7 +151,7 @@
     </li>
     @if (isAdmin()) {
       <li>
-        <a routerLink="/mais/festa" data-testid="more-settings" [class]="rowClass">
+        <a routerLink="/more/settings" data-testid="more-settings" [class]="rowClass">
           <span class="flex min-w-0 flex-col">
             <span class="text-sm font-medium">{{ t('settings') }}</span>
             <span class="text-xs text-muted">{{ t('settingsHint') }}</span>
@@ -167,7 +167,7 @@
   <h2 id="more-app-title" [class]="sectionTitleClass">{{ t('appTitle') }}</h2>
   <div class="card py-0.5">
     <a
-      routerLink="/progresso"
+      routerLink="/progress"
       class="flex min-h-11 items-center justify-between gap-3 rounded-lg py-2.5 focus-visible:outline-2 focus-visible:outline-accent">
       <span class="flex min-w-0 flex-col">
         <span class="text-sm font-medium">{{ t('appProgress') }}</span>

@@ -84,7 +84,7 @@ export class AppUpdate {
   }
 
   /**
-   * Asks the server for a new version now (also used by "Procurar atualização" in Mais). A found one is downloaded and applied through
+   * Asks the server for a new version now (also used by "Check for updates" in More). A found one is downloaded and applied through
    * VERSION_READY, and directly here too in case that event was missed. One check at a time: a call during a check
    * (that button right after the app opens) gets that check's result.
    */

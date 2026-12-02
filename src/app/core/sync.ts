@@ -125,7 +125,7 @@ export class Sync {
   }
 
   /**
-   * "Atualizar dados": sends the queue, then downloads the whole event again (no cursor). The full answer replaces
+   * "Refresh data": sends the queue, then downloads the whole event again (no cursor). The full answer replaces
    * the copy in one transaction and leaves the queue and the conflicts alone, so the old copy is dropped only once
    * the new one is here: offline or after a failure it stays as it was. Nothing is downloaded while a change is
    * still waiting. True once the full copy landed.
@@ -144,7 +144,7 @@ export class Sync {
     }
   }
 
-  /** Decides one clashing field of a conflict ("Manter a minha" / "Usar a outra versão"). */
+  /** Decides one clashing field of a conflict ("Keep mine" / "Use the other version"). */
   resolveConflict(opId: string, field: string, choice: ConflictChoice): Promise<void> {
     return this.queue.resolve(opId, field, choice);
   }

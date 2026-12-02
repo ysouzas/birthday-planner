@@ -9,7 +9,7 @@ import { SYNC_BAR_TEXT } from './sync-bar.i18n';
 
 import type { Translate } from '@core/i18n';
 
-/** How often "há X" is refreshed while the bar is on screen. */
+/** How often "X ago" is refreshed while the bar is on screen. */
 export const CLOCK_TICK_MS = 30_000;
 
 const SECOND = 1_000;
@@ -19,7 +19,7 @@ const DAY = 24 * HOUR;
 /** Under this, "agora" / "now" reads better than a count of seconds. */
 const JUST_NOW_MS = 45 * SECOND;
 
-/** "há 12 minutos" / "12 minutes ago" in the given locale. */
+/** "12 minutes ago" in the given locale. */
 export function relativeTime(fromMs: number, nowMs: number, locale: string): string {
   const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   const elapsed = Math.max(0, nowMs - fromMs);
@@ -35,7 +35,7 @@ export function relativeTime(fromMs: number, nowMs: number, locale: string): str
   return format.format(-Math.round(elapsed / DAY), 'day');
 }
 
-/** "1 alteração aguardando" / "3 alterações aguardando". */
+/** "1 change waiting" / "3 changes waiting". */
 function waitingText(t: Translate<typeof SYNC_BAR_TEXT>, n: number): string {
   if (n === 0) {
     return t('waitingNone');
@@ -46,7 +46,7 @@ function waitingText(t: Translate<typeof SYNC_BAR_TEXT>, n: number): string {
 /**
  * The sync indicator at the top of every signed-in screen (mockup board "Offline e conflito"): a status pill, the
  * offline banner with the queued count and the last sync, refused changes, and the conflicts to decide. Status
- * changes are announced politely; the routine "Sincronizando" every poll is not.
+ * changes are announced politely; the routine "Syncing" every poll is not.
  */
 @Component({
   selector: 'app-sync-bar',

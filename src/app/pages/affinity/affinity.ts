@@ -18,15 +18,15 @@ import type { Id } from '@shared/models';
 
 type AffinityView = 'canvas' | 'list';
 
-/** "Ligar a…": the box the line starts from, and the other box once picked. */
+/** "Link to…": the box the line starts from, and the other box once picked. */
 interface Linking {
   from: Id;
   to: Id | null;
 }
 
 /**
- * Convidados › Afinidade (docs/SPEC.md section 17, docs/ui.md "Afinidade"): the family boxes, who is in each and the
- * lines between them, as a drawing (tap a box, pull a line from box to box) or as a list (keyboard and screen readers). The seating on Mesas
+ * Guests › Affinity (docs/SPEC.md section 17, docs/ui.md "Affinity"): the family boxes, who is in each and the
+ * lines between them, as a drawing (tap a box, pull a line from box to box) or as a list (keyboard and screen readers). The seating on Tables
  * reads these: families sit with the families they have the most lines to. Every approved device may edit them.
  */
 @Component({
@@ -54,7 +54,7 @@ export class Affinity {
   protected readonly peopleWithoutBox = computed(() => this.withoutBox().flat().length);
   /** The box being edited; it may vanish (deleted on another device), and the panel closes. */
   protected readonly selected = computed(() => this.boxes().find(box => box.id === this.selectedId()) ?? null);
-  /** "Família B (amigos), Família C (conhecidos)" per box, for the list view. */
+  /** "Family B (friends), Family C (acquaintances)" per box, for the list view. */
   protected readonly linkTexts = computed(() => {
     const names = new Map(this.boxes().map(box => [box.id, box.name]));
     const texts = new Map<Id, string>();
@@ -97,7 +97,7 @@ export class Affinity {
     this.selectedId.set(id);
   }
 
-  /** A tap (drawing or list) edits a box, or, while "Ligar a…" waits, is the other end of the line. */
+  /** A tap (drawing or list) edits a box, or, while "Link to…" waits, is the other end of the line. */
   protected pick(id: Id): void {
     const linking = this.linking();
     if (linking && linking.from !== id) {

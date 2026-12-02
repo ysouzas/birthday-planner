@@ -36,7 +36,7 @@ export interface SettingsModel {
 }
 
 /** Name of an event nobody has named yet (the API uses the same placeholder). */
-export const DEFAULT_EVENT_NAME = 'Festa de 1 ano';
+export const DEFAULT_EVENT_NAME = '1st birthday';
 
 /** Digits with an optional decimal part after `,` or `.`; no thousands separators. */
 const NUMBER_TEXT = /^\d+(?:[.,]\d+)?$/;

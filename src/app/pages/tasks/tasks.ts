@@ -44,7 +44,7 @@ const DUE_PILL: Record<TaskSection, string> = {
 const isTextKey = (key: string): key is TextKey => Object.hasOwn(TASKS_TEXT, key);
 
 /**
- * "Tarefas" (docs/SPEC.md section 7.3, docs/ui.md "Tarefas"): progress, the open tasks by due date (overdue, this
+ * "Tasks" (docs/SPEC.md section 7.3, docs/ui.md "Tasks"): progress, the open tasks by due date (overdue, this
  * week, later, no date) and the done ones collapsed. A tap on the box marks a task done; a tap on the title edits it
  * inline. With an empty list it offers the suggested starter tasks.
  */

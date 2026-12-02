@@ -20,8 +20,8 @@ export interface PinChoice {
 }
 
 /**
- * People as chips (dashed = still to confirm, "· bebê", "· fixado"). A tap opens the picker under the chips: choose a
- * table to pin the person there, or "Soltar" to give them back to the automatic seating. Dumb: the page writes.
+ * People as chips (dashed = still to confirm, "· baby", "· pinned"). A tap opens the picker under the chips: choose a
+ * table to pin the person there, or "Unpin" to give them back to the automatic seating. Dumb: the page writes.
  */
 @Component({
   selector: 'app-guest-chips',

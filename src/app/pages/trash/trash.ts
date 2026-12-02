@@ -23,7 +23,7 @@ interface TrashRow {
 }
 
 /**
- * "Lixeira" (docs/SPEC.md section 7.5): what was deleted in the last 7 days, newest first, with who deleted it,
+ * "Trash" (docs/SPEC.md section 7.5): what was deleted in the last 7 days, newest first, with who deleted it,
  * when, and when it goes for good. Any device restores; an admin can empty it (asked first). Online only.
  */
 @Component({

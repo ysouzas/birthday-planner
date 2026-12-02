@@ -78,7 +78,7 @@ interface Segment extends LineView {
 }
 
 /**
- * The Afinidade drawing (docs/SPEC.md section 17, docs/ui.md "Afinidade"): one box per family with its people, and
+ * The Affinity drawing (docs/SPEC.md section 17, docs/ui.md "Affinity"): one box per family with its people, and
  * the lines between boxes (friends solid, acquaintances dashed; the legend says it in words). The boxes arrange
  * themselves (`affinity-layout.ts`): nobody places them, and the drawing keeps the screen width and grows down.
  *
@@ -94,7 +94,7 @@ export class AffinityCanvas {
   readonly boxes = input.required<readonly BoxView[]>();
   readonly lines = input.required<readonly LineView[]>();
   readonly selectedId = input<Id | null>(null);
-  /** The box a line starts from while "Ligar a…" waits for the other box. */
+  /** The box a line starts from while "Link to…" waits for the other box. */
   readonly linkFromId = input<Id | null>(null);
   readonly picked = output<Id>();
   readonly linked = output<LinkChoice>();

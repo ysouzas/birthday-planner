@@ -28,7 +28,7 @@ interface TierRow {
 }
 
 /**
- * Detalhe do orçamento (docs/ui.md): the simulator (adults only, never saved), the calculation line by line from
+ * Budget detail (docs/ui.md): the simulator (adults only, never saved), the calculation line by line from
  * `computeBudget`, the tiers with the one in use, payments from `paymentSchedule` (mark paid writes a patch), what
  * is and is not included, the contact, and the actions: choose (demotes the previous choice), discard (asked first),
  * edit.

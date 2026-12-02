@@ -34,7 +34,7 @@ const UPDATE_TEXT: Record<UpdateCheck, TextKey> = {
 const isTextKey = (key: string): key is TextKey => Object.hasOwn(MORE_TEXT, key);
 
 /**
- * "Mais" (docs/SPEC.md section 10, docs/ui.md "Mais › Admin"): for an admin, access requests to approve, data tools,
+ * "More" (docs/SPEC.md section 10, docs/ui.md "More › Admin"): for an admin, access requests to approve, data tools,
  * approved devices and the activity log; for everyone, the app progress and this device (check for updates, refresh
  * the data, sign out). Showing the admin parts only to admins is convenience: every admin call is checked by the API.
  */
@@ -91,7 +91,7 @@ export class More {
     'flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
 
   constructor() {
-    // Any device: the count on the Lixeira row.
+    // Any device: the count on the Trash row.
     void this.trash.load();
   }
 

@@ -21,7 +21,7 @@ import type { Doc, DocsDeps, StoredDoc } from './ports.js';
 export const MUTATION_TARGETS: readonly MutationTarget[] = ['guest', 'budget', 'task', 'table', 'group', 'event'];
 
 /** Used only when nothing ever named the event (a placeholder, like the app's). */
-export const DEFAULT_EVENT_NAME = 'Festa de 1 ano';
+export const DEFAULT_EVENT_NAME = '1st birthday';
 
 type Readers = Record<string, FieldReader<unknown>>;
 

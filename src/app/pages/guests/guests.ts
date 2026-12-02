@@ -58,7 +58,7 @@ interface Chip {
 }
 
 /**
- * Convidados (docs/SPEC.md sections 7.1 and 10, docs/ui.md "Convidados"): totals that filter, the RSVP bar, search,
+ * Guests (docs/SPEC.md sections 7.1 and 10, docs/ui.md "Guests"): totals that filter, the RSVP bar, search,
  * chips, families grouped (adults, then children indented) and the crew apart. Phone: cards; desktop: a wide table.
  * Every number comes from the shared rules over the local copy.
  */
@@ -131,7 +131,7 @@ export class Guests {
 
   protected readonly rsvpBarLabel = computed(() => this.t('rsvpBar', { ...this.counts() }));
 
-  /** "3 bebês até 3 anos não pagam. 13 crianças pagam o menu infantil. 2 da equipe não contam aqui." */
+  /** "3 babies up to 3 do not pay. 13 children pay the kids menu. 2 crew do not count here." */
   protected readonly headcountNote = computed(() => {
     const { infants, payingChildren, staff } = this.people();
     return [
@@ -222,7 +222,7 @@ export class Guests {
     this.filters.set(filter === null || this.isOnly(filter) ? new Set() : new Set([filter]));
   }
 
-  /** Chips add up ("any"); "Todos" clears them. */
+  /** Chips add up ("any"); "All" clears them. */
   protected toggle(filter: GuestFilter | null): void {
     if (filter === null) {
       this.filters.set(new Set());
@@ -252,7 +252,7 @@ export class Guests {
       this.selectedId.set(id);
       return;
     }
-    void this.router.navigate(['/convidados', id]);
+    void this.router.navigate(['/guests', id]);
   }
 
   protected cancelAdd(): void {
@@ -334,7 +334,7 @@ export class Guests {
     };
   }
 
-  /** "Casal com Guest B · 2 filhos", "1 filho" or nothing. */
+  /** "Casal com Guest B · 2 filhos", "1 child" or nothing. */
   private familyLine(partner: Guest | undefined, children: number): string {
     return [
       partner ? this.t('coupleWith', { name: partner.name }) : '',
@@ -344,7 +344,7 @@ export class Guests {
       .join(' · ');
   }
 
-  /** "Criança · só vale com um dos pais", "Bebê · até 3 anos", "Criança · os pais não vão". */
+  /** "Child · counts only with a parent", "Baby · up to 3", "Child · the parents are not going". */
   private childLine(child: Guest, byId: GuestsById): string {
     const hint = childHint(child, byId);
     const age = this.ageText(child);

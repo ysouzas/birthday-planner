@@ -14,7 +14,7 @@ type NavLabel = keyof typeof COMMON_TEXT;
 
 interface NavItem {
   label: NavLabel;
-  /** The desktop sidebar's name for it on an admin device ("Admin" instead of "Mais"). */
+  /** The desktop sidebar's name for it on an admin device ("Admin" instead of "More"). */
   adminLabel?: NavLabel;
   /** SVG path data, drawn with currentColor. */
   icon: string;
@@ -51,13 +51,13 @@ export class Shell {
   protected readonly items: readonly NavItem[] = [
     {
       label: 'navGuests',
-      path: '/convidados',
+      path: '/guests',
       icon: 'M9 11.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M3 20v-1a5 5 0 0 1 10 0v1M16 5a3.2 3.2 0 0 1 0 6M21 20v-1a5 5 0 0 0-4-4.9',
     },
-    { label: 'navBudgets', path: '/orcamentos', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
-    { label: 'navTasks', path: '/tarefas', icon: 'M4 6l2 2 3-3M4 14l2 2 3-3M13 7h7M13 15h7' },
-    { label: 'navTables', path: '/mesas', icon: 'M3 10h18M6 10v9M18 10v9M5 6h14' },
-    { label: 'navMore', adminLabel: 'navAdmin', path: '/mais', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
+    { label: 'navBudgets', path: '/budgets', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
+    { label: 'navTasks', path: '/tasks', icon: 'M4 6l2 2 3-3M4 14l2 2 3-3M13 7h7M13 15h7' },
+    { label: 'navTables', path: '/tables', icon: 'M3 10h18M6 10v9M18 10v9M5 6h14' },
+    { label: 'navMore', adminLabel: 'navAdmin', path: '/more', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
   ];
 
   protected sideLabel(item: NavItem): NavLabel {

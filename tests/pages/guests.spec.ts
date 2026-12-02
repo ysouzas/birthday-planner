@@ -194,7 +194,7 @@ describe('Guests', () => {
 
     it('each row opens the guest on its own screen', async () => {
       const { el } = await render();
-      expect(el.querySelector('a[data-guest="c"]')?.getAttribute('href')).toBe('/convidados/c');
+      expect(el.querySelector('a[data-guest="c"]')?.getAttribute('href')).toBe('/guests/c');
     });
 
     it('marks a guest with a change waiting to be sent', async () => {
@@ -350,7 +350,7 @@ describe('Guests', () => {
     await addGuest(fixture, el, 'Guest H');
     const [op] = TestBed.inject(MutationQueue).ops();
     expect(op.op.fields).toMatchObject({ name: 'Guest H', order: 9, rsvp: 'pending' });
-    expect(navigate).toHaveBeenCalledWith(['/convidados', op.op.docId]);
+    expect(navigate).toHaveBeenCalledWith(['/guests', op.op.docId]);
     expect(el.querySelector('app-guest-new')).toBeNull();
     expect(text(kpi(el, 'Convidados'))).toBe('Convidados 8');
   });

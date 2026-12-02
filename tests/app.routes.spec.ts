@@ -25,18 +25,18 @@ describe('app routes', () => {
   it('opens on Convidados', async () => {
     TestBed.inject(Identity).signIn(GRANTED);
     const { h1 } = await open('/');
-    expect(TestBed.inject(Router).url).toBe('/convidados');
+    expect(TestBed.inject(Router).url).toBe('/guests');
     expect(h1).toBe('Convidados');
   });
 
   it.each([
-    ['/convidados', 'Convidados'],
-    ['/orcamentos', 'Orçamentos'],
-    ['/orcamentos/comparar/venue', 'Comparar opções'],
-    ['/tarefas', 'Tarefas'],
-    ['/mesas', 'Mesas'],
-    ['/mais', 'Mais'],
-    ['/progresso', 'Festa de 1 ano'],
+    ['/guests', 'Convidados'],
+    ['/budgets', 'Orçamentos'],
+    ['/budgets/compare/venue', 'Comparar opções'],
+    ['/tasks', 'Tarefas'],
+    ['/tables', 'Mesas'],
+    ['/more', 'Mais'],
+    ['/progress', 'Festa de 1 ano'],
   ])('%s shows its title', async (url, title) => {
     TestBed.inject(Identity).signIn(GRANTED);
     const { h1 } = await open(url);
@@ -46,14 +46,14 @@ describe('app routes', () => {
 
   it('Mais links to the app progress', async () => {
     TestBed.inject(Identity).signIn(GRANTED);
-    const { harness } = await open('/mais');
+    const { harness } = await open('/more');
     const link = (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
-      'main a[href="/progresso"]'
+      'main a[href="/progress"]'
     );
     expect(link?.textContent).toContain('Progresso do app');
   });
 
-  it.each(['/convidados', '/mais', '/progresso'])('%s needs access', async url => {
+  it.each(['/guests', '/more', '/progress'])('%s needs access', async url => {
     await open(url);
     expect(TestBed.inject(Router).url).toBe('/access');
   });

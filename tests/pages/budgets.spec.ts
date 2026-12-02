@@ -40,7 +40,7 @@ describe('Budgets list', () => {
   it('the party total matches the worked example: 2943 to 3865, paid 50, ceiling 5500', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy(mockupParty());
-    const { el } = await openUrl('/orcamentos');
+    const { el } = await openUrl('/budgets');
 
     expect(plain(el.querySelector('h1')?.textContent)).toBe('Orçamentos');
     expect(plain(byTestId(el, 'party-range').textContent)).toBe('€ 2.943 a € 3.865');
@@ -61,7 +61,7 @@ describe('Budgets list', () => {
       priceTiers: [{ fromAdults: 50, adultPrice: 54 }],
     });
     await seedCopy([venueOne(), venueTwo(), real]);
-    const { el } = await openUrl('/orcamentos');
+    const { el } = await openUrl('/budgets');
 
     const total = (id: string) => plain(byTestId(byTestId(el, `option-${id}`), 'option-total').textContent);
     expect(total('venue-a-1')).toBe('€ 3.484,50');
@@ -72,13 +72,13 @@ describe('Budgets list', () => {
     expect(plain(el.textContent)).toContain('3 opções · de € 3.167,10 a € 3.590,30 com 46 adultos');
     expect(plain(el.textContent)).toContain('Sem escolha');
     const compare = [...el.querySelectorAll('a')].find(a => plain(a.textContent) === 'Comparar as 3');
-    expect(compare?.getAttribute('href')).toBe('/orcamentos/comparar/venue');
+    expect(compare?.getAttribute('href')).toBe('/budgets/compare/venue');
   });
 
   it('a chosen option replaces the range with its total and is highlighted', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy([venueOne({ status: 'chosen' }), venueTwo()], eventDoc());
-    const { el } = await openUrl('/orcamentos');
+    const { el } = await openUrl('/budgets');
 
     expect(plain(byTestId(el, 'party-range').textContent)).toBe('€ 3.484,50');
     expect(plain(byTestId(el, 'ceiling').textContent)).toBe('Sem teto definido.');
@@ -92,7 +92,7 @@ describe('Budgets list', () => {
   it('"Escolher" in the list demotes the previous choice', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy([venueOne({ status: 'chosen' }), venueTwo()]);
-    const { harness, el } = await openUrl('/orcamentos');
+    const { harness, el } = await openUrl('/budgets');
     const queue = TestBed.inject(MutationQueue);
 
     buttonNamed(el, 'Escolher Venue A · Option II').click();
@@ -109,24 +109,24 @@ describe('Budgets list', () => {
   it('lists categories without budgets as shortcuts, and says when nothing exists', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy([venueOne()]);
-    const { el } = await openUrl('/orcamentos');
+    const { el } = await openUrl('/budgets');
     const photo = [...el.querySelectorAll('a')].find(a => plain(a.textContent) === '+ Fotografia');
-    expect(photo?.getAttribute('href')).toBe('/orcamentos/novo?categoria=photo');
+    expect(photo?.getAttribute('href')).toBe('/budgets/new?categoria=photo');
     expect(plain(el.textContent)).toContain('Sem opções');
   });
 
   it('empty copy: one sentence and the add button', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy([]);
-    const { el } = await openUrl('/orcamentos');
+    const { el } = await openUrl('/budgets');
     expect(plain(el.textContent)).toContain('Nenhum orçamento ainda. Adicione o primeiro com "+ Novo".');
-    expect(el.querySelector('a[href="/orcamentos/novo"]')).not.toBeNull();
+    expect(el.querySelector('a[href="/budgets/new"]')).not.toBeNull();
   });
 
   it('speaks English on an English device', async () => {
     useDeviceLanguage('en-US');
     await seedCopy(mockupParty());
-    const { el } = await openUrl('/orcamentos');
+    const { el } = await openUrl('/budgets');
 
     expect(plain(el.querySelector('h1')?.textContent)).toBe('Budgets');
     expect(plain(byTestId(el, 'party-range').textContent)).toBe('€2,943 to €3,865');
@@ -138,7 +138,7 @@ describe('Budgets list', () => {
   it('opening an option shows it in the panel and hides the list on a phone', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy([venueOne()]);
-    const { el } = await openUrl('/orcamentos/venue-a-1');
+    const { el } = await openUrl('/budgets/venue-a-1');
 
     expect(byTestId(el, 'budget-list').className).toContain('hidden');
     expect(byTestId(el, 'budget-list').className).toContain('lg:flex');

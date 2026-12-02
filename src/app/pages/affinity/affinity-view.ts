@@ -23,7 +23,7 @@ export interface BoxView {
   units: Guest[][];
   /** Everyone in the box, unit after unit. */
   members: Guest[];
-  /** The hosts' box: linked to every box without lines ("liga a todos"). */
+  /** The hosts' box: linked to every box without lines ("linked to all"). */
   hosts: boolean;
 }
 
@@ -35,7 +35,7 @@ export interface LineView {
   kind: AffinityKind;
 }
 
-/** Rows a box draws: the name, the "liga a todos" mark of the hosts' box, then one per person (at least one). */
+/** Rows a box draws: the name, the "linked to all" mark of the hosts' box, then one per person (at least one). */
 function boxHeight(members: number, hosts: boolean): number {
   return HEADER_HEIGHT + (hosts ? ROW_HEIGHT : 0) + Math.max(1, members) * ROW_HEIGHT + BOTTOM_PADDING;
 }

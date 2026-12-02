@@ -32,7 +32,7 @@ describe('Budget detail', () => {
   useFakeIndexedDb();
   beforeEach(() => setUpBudgetRoutes());
 
-  async function open(url = '/orcamentos/venue-a-2'): Promise<{ harness: RouterTestingHarness; el: HTMLElement }> {
+  async function open(url = '/budgets/venue-a-2'): Promise<{ harness: RouterTestingHarness; el: HTMLElement }> {
     useDeviceLanguage('pt-BR');
     return openUrl(url);
   }
@@ -194,14 +194,14 @@ describe('Budget detail', () => {
 
   it('says when the budget is gone', async () => {
     await seedCopy([]);
-    const { el } = await open('/orcamentos/missing');
+    const { el } = await open('/budgets/missing');
     expect(plain(el.textContent)).toContain('Este orçamento não existe mais.');
   });
 
   it('speaks English', async () => {
     useDeviceLanguage('en-US');
     await seedCopy([venueTwo()]);
-    const { el } = await openUrl('/orcamentos/venue-a-2');
+    const { el } = await openUrl('/budgets/venue-a-2');
     expect(lines(el)[0]).toBe('46 adults × €62.00 | €2,852.00');
     expect(buttonNamed(el, 'Choose this option')).toBeTruthy();
   });

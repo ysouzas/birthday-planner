@@ -12,7 +12,7 @@ import { useDeviceLanguage } from './helpers/language';
 @Component({ template: '' })
 class Blank {}
 
-const TABS = ['convidados', 'orcamentos', 'tarefas', 'mesas', 'mais'];
+const TABS = ['guests', 'budgets', 'tasks', 'tables', 'more'];
 
 describe('Shell', () => {
   it('shows who is signed in and refreshes the role from the server', async () => {
@@ -57,15 +57,15 @@ describe('Shell', () => {
     ];
     expect(TABS.map(path => links(path).length)).toEqual([2, 2, 2, 2, 2]); // sidebar + tab bar
 
-    await TestBed.inject(Router).navigateByUrl('/tarefas');
+    await TestBed.inject(Router).navigateByUrl('/tasks');
     await fixture.whenStable();
     fixture.detectChanges();
     const current = [...el.querySelectorAll('a[aria-current="page"]')];
-    expect(current).toEqual(links('tarefas'));
-    const [side, tab] = links('tarefas');
+    expect(current).toEqual(links('tasks'));
+    const [side, tab] = links('tasks');
     expect(side.className).toContain('bg-ink');
     expect(tab.className).toContain('text-accent');
-    expect(links('convidados')[1].className).toContain('text-muted');
+    expect(links('guests')[1].className).toContain('text-muted');
   });
 
   it('the sidebar calls Mais "Admin" on an admin device', () => {
@@ -74,7 +74,7 @@ describe('Shell', () => {
     TestBed.inject(Identity).signIn({ ...GRANTED, role: 'admin' });
     const fixture = TestBed.createComponent(Shell);
     fixture.detectChanges();
-    const labels = [...(fixture.nativeElement as HTMLElement).querySelectorAll('a[href="/mais"]')].map(a =>
+    const labels = [...(fixture.nativeElement as HTMLElement).querySelectorAll('a[href="/more"]')].map(a =>
       a.textContent?.trim()
     );
     expect(labels).toEqual(['Admin', 'Mais']);

@@ -342,10 +342,10 @@ describe('More · data', () => {
     useDeviceLanguage('pt-BR');
     const backup = vi
       .spyOn(TestBed.inject(DataExport), 'backup')
-      .mockResolvedValue({ result: 'downloaded', fileName: 'festa-backup-2030-06-01.json' });
+      .mockResolvedValue({ result: 'downloaded', fileName: 'party-backup-2030-06-01.json' });
     await renderAdmin();
     const link = el().querySelector<HTMLAnchorElement>('[data-testid="more-import"]');
-    expect(link?.getAttribute('href')).toBe('/mais/importar');
+    expect(link?.getAttribute('href')).toBe('/more/import');
     expect(link?.textContent).toContain('Importar arquivo');
     expect(text()).not.toContain('Em breve');
 
@@ -353,7 +353,7 @@ describe('More · data', () => {
     await settle();
     expect(backup).toHaveBeenCalledOnce();
     expect(el().querySelector('[data-testid="data-result"]')?.textContent).toContain(
-      'Arquivo baixado: festa-backup-2030-06-01.json'
+      'Arquivo baixado: party-backup-2030-06-01.json'
     );
   });
 
@@ -399,7 +399,7 @@ describe('More · party', () => {
     flushTrash([item, { ...item, undoId: 'u2' }]);
     await settle();
     const link = el().querySelector<HTMLAnchorElement>('[data-testid="more-trash"]');
-    expect(link?.getAttribute('href')).toBe('/mais/lixeira');
+    expect(link?.getAttribute('href')).toBe('/more/trash');
     expect(link?.textContent).toContain('Lixeira');
     const count = el().querySelector('[data-testid="trash-count"]');
     expect(count?.textContent?.trim()).toBe('2');
@@ -411,7 +411,7 @@ describe('More · party', () => {
     useDeviceLanguage('pt-BR');
     await renderAdmin();
     const link = el().querySelector<HTMLAnchorElement>('[data-testid="more-settings"]');
-    expect(link?.getAttribute('href')).toBe('/mais/festa');
+    expect(link?.getAttribute('href')).toBe('/more/settings');
     expect(link?.textContent).toContain('Configurações da festa');
   });
 });

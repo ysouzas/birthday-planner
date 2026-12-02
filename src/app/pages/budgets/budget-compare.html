@@ -1,6 +1,6 @@
 <header class="flex items-start gap-2 pt-2 lg:pt-0">
   <a
-    routerLink="/orcamentos"
+    routerLink="/budgets"
     [attr.aria-label]="t('back')"
     class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-accent">
     <svg
@@ -39,7 +39,7 @@
             @for (column of columns(); track column.budget.id) {
               <th scope="col" [class]="`${cellClass} text-left font-semibold`">
                 <a
-                  [routerLink]="['/orcamentos', column.budget.id]"
+                  [routerLink]="['/budgets', column.budget.id]"
                   class="underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
                   >{{ column.name }}</a
                 >
@@ -183,6 +183,6 @@
 } @else {
   <div class="card flex flex-col gap-2">
     <p class="text-sm text-muted">{{ t('nothing') }}</p>
-    <a routerLink="/orcamentos" class="flex min-h-11 items-center text-sm font-semibold text-accent">{{ t('back') }}</a>
+    <a routerLink="/budgets" class="flex min-h-11 items-center text-sm font-semibold text-accent">{{ t('back') }}</a>
   </div>
 }

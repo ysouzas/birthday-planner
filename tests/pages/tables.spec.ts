@@ -285,7 +285,7 @@ describe('Tables', () => {
     );
     const noFamily = q(el, '[data-testid="tables-no-family"]');
     expect(noFamily.textContent).toContain('Guest H');
-    expect(q(noFamily, '[data-testid="affinity-link"]').getAttribute('href')).toBe('/convidados/afinidade');
+    expect(q(noFamily, '[data-testid="affinity-link"]').getAttribute('href')).toBe('/guests/affinity');
   });
 
   it('lists the unseated with the translated warning', () => {

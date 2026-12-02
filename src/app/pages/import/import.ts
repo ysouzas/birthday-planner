@@ -34,7 +34,7 @@ const SUMMARY_KEYS: readonly (keyof ImportSummary)[] = ['guests', 'staff', 'budg
 const CHANGE_KEYS: readonly (keyof ImportChanges)[] = ['created', 'updated', 'unchanged', 'deleted'];
 
 /**
- * "Importar arquivo" (docs/SPEC.md section 12, docs/ui.md "Importar arquivo"): pick or paste the JSON, see what the
+ * "Import a file" (docs/SPEC.md section 12, docs/ui.md "Import a file"): pick or paste the JSON, see what the
  * device finds wrong, then what the API says would come in (dry run) in the chosen mode, and import with one
  * button. Replace asks first. Admin only: the route is guarded and the API checks every call.
  */

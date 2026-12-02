@@ -181,8 +181,8 @@ export class MutationQueue {
   }
 
   /**
-   * Decides one clashing field. When every clashing field of the op has a decision, what is kept ("Manter a minha"
-   * fields plus the fields that did not clash) is queued again on top of the server's version; "Usar a outra versão"
+   * Decides one clashing field. When every clashing field of the op has a decision, what is kept ("Keep mine"
+   * fields plus the fields that did not clash) is queued again on top of the server's version; "Use the other version"
    * fields are simply dropped.
    */
   async resolve(opId: string, field: string, choice: ConflictChoice): Promise<void> {

@@ -17,8 +17,8 @@ const LABEL_FIELDS = ['name', 'vendor', 'title'] as const;
 
 /**
  * One field two people changed to different values (mockup board "Offline e conflito"): the doc and field, this
- * device's value next to the server's (who and when), and the choice. "Manter a minha" sends mine again on top of
- * the server's version; "Usar a outra versão" drops it.
+ * device's value next to the server's (who and when), and the choice. "Keep mine" sends mine again on top of
+ * the server's version; "Use the other version" drops it.
  */
 @Component({
   selector: 'app-conflict-card',
@@ -54,7 +54,7 @@ export class ConflictCard {
       ? ''
       : new Intl.DateTimeFormat(this.i18n.locale(), { dateStyle: 'short', timeStyle: 'short' }).format(at);
   });
-  /** Mine stays highlighted until "Usar a outra versão" is picked, as in the mockup. */
+  /** Mine stays highlighted until "Use the other version" is picked, as in the mockup. */
   protected readonly choice = computed(() => this.record().choices[this.conflict().field]);
   protected readonly selectedOption = `${OPTION} border-ink ring-1 ring-ink ring-inset`;
   protected readonly idleOption = `${OPTION} border-line-strong`;
@@ -63,7 +63,7 @@ export class ConflictCard {
     void this.sync.resolveConflict(this.record().opId, this.conflict().field, choice);
   }
 
-  /** A field value as text: enums translated, lists joined, nothing shown as "(vazio)". */
+  /** A field value as text: enums translated, lists joined, nothing shown as "(empty)". */
   private format(value: unknown): string {
     if (value === null || value === undefined || value === '') {
       return this.t('empty');

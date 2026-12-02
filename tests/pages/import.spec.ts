@@ -114,7 +114,7 @@ describe('Import · texts', () => {
     expect(text()).toContain('Só você, como admin, pode importar');
     expect(text()).toContain('Escolher arquivo .json');
     expect(text()).toContain('Nada é gravado até você confirmar.');
-    expect(el().querySelector('a[href="/mais"]')?.getAttribute('aria-label')).toBe('Voltar para Mais');
+    expect(el().querySelector('a[href="/more"]')?.getAttribute('aria-label')).toBe('Voltar para Mais');
   });
 
   it('in English', () => {

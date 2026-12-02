@@ -43,7 +43,7 @@ const byRankThenTotal = (a: OptionRow, b: OptionRow): number =>
 const MIN_TO_COMPARE = 2;
 
 /**
- * Orçamentos (docs/SPEC.md 7.2 and 10, docs/ui.md "Orçamentos"): the party total (chosen options plus a range for
+ * Budgets (docs/SPEC.md 7.2 and 10, docs/ui.md "Budgets"): the party total (chosen options plus a range for
  * undecided categories, paid, still to pay, the ceiling) and one group per category with its options. Every number
  * comes from `@shared/budgets` over the current headcount. The detail and the new form open in the outlet: beside
  * the list from 1024 px, instead of it on a phone.
@@ -174,7 +174,7 @@ export class Budgets {
     return warningLabel(this.t, warning);
   }
 
-  /** "Escolher" only for a quote that came back and is not the choice yet. */
+  /** "Choose" only for a quote that came back and is not the choice yet. */
   protected canChoose(budget: Budget): boolean {
     return budget.status === 'received';
   }

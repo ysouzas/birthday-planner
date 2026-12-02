@@ -24,7 +24,7 @@ type ListKey = 'priceTiers' | 'fixedItems' | 'payments';
 /** "priceTiers[1].adultPrice" → list, index and leaf; "vendor" → just the field. */
 const FIELD_PATH = /^(\w+)(?:\[(\d+)\])?(?:\.(\w+))?$/;
 
-/** Statuses a person sets by hand; "chosen" only through "Escolher" (one per category). */
+/** Statuses a person sets by hand; "chosen" only through "Choose" (one per category). */
 const EDITABLE_STATUSES: readonly BudgetStatus[] = ['requested', 'received', 'discarded'];
 
 let nextId = 0;

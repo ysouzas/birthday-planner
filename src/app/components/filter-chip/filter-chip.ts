@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 
 /**
- * A toggle chip for a filter ("Todos", "Adultos", "Nível 1"): a real button with `aria-pressed`, at least 44 px tall.
+ * A toggle chip for a filter ("All", "Adults", "Level 1"): a real button with `aria-pressed`, at least 44 px tall.
  * The page decides what a press does.
  */
 @Component({

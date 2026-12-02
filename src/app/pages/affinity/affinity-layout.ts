@@ -1,7 +1,7 @@
 import type { Id } from '@shared/models';
 
 /**
- * The automatic arrangement of the Afinidade drawing: nobody places a box by hand. Deterministic: the same families
+ * The automatic arrangement of the Affinity drawing: nobody places a box by hand. Deterministic: the same families
  * and lines always give the same drawing, on every device. The drawing keeps the width of the screen and grows
  * downwards as families are added, in three bands:
  *

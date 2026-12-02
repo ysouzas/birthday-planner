@@ -59,7 +59,7 @@ const issues = (): string[] => [...byTestId(el, 'form-issues').querySelectorAll(
 async function openEdit(language = 'pt-BR'): Promise<void> {
   useDeviceLanguage(language);
   await seedCopy([venueTwo({ payments: [paymentDoc('p1', { description: 'Rest' })] })]);
-  ({ harness, el } = await openUrl('/orcamentos/venue-a-2'));
+  ({ harness, el } = await openUrl('/budgets/venue-a-2'));
   buttonNamed(el, language.startsWith('pt') ? 'Editar' : 'Edit').click();
   harness.detectChanges();
 }
@@ -129,7 +129,7 @@ describe('Budget form', () => {
   it('a new budget starts in the category asked for and is created with every field', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy([]);
-    ({ harness, el } = await openUrl('/orcamentos/novo?categoria=photo'));
+    ({ harness, el } = await openUrl('/budgets/new?categoria=photo'));
     const queue = TestBed.inject(MutationQueue);
 
     expect(plain(el.querySelector('app-budget-new h2')?.textContent)).toBe('Novo orçamento');
@@ -157,7 +157,7 @@ describe('Budget form', () => {
       fixedAmount: 1234.5,
       priceTiers: [],
     });
-    expect(TestBed.inject(Router).url).toBe(`/orcamentos/${op.docId}`);
+    expect(TestBed.inject(Router).url).toBe(`/budgets/${op.docId}`);
   });
 
   it('messages in English', async () => {

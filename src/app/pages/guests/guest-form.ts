@@ -93,7 +93,7 @@ export class GuestForm {
   });
   protected readonly phoneHref = computed(() => telHref(this.guest().phone));
 
-  /** Every family box, in the Afinidade order (the crew may be in one too). */
+  /** Every family box, in the Affinity order (the crew may be in one too). */
   protected readonly groups = this.groupsState.groups;
   private readonly boxOf = computed(() => boxOfGuests(this.state.guests(), this.groupsState.byId()));
   /** The box of the guest's family unit (the first member in one), or '' for none. */
@@ -105,7 +105,7 @@ export class GuestForm {
       .filter(member => member.id !== id)
       .map(member => member.name);
   });
-  /** "Família B (amigos), Família C (conhecidos)", every family for the hosts' box, or none. */
+  /** "Family B (friends), Family C (acquaintances)", every family for the hosts' box, or none. */
   protected readonly linksText = computed(() => {
     const box = this.groupsState.byId().get(this.groupId());
     if (!box) {

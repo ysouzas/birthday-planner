@@ -92,7 +92,7 @@ function isOutcome(value: unknown): value is ImportOutcome {
 }
 
 /**
- * The import flow (docs/SPEC.md section 12, mockup "Importar arquivo"): read a picked or pasted file, check it on
+ * The import flow (docs/SPEC.md section 12, mockup "Import a file"): read a picked or pasted file, check it on
  * the device with the shared `validateImport`, ask the API for a dry run in the chosen mode, then import for real
  * and sync. Nothing is written until `confirm()`. The file content stays in memory only while the screen is open:
  * never logged, never stored. Admin only; the API checks it on every call. Provided by the page.
@@ -140,7 +140,7 @@ export class ImportState {
   });
   /** The import that went through, for the success message. */
   readonly done = this.doneState.asReadonly();
-  /** Docs the import creates or updates ("Importar 4 itens"). */
+  /** Docs the import creates or updates ("Import 4 items"). */
   readonly itemCount = computed(() => {
     const changes = this.previewState()?.changes;
     return changes ? changes.created + changes.updated : 0;

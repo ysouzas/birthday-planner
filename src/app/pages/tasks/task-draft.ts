@@ -87,7 +87,7 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
 }
 
-/** "há 3 dias", "amanhã", "em 5 dias" / "3 days ago", "tomorrow", "in 5 days". */
+/** "3 days ago", "tomorrow", "in 5 days". */
 export function relativeDays(days: number, locale: string): string {
   return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day');
 }

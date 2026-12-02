@@ -33,7 +33,7 @@ interface Pinning {
 }
 
 /**
- * "Mesas por afinidade" (docs/SPEC.md sections 7.4, 17 and 20; docs/ui.md): the seating is always automatic, derived
+ * "Tables by affinity" (docs/SPEC.md sections 7.4, 17 and 20; docs/ui.md): the seating is always automatic, derived
  * with `autoSeat` from the guests, their family boxes and lines, the tables and event settings and never stored. An admin sets the layout and the
  * default capacity and confirms the capacity with the venue (event settings: the API refuses them from any other
  * device); anyone creates tables and pins (or unpins) someone by hand. Only those writes reach the queue.

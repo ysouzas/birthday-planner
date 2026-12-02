@@ -151,7 +151,7 @@ export class Store {
       ops.reduce<EventDoc | undefined>((doc, entry) => applyOp(doc, entry), this.server().event ?? undefined) ?? null
     );
   });
-  /** `<target>:<id>` of every doc with a change still waiting to be sent ("aguardando envio"). */
+  /** `<target>:<id>` of every doc with a change still waiting to be sent ("waiting to send"). */
   readonly pending = computed(() => new Set(this.queue.ops().map(entry => `${entry.op.target}:${entry.op.docId}`)));
 
   /** Every live doc of `kind`, waiting changes included, tombstones hidden. */

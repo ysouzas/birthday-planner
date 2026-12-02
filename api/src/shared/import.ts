@@ -114,7 +114,7 @@ export interface ImportData {
   budgets: PortableDoc<Budget>[];
   tasks: PortableDoc<Task>[];
   tables: PortableDoc<PartyTable>[];
-  /** Affinity families ("Família" boxes); missing in older files. */
+  /** Affinity families ("Family" boxes); missing in older files. */
   groups: PortableDoc<AffinityGroup>[];
 }
 

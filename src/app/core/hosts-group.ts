@@ -10,7 +10,7 @@ import { Store } from './store';
 
 /**
  * The hosts' family box exists from the start (docs/SPEC.md section 17): as soon as this device has the server's
- * copy and someone is marked as a host but no host is in a box, it creates the "Donos da festa" box and puts the
+ * copy and someone is marked as a host but no host is in a box, it creates the "Hosts" box and puts the
  * hosts (with their family units) in it. The box has a fixed id, so two devices doing it at once write the same box
  * instead of two. Tried once per app start: if the server refuses (the box was deleted), nothing loops.
  */

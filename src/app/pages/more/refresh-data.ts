@@ -22,7 +22,7 @@ interface RefreshMessage {
 }
 
 /**
- * "Atualizar dados" in "Este aparelho" of Mais (every device): asks first, then drops this device's copy and downloads
+ * "Refresh data" in "This device" of More (every device): asks first, then drops this device's copy and downloads
  * everything again (`core/data-refresh`). Disabled offline with the reason next to it; progress and the outcome go to
  * a polite live region.
  */

@@ -18,7 +18,7 @@ const unitNames = (unit: readonly Guest[]): string => unit.map(member => member.
 
 /**
  * What can be done to one family box (docs/SPEC.md section 17): rename it, add someone without a family (their whole
- * family unit comes along) or take a unit out, change or remove its lines, start "Ligar a…" and pick the kind, delete
+ * family unit comes along) or take a unit out, change or remove its lines, start "Link to…" and pick the kind, delete
  * it. Every change goes through the queue; a line is one op that the server draws on both boxes.
  */
 @Component({
@@ -33,7 +33,7 @@ export class GroupPanel {
   readonly boxes = input.required<readonly BoxView[]>();
   /** Family units in no box: what can be added. */
   readonly withoutBox = input.required<readonly Guest[][]>();
-  /** "Ligar a…" is on for this box; `linkToId` is the other box once picked. */
+  /** "Link to…" is on for this box; `linkToId` is the other box once picked. */
   readonly linking = input(false);
   readonly linkToId = input<Id | null>(null);
   readonly linkStarted = output();
@@ -126,7 +126,7 @@ export class GroupPanel {
     }
   }
 
-  /** Draws the line with the kind chosen and leaves "Ligar a…". */
+  /** Draws the line with the kind chosen and leaves "Link to…". */
   protected link(kind: AffinityKind): void {
     const to = this.linkToId();
     if (to !== null) {

@@ -10,7 +10,7 @@ const NEXT_KEYS: ReadonlySet<string> = new Set(['ArrowRight', 'ArrowDown']);
 const PREVIOUS_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowUp']);
 
 /**
- * A segmented control (docs/ui.md "Segmented control": Juntar / Substituir, Mesas separadas / Em fila): a
+ * A segmented control (docs/ui.md "Segmented control": Merge / Replace, Assigned seats / Free seating): a
  * `radiogroup` with one `radio` per option. Only the chosen option is in the tab order; the arrow keys move and
  * choose, as in a native radio group. The page decides what a choice does.
  */

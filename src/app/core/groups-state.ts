@@ -10,7 +10,7 @@ import type { AffinityKind, Id } from '@shared/models';
 export const HOSTS_GROUP_ID = 'hosts';
 
 /**
- * Affinity families ("Família" boxes, docs/SPEC.md section 17): the live list in its manual order, plus create,
+ * Affinity families ("Family" boxes, docs/SPEC.md section 17): the live list in its manual order, plus create,
  * rename and the lines between boxes through the queue. The drawing places the boxes by itself: no place is saved.
  *
  * A line is one op on the edited box (`link`): the server draws it on both boxes, and until it answers `Store` shows
