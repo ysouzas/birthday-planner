@@ -210,8 +210,25 @@ describe('GuestForm', () => {
 
   it('changes the age group and keeps the links valid', async () => {
     const { el, fill } = await render('c');
-    await fill(byLabel(el, 'Faixa'), 'adult');
+    await fill(byLabel(el, 'Faixa'), 'staff');
     await until(() => queued().length > 0);
-    expect(queued()).toEqual([{ docId: 'c', action: 'patch', fields: { ageGroup: 'adult', parentIds: [] } }]);
+    expect(queued()).toEqual([{ docId: 'c', action: 'patch', fields: { ageGroup: 'staff', parentIds: [] } }]);
+  });
+
+  it('an adult picks parents too, never the partner or an own child; the crew has no parents field', async () => {
+    const { el, fill } = await render('g');
+    const options = [...el.querySelectorAll<HTMLOptionElement>(`${byLabel(el, 'Pai ou mãe 1')} option`)].map(textOf);
+    expect(options).toEqual(['Ninguém', 'Guest A', 'Guest B', 'Guest D', 'Guest E']);
+    await fill(byLabel(el, 'Pai ou mãe 1'), 'a');
+    await until(() => queued().length > 0);
+    expect(queued()).toEqual([{ docId: 'g', action: 'patch', fields: { parentIds: ['a'] } }]);
+    const partnerOptions = async (id: string) => {
+      const { el: other } = await render(id);
+      return [...other.querySelectorAll<HTMLOptionElement>(`${byLabel(other, 'Pai ou mãe 1')} option`)].map(textOf);
+    };
+    // Guest A: not Guest B (the partner), and not Guest G (who now has A as a parent).
+    expect(await partnerOptions('a')).toEqual(['Ninguém', 'Guest D', 'Guest E']);
+    const { el: crew } = await render('s');
+    expect(byLabel(crew, 'Pai ou mãe 1')).toBe('#missing');
   });
 });

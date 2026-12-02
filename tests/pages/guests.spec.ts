@@ -284,6 +284,26 @@ describe('Guests', () => {
     expect(text(el.querySelector('[data-guest="c"] [data-testid="levels-all"]'))).toBe('Todos (dono da festa)');
   });
 
+  const withAdultChild = () => guestList().map(g => (g.id === 'g' ? { ...g, parentIds: ['a'] } : g));
+
+  it('shows an adult child under her parents, with the link', async () => {
+    await seedGuests(withAdultChild());
+    const { el } = await render();
+    expect(shownIds(el)).toEqual(['a', 'b', 'c', 'g', 'd', 'e', 'f', 's']);
+    const daughter = el.querySelector('[data-guest="g"]');
+    expect(daughter?.getAttribute('data-indent')).toBe('true');
+    expect(text(daughter)).toBe('Guest G Nível 1 Nível 2 Pais: Guest A Pendente');
+    expect(text(el.querySelector('[data-guest="a"]'))).toContain('Casal com Guest B · 2 filhos');
+  });
+
+  it('the table shows the adult child’s parents in Família', async () => {
+    useDesktop();
+    await seedGuests(withAdultChild());
+    const { el } = await render('en-US');
+    const cells = [...(el.querySelector('tr[data-guest="g"]')?.children ?? [])].map(text);
+    expect(cells).toEqual(['Guest G', 'Adult', 'Pending', 'Level 1 Level 2', 'Parents: Guest A', '—']);
+  });
+
   it('shows a placeholder while the copy is not loaded yet', async () => {
     const { el } = await render();
     expect(text(el.querySelector('[data-testid="loading"]'))).toContain('Carregando…');

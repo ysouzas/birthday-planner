@@ -273,7 +273,9 @@ export class Guests {
   private familyRows(family: Family): GuestRow[] {
     const byId = this.byId();
     const visible = this.visible();
-    const childCount = family.children.length;
+    const headIds = new Set(family.adults.map(adult => adult.id));
+    // Their own children; grandchildren and an adult child's partner hang under the family too.
+    const childCount = family.children.filter(child => child.parentIds?.some(id => headIds.has(id))).length;
     const rows: GuestRow[] = [];
     family.adults.forEach((adult, index) => {
       if (!visible(adult)) {
@@ -291,14 +293,25 @@ export class Guests {
     });
     for (const child of family.children.filter(visible)) {
       const parents = parentNames(child, byId);
+      const parentsText = parents.length ? this.t('parentsOf', { names: this.joinNames(parents) }) : '';
       rows.push({
         ...this.baseRow(child, byId),
         indent: family.adults.length > 0,
-        line: this.childLine(child, byId),
-        family: parents.length ? this.t('parentsOf', { names: this.joinNames(parents) }) : this.t('none'),
+        line: child.ageGroup === 'adult' ? this.adultChildLine(child, parentsText, byId) : this.childLine(child, byId),
+        family: parentsText || this.adultChildLine(child, '', byId) || this.t('none'),
       });
     }
     return rows;
+  }
+
+  /** An adult under a family (an adult child, or their partner): "Casal com Guest B · Pais: Guest A". */
+  private adultChildLine(guest: Guest, parentsText: string, byId: GuestsById): string {
+    if (guest.ageGroup !== 'adult') {
+      return '';
+    }
+    const partner = guest.partnerId ? byId.get(guest.partnerId) : undefined;
+    const couple = partner?.partnerId === guest.id ? this.t('coupleWith', { name: partner.name }) : '';
+    return [couple, parentsText].filter(Boolean).join(' · ');
   }
 
   private baseRow(guest: Guest, byId: GuestsById): Pick<GuestRow, 'guest' | 'status' | 'affinity' | 'pending'> {

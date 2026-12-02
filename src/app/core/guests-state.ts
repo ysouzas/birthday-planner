@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 
-import { guestsById, isChildAge, setPartner } from '@shared/guests';
+import { canHaveParents, guestsById, setPartner } from '@shared/guests';
 
 import { byOrder, DocState } from './doc-state';
 
@@ -104,8 +104,8 @@ export class GuestsState extends DocState<'guest'> {
 
   /**
    * Changes the age group and keeps the links valid, as the server requires: someone who stops being an adult
-   * leaves their couple and stops being anyone's parent (each child's own `parentIds` changes); someone who stops
-   * being a child loses their parents.
+   * leaves their couple and stops being anyone's parent (each child's own `parentIds` changes); someone who joins
+   * the crew loses their parents.
    */
   async changeAgeGroup(guestId: Id, ageGroup: AgeGroup): Promise<void> {
     const guest = this.get(guestId);
@@ -118,7 +118,7 @@ export class GuestsState extends DocState<'guest'> {
       }
     }
     const leavesCouple = ageGroup !== 'adult' && Boolean(guest.partnerId);
-    const dropsParents = !isChildAge({ ageGroup }) && (guest.parentIds ?? []).length > 0;
+    const dropsParents = !canHaveParents({ ageGroup }) && (guest.parentIds ?? []).length > 0;
     await this.patch(guestId, {
       ageGroup,
       ...(leavesCouple && { partnerId: null }),

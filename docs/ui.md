@@ -135,9 +135,11 @@ shows the reason and **Pedir de novo**.
   (`components/filter-chip`) Todos · Adultos · Crianças · Nível N per level · Sem nível, combined with "any". Levels
   are the effective ones (`effectiveLevels`): a child with parents takes their union, and a host (or a host's child)
   matches every level chip and never "Sem nível".
-- The list groups a **family** (couple + children) in one card: each row links to the guest and has the name, a
-  "Dono da festa" pill for a host, level pills ("Todos (dono da festa)" for a host and a host's children), a line such as "Casal com Convidado B · 2 filhos" (once, on the first adult shown), "Criança · só vale com um
-  dos pais", "Bebê · até 3 anos", "Criança · os pais não vão", the effective status pill
+- The list groups a **family** (`families()`: couple + children, and an adult child with her partner and children
+  under her parents) in one card: each row links to the guest and has the name, a "Dono da festa" pill for a host,
+  level pills ("Todos (dono da festa)" for a host and a host's children), a line such as "Casal com Convidado B · 2
+  filhos" (once, on the first adult shown), "Criança · só vale com um dos pais", "Bebê · até 3 anos", "Criança · os
+  pais não vão", "Casal com Convidado C · Pais: Convidado A" for an adult child, the effective status pill
   (`components/status-pill`) and "aguardando envio" while a change waits. The crew is a small section apart
   ("Equipe" pill), hidden while a filter is on.
 - Desktop: a wide table (Nome, Tipo, Confirmação, Afinidade, Família, Telefone), crew rows typed "Equipe"; the name
@@ -145,7 +147,8 @@ shows the reason and **Pedir de novo**.
 - Guest detail (phone: `/convidados/:id`, own screen with a way back; desktop: the side panel): name, effective status,
   segmented RSVP **Confirmar / Pendente / Não vai** with the parents' note for children, children (adults), table
   (pinned or automatic), then every field editable and saved when you leave it: name, age group, partner, parents (up
-  to 2), "Dono(a) da festa" (adults), levels, phone (a `tel:` link only when it looks like a phone), dietary, notes; **Excluir convidado** asks first. A couple
+  to 2, for anyone but the crew; never the partner or an own child), "Dono(a) da festa" (adults), levels, phone (a
+  `tel:` link only when it looks like a phone), dietary, notes; **Excluir convidado** asks first. A couple
   shares its levels and the host mark: changing them on one adult changes the partner too ("Vale também para …"), and
   pairing gives both the union. A host shows "Todos (dono da festa)" instead of the checkboxes; a child with parents
   shows "Segue os pais: Nível 1 · …" (or "Todos") instead of its own field.
