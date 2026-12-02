@@ -1,6 +1,10 @@
 <header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
   <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ common('appName') }}</h1>
-  <span class="pill-warn">{{ t('building') }}</span>
+  @if (allDone) {
+    <span class="pill-ok">{{ t('ready') }}</span>
+  } @else {
+    <span class="pill-warn">{{ t('building') }}</span>
+  }
 </header>
 
 <section class="card flex flex-col gap-2" aria-labelledby="progress-title">
@@ -8,7 +12,9 @@
     <h2 id="progress-title" class="text-[15px] font-semibold">
       {{ t('stepsDone', { done: doneCount, total: steps.length }) }}
     </h2>
-    <span class="text-xs text-muted">{{ t('stepsLeft', { n: steps.length - doneCount }) }}</span>
+    @if (!allDone) {
+      <span class="text-xs text-muted">{{ t('stepsLeft', { n: steps.length - doneCount }) }}</span>
+    }
   </div>
   <div
     class="h-2 overflow-hidden rounded bg-line"

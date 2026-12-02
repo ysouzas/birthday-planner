@@ -15,17 +15,18 @@ describe('Progress', () => {
   it('shows Portuguese on a Portuguese device', () => {
     const el = render('pt-PT');
     expect(el.querySelector('h1')?.textContent).toContain('Festa de 1 ano');
-    expect(el.textContent).toContain('Em construção');
+    expect(el.querySelector('header')?.textContent).toContain('Pronto');
   });
 
   it('shows English on any other device', () => {
     const el = render('en-US');
     expect(el.querySelector('h1')?.textContent).toContain('1st birthday');
-    expect(el.textContent).toContain('In progress');
+    expect(el.querySelector('header')?.textContent).toContain('Done');
   });
 
   it('counts the finished steps', () => {
     const el = render('en-US');
-    expect(el.querySelector('#progress-title')?.textContent).toMatch(/10 of 11 steps/);
+    expect(el.querySelector('#progress-title')?.textContent).toMatch(/11 of 11 steps/);
+    expect(el.textContent).not.toContain('to go');
   });
 });
