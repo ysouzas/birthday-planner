@@ -206,6 +206,23 @@ describe('validateImport', () => {
     expect(result.data?.guests[0]).not.toHaveProperty('tableLocked');
   });
 
+  it('drops prototype keys anywhere in the file and never echoes raw input in issues', () => {
+    const file = sampleFile();
+    const hostile: unknown = JSON.parse(
+      '{"__proto__":{"polluted":true},"id":"g07","order":7,"name":"Guest G","ageGroup":"adult","rsvp":"pending"}'
+    );
+    file.guests.push(hostile as Record<string, unknown>);
+    file['event'] = JSON.parse('{"__proto__":{"polluted":true},"name":"Party"}');
+    const result = validateImport(file);
+    expect(result.ok).toBe(true);
+    const imported = result.data?.guests.find(g => g.id === 'g07');
+    expect(Object.getPrototypeOf(imported)).toBe(Object.prototype);
+    expect(Object.keys(result.data?.event ?? {})).toEqual(['name']);
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+    const bad = validateImport({ ...sampleFile(), schemaVersion: '<script>' });
+    expect(bad.issues).toEqual([{ code: 'import-schema-version', params: { version: '?' } }]);
+  });
+
   it('reports event fields with their path', () => {
     expect(validateImport({ ...sampleFile(), event: { name: 'Party', tableLayout: 'circle' } }).issues).toEqual([
       { code: 'field-invalid', params: { field: 'event.tableLayout' } },

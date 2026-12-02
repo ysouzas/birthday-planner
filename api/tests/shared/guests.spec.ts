@@ -251,6 +251,14 @@ describe('guest patch', () => {
     expect(sanitizeGuestPatch([]).issues).toEqual([{ code: 'body-not-object' }]);
   });
 
+  it('never copies __proto__ or constructor keys from the body', () => {
+    const body: unknown = JSON.parse('{"__proto__":{"polluted":true},"constructor":{"x":1},"name":"Guest A"}');
+    const { patch } = sanitizeGuestPatch(body);
+    expect(Object.keys(patch)).toEqual(['name']);
+    expect(Object.getPrototypeOf(patch)).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+  });
+
   it('a new guest needs name, age group and rsvp', () => {
     expect(missingFieldIssues(sanitizeGuestPatch({ name: 'Guest A' }).patch, NEW_GUEST_REQUIRED)).toEqual([
       { code: 'field-invalid', params: { field: 'ageGroup' } },
