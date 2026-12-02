@@ -1,0 +1,147 @@
+<header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
+  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+  <button
+    type="button"
+    data-testid="task-add"
+    [class]="`flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent ${focusClass}`"
+    [attr.aria-expanded]="editing() === newTask"
+    (click)="open(newTask)">
+    {{ t('add') }}
+  </button>
+</header>
+
+@if (editing() === newTask) {
+  <div class="card py-0">
+    <app-task-form (saved)="create($event)" (cancelled)="close()" />
+  </div>
+}
+
+@if (progress(); as p) {
+  @if (p.total > 0) {
+    <div class="card flex flex-col gap-2" data-testid="task-progress">
+      <div class="flex items-baseline justify-between gap-2">
+        <p class="text-[15px] font-semibold">{{ t('progress', { done: p.done, total: p.total }) }}</p>
+        <p class="text-xs text-muted">{{ p.left > 0 ? t('left', { n: p.left }) : t('allDone') }}</p>
+      </div>
+      <div
+        class="h-2 overflow-hidden rounded-full bg-line"
+        role="progressbar"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="p.total"
+        [attr.aria-valuenow]="p.done"
+        [attr.aria-label]="t('progressLabel')">
+        <div class="h-full rounded-full bg-ok-fill" [style.width.%]="p.percent"></div>
+      </div>
+    </div>
+  } @else {
+    <div class="card flex flex-col gap-3" data-testid="task-empty">
+      <p class="text-[15px] font-semibold">{{ t('empty') }}</p>
+      @if (canSuggest()) {
+        <p class="text-sm text-muted">{{ t('emptyHint') }}</p>
+        <button
+          type="button"
+          data-testid="task-suggest"
+          [class]="`flex min-h-11 items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold disabled:opacity-60 ${focusClass}`"
+          [disabled]="busy()"
+          (click)="addSuggestions()">
+          {{ t('addSuggestions') }}
+        </button>
+        <p class="text-xs text-muted">{{ t('suggestionsHint') }}</p>
+      }
+    </div>
+  }
+}
+
+@for (section of openSections(); track section) {
+  <section
+    class="mt-1.5 flex flex-col gap-2"
+    [attr.aria-labelledby]="`tasks-${section}-title`"
+    [attr.data-testid]="`section-${section}`">
+    <h2 [id]="`tasks-${section}-title`" [class]="sectionTitleClass">{{ sectionTitle(section) }}</h2>
+    <ul class="card divide-y divide-line py-0">
+      @for (task of sections()[section]; track task.id) {
+        <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: task }" />
+      }
+    </ul>
+  </section>
+}
+
+@if (sections().done.length > 0) {
+  <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="tasks-done-title" data-testid="section-done">
+    <h2 id="tasks-done-title" [class]="sectionTitleClass">
+      <button
+        type="button"
+        aria-controls="tasks-done-list"
+        [class]="`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg uppercase ${focusClass}`"
+        [attr.aria-expanded]="doneOpen()"
+        (click)="doneOpen.set(!doneOpen())">
+        <span>{{ sectionTitle('done') }} · {{ sections().done.length }}</span>
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          class="size-4 flex-none fill-none stroke-current stroke-2 transition-transform [stroke-linecap:round] [stroke-linejoin:round] motion-reduce:transition-none"
+          [class.rotate-180]="doneOpen()">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+    </h2>
+    @if (doneOpen()) {
+      <ul id="tasks-done-list" class="card divide-y divide-line py-0">
+        @for (task of sections().done; track task.id) {
+          <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: task }" />
+        }
+      </ul>
+    }
+  </section>
+}
+
+<ng-template #row let-task>
+  <li class="flex min-h-11 items-center gap-1" [attr.data-testid]="`task-${task.id}`">
+    <button
+      type="button"
+      role="checkbox"
+      data-testid="task-check"
+      [class]="`-ml-2 flex size-11 flex-none items-center justify-center rounded-lg ${focusClass}`"
+      [attr.aria-checked]="task.done"
+      [attr.aria-label]="task.done ? t('markUndone', { title: task.title }) : t('markDone', { title: task.title })"
+      (click)="toggle(task)">
+      <span
+        aria-hidden="true"
+        [class]="
+          task.done
+            ? 'flex size-[22px] items-center justify-center rounded-md border-[1.5px] border-ok-fill bg-ok-fill text-surface'
+            : 'flex size-[22px] items-center justify-center rounded-md border-[1.5px] border-line-strong'
+        ">
+        @if (task.done) {
+          <svg
+            viewBox="0 0 24 24"
+            class="size-4 fill-none stroke-current stroke-[2.5] [stroke-linecap:round] [stroke-linejoin:round]">
+            <path d="M5 12l5 5 9-10" />
+          </svg>
+        }
+      </span>
+    </button>
+    <button
+      type="button"
+      data-testid="task-open"
+      [class]="`flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg py-2 text-left ${focusClass}`"
+      [attr.aria-expanded]="editing() === task.id"
+      (click)="open(task.id)">
+      <span class="flex min-w-0 flex-col">
+        <span [class]="task.done ? 'text-[15px] text-muted line-through' : 'text-[15px]'">{{ task.title }}</span>
+        @if (task.assignee) {
+          <span class="truncate text-xs text-muted">{{ t('assignee', { name: task.assignee }) }}</span>
+        }
+      </span>
+      @if (!task.done) {
+        @let pill = due(task);
+        <span [class]="`${pill.pillClass} flex-none`" data-testid="task-due-pill">{{ pill.text }}</span>
+      }
+    </button>
+  </li>
+  @if (editing() === task.id) {
+    <li>
+      <app-task-form [task]="task" (saved)="update(task, $event)" (deleted)="remove(task)" (cancelled)="close()" />
+    </li>
+  }
+</ng-template>
