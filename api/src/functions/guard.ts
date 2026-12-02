@@ -29,7 +29,7 @@ export const PUBLIC: ReadonlySet<string> = new Set([
   'bootstrapAdmin',
 ]);
 
-export const DEVICE: ReadonlySet<string> = new Set(['getMe', 'getSync', 'applyMutations']);
+export const DEVICE: ReadonlySet<string> = new Set(['getMe', 'getSync', 'applyMutations', 'listTrash', 'restoreTrash']);
 
 export const ADMIN_ONLY: ReadonlySet<string> = new Set([
   'listAccessRequests',
@@ -39,6 +39,9 @@ export const ADMIN_ONLY: ReadonlySet<string> = new Set([
   'changeDeviceRole',
   'revokeDevice',
   'listActivity',
+  'emptyTrash',
+  'importData',
+  'exportData',
 ]);
 
 export const ADMIN_KEY_OK: ReadonlySet<string> = new Set(['approveAccessRequest']);
@@ -50,6 +53,10 @@ export const LOGGED: ReadonlySet<string> = new Set([
   'bootstrapAdmin',
   'changeDeviceRole',
   'revokeDevice',
+  'restoreTrash',
+  'emptyTrash',
+  'importData',
+  'exportData',
 ]);
 
 /** Scheme named in 401 answers: the token goes in `x-device-token` (SWA reserves `Authorization`). */
