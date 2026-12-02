@@ -1,0 +1,121 @@
+@if (guest(); as guest) {
+  <div class="flex items-start justify-between gap-2">
+    <div class="flex min-w-0 flex-col gap-1.5">
+      @if (headingLevel() === 1) {
+        <h1 [id]="`${uid}-title`" class="font-display text-[26px] font-bold tracking-tight break-words">
+          {{ guest.name }}
+        </h1>
+      } @else {
+        <h2 [id]="`${uid}-title`" class="font-display text-lg font-bold break-words">{{ guest.name }}</h2>
+      }
+      <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
+        @if (status(); as status) {
+          <app-status-pill [label]="statusText(status)" [tone]="statusTone(status)" data-testid="panel-status" />
+        }
+        <span>{{ ageText(guest) }}</span>
+        @if (pending()) {
+          <span data-testid="pending">· {{ t('pending') }}</span>
+        }
+      </p>
+    </div>
+    @if (closable()) {
+      <button
+        type="button"
+        class="flex size-11 flex-none items-center justify-center rounded-lg text-muted focus-visible:outline-2 focus-visible:outline-accent"
+        [attr.aria-label]="t('closePanel')"
+        (click)="closed.emit()">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          class="size-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    }
+  </div>
+
+  <fieldset class="flex flex-col gap-1.5" data-testid="rsvp">
+    <legend class="mb-1.5 text-xs text-muted">{{ t('rsvpLegend') }}</legend>
+    <div class="grid grid-cols-3 gap-1.5">
+      @for (option of rsvpOptions; track option.value) {
+        <label class="relative">
+          <input
+            type="radio"
+            class="peer sr-only"
+            [name]="`${uid}-rsvp`"
+            [value]="option.value"
+            [checked]="guest.rsvp === option.value"
+            (change)="setRsvp(option.value)" />
+          <span [class]="`${optionClass} ${option.checkedClass}`">{{ t(option.label) }}</span>
+        </label>
+      }
+    </div>
+    @if (rsvpNote(); as note) {
+      <p class="text-xs text-muted" data-testid="rsvp-note">{{ note }}</p>
+    }
+  </fieldset>
+
+  <dl class="flex flex-col gap-3 text-sm" data-testid="facts">
+    @if (guest.ageGroup === 'adult') {
+      <div>
+        <dt [class]="labelClass">{{ t('fieldPartner') }}</dt>
+        <dd class="mt-0.5 font-medium">{{ partner()?.name ?? t('none') }}</dd>
+      </div>
+      @if (children(); as children) {
+        <div>
+          <dt [class]="labelClass">{{ t('fieldChildren') }}</dt>
+          <dd class="mt-0.5 font-medium">{{ children }}</dd>
+        </div>
+      }
+    } @else if (guest.ageGroup !== 'staff') {
+      <div>
+        <dt [class]="labelClass">{{ t('fieldParents') }}</dt>
+        <dd class="mt-0.5 font-medium">{{ parents() || t('none') }}</dd>
+      </div>
+    }
+    <div>
+      <dt [class]="labelClass">{{ t('fieldLevels') }}</dt>
+      <dd class="mt-1 flex flex-wrap gap-1">
+        @for (level of guest.affinityLevels; track level) {
+          <span [class]="levelClass">{{ levelText(level) }}</span>
+        } @empty {
+          <span class="text-muted">{{ t('filterNoLevel') }}</span>
+        }
+      </dd>
+    </div>
+    <div>
+      <dt [class]="labelClass">{{ t('fieldDietary') }}</dt>
+      <dd class="mt-0.5 font-medium">{{ guest.dietary || t('none') }}</dd>
+    </div>
+    <div>
+      <dt [class]="labelClass">{{ t('fieldPhone') }}</dt>
+      <dd class="mt-0.5 font-medium">
+        @if (phoneHref(); as href) {
+          <a
+            [href]="href"
+            class="inline-flex min-h-11 items-center underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+            [attr.aria-label]="t('callPhone', { phone: guest.phone ?? '' })"
+            data-testid="phone-link"
+            >{{ guest.phone }}</a
+          >
+        } @else {
+          {{ guest.phone || t('none') }}
+        }
+      </dd>
+    </div>
+    @if (guest.notes) {
+      <div>
+        <dt [class]="labelClass">{{ t('fieldNotes') }}</dt>
+        <dd class="mt-0.5 whitespace-pre-line">{{ guest.notes }}</dd>
+      </div>
+    }
+    @if (guest.ageGroup !== 'staff') {
+      <div>
+        <dt [class]="labelClass">{{ t('fieldTable') }}</dt>
+        <dd class="mt-0.5 font-medium">{{ tableText() }}</dd>
+      </div>
+    }
+  </dl>
+} @else {
+  <p class="text-sm text-muted" data-testid="not-found">{{ t('notFound') }}</p>
+}

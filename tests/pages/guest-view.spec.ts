@@ -6,6 +6,7 @@ import {
   matchesSearch,
   normalize,
   parentNames,
+  telHref,
 } from '@pages/guests/guest-view';
 import { guestsById } from '@shared/guests';
 
@@ -60,5 +61,14 @@ describe('guest view helpers', () => {
 
   it('lists the levels named on the event and used by guests', () => {
     expect(knownLevels([guest('x', { affinityLevels: [4] })], ['Família', 'Amigos'])).toEqual([1, 2, 4]);
+  });
+
+  it('links only phones that look like one, with digits and the leading + only', () => {
+    expect(telHref('+1 (202) 555-0100')).toBe('tel:+12025550100');
+    expect(telHref('202.555.0100')).toBe('tel:2025550100');
+    expect(telHref('12345')).toBeNull();
+    expect(telHref('javascript:alert(1)')).toBeNull();
+    expect(telHref('+1 202 555 0100?x=1')).toBeNull();
+    expect(telHref(undefined)).toBeNull();
   });
 });

@@ -17,6 +17,10 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'convidados' },
       { path: 'convidados', loadComponent: () => import('./pages/guests/guests').then(m => m.Guests) },
+      {
+        path: 'convidados/:id',
+        loadComponent: () => import('./pages/guests/guest-detail').then(m => m.GuestDetail),
+      },
       { path: 'orcamentos', loadComponent: () => import('./pages/budgets/budgets').then(m => m.Budgets) },
       { path: 'tarefas', loadComponent: () => import('./pages/tasks/tasks').then(m => m.Tasks) },
       { path: 'mesas', loadComponent: () => import('./pages/tables/tables').then(m => m.Tables) },
