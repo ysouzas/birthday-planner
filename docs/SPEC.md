@@ -136,12 +136,14 @@ Resumo:
   (soft delete, para a sincronização propagar).
 - `EventDoc`: `name`, `date?`, `venueNote?`, `headcountBasis` (`confirmedAndPending` | `confirmedOnly`),
   `plannedBudget?` (teto), `affinityLabels` (rótulo por nível, índice 0 = nível 1; guardado e
-  exportado, mas **não usado** na tela: seção 17), `tableLayout` (`separate` |
-  `rows`), `wildcardMode` (`fill-then-group` | `group-only` | `fill-only`), `defaultTableCapacity`,
-  `tableCapacityConfirmed`, `infantTakesSeat`, `maxTables?`.
+  exportado, mas **não usado** na tela: seção 17), `tableLayout` (`separate` = lugar
+  marcado | `rows` = lugar livre), `wildcardMode` (`fill-then-group` | `group-only` | `fill-only`),
+  `defaultTableCapacity`, `tableCapacityConfirmed`, `maxTables?`. (`infantTakesSeat` saiu: arquivos antigos
+  com ele continuam importando, o campo é ignorado.)
 - `Guest`: `order`, `name`, `ageGroup` (`adult` | `child` | `infant` | `staff`), `rsvp` (`pending` | `confirmed` |
   `declined`), `partnerId?` (simétrico), `parentIds?` (qualquer um menos `staff`, até 2 adultos), `affinityLevels`
-  (`number[]`, 1-based, `[]` = sem nível), `host?` (dono da festa, seção 17), `tableId?` + `tableLocked?` (só
+  (`number[]`, 1-based, `[]` = sem nível), `host?` (dono da festa, seção 17), `needsSeat?` (só bebê: tem
+  cadeira própria, mais de 6 meses), `tableId?` + `tableLocked?` (só
   quando fixado à mão), `phone?`, `dietary?`, `notes?`.
   - Faixas: `infant` = até 3 anos (não paga), `child` = 4 a 12 (menu infantil), `adult` = 13+, `staff` = equipe de
     fornecedor (fotógrafos etc.): **não é convidado**, não entra em mínimos, faixas nem contagens de convidados; tem
@@ -155,7 +157,7 @@ Resumo:
   `email`, `website`, `address`), `includes`, `excludes`, `notes`, `validUntil?`.
 - `Task`: `title`, `dueDate`, `assignee` (nome de uma pessoa com aparelho aprovado), `done`, `doneAt?`,
   `budgetCategory?`, `notes?`, `order`.
-- `PartyTable`: `name` ("Mesa 1", "Fila A"), `capacity` (lugares, ou lugares por fila no layout `rows`),
+- `PartyTable`: `name` ("Mesa 1"), `capacity` (lugares),
   `affinityLevel?`, `order`.
 - `DocKind` (`guest` | `budget` | `task` | `table`): nomes usados pela sincronização e pela fila.
 
@@ -222,6 +224,10 @@ consegue pegá-lo).
     log de atividade, importar, exportar, listar/esvaziar lixeira. `approveAccessRequest` também aceita
     `x-admin-key` (recuperação).
   - O resto exige um token válido.
+  - **Configurações da festa só pelo admin, no servidor:** em `POST mutations`, toda op com `target: 'event'`
+    (`put`, `patch` ou `delete`) de um aparelho `user` responde `refused` com `event-admin-only`, sem ler nem gravar
+    o evento; as outras ops da mesma chamada seguem normalmente. O papel vem da linha do token, nunca do corpo. Esconder
+    Configurações e os controles de layout/lugares em Mesas no app é só conveniência.
   - `LOGGED` (log de atividade): criar/aprovar/recusar pedido, bootstrap, revogar aparelho, mudar papel, import,
     export, todo DELETE, restaurar/esvaziar lixeira e toda recusa 401/403 nessas rotas.
 - Manter pelo menos um aparelho admin (`last-admin`).
@@ -305,11 +311,15 @@ de teste: skill `festa-rules`.
 - Organização **sempre automática** (seção 20). Mesas com nome e capacidade (padrão do evento,
   `defaultTableCapacity`, a confirmar com o espaço; `tableCapacityConfirmed: false` mostra aviso).
 - O convidado só grava `tableId` + `tableLocked: true` quando é **fixado** à mão; o resto é calculado no cliente.
-- Ocupação conta pessoas com status efetivo conforme a base de cálculo. Bebê ocupa lugar conforme
-  `infantTakesSeat` **[Em aberto]**. A equipe senta junta na "Mesa da equipe" (`PartyTable.forStaff`).
-- Tela: seletor do layout (Mesas separadas | Em fila; em fila só "lugares livres" e a estimativa de filas),
+- Ocupação conta pessoas com status efetivo conforme a base de cálculo. **Bebê com mais de 6 meses tem cadeira
+  própria**: marcado `needsSeat` no convidado ("Precisa de cadeira"), ocupa lugar; sem a marca, não ocupa. Criança,
+  adulto e equipe sempre ocupam. A equipe senta junta na "Mesa da equipe" (`PartyTable.forStaff`).
+- Tela: seletor do layout (Lugar marcado | Lugar livre; lugar livre mostra só pessoas e cadeiras, sem mesas, sem
+  lugares por mesa e sem aviso de capacidade),
   indicador "Automático", mesas agrupadas por nível com ocupação
-  (`9 de 10`), aviso de capacidade, lista "Sem mesa", ações fixar / soltar.
+  (`9 de 10`), aviso de capacidade, lista "Sem mesa", ações fixar / soltar. Layout, lugares por mesa e "Confirmei"
+  mudam o evento: só o admin altera (para `user` aparecem só para leitura; a API recusa com `event-admin-only`).
+  Criar mesa e fixar / soltar continuam para todos.
 
 ### 7.5 Lixeira e desfazer
 
@@ -344,8 +354,14 @@ at }` vai para a fila **antes** da chamada à API; a tela já mostra o resultado
     lados ou de nenhum.
 - **Indicador** no topo: Sincronizado / Salvando / Offline · N alterações / N conflitos / última sincronização.
 - Um 401 para o envio sem apagar a fila; como o token cai, o aparelho sai da conta, e sair da conta apaga a cópia,
-  a fila e os conflitos daquela pessoa (aparelho compartilhado). "Atualizar dados" limpa a
-  cópia local, nunca a fila.
+  a fila e os conflitos daquela pessoa (aparelho compartilhado).
+- **Atualizar dados** (Mais › Este aparelho, qualquer aparelho aprovado; `core/data-refresh.ts` sobre
+  `Sync.reload`): apaga a cópia local do evento e baixa tudo de novo (`GET /api/sync` sem cursor, `full: true`). Pede
+  confirmação. Mantém o token e a identidade (sem nova aprovação), a fila e os conflitos. Antes envia a fila; se ainda
+  sobrar alteração aguardando (offline ou falha), **não apaga nada** e diz quantas faltam. Offline o botão fica
+  desabilitado com o motivo; nunca apaga offline. A cópia antiga só sai na mesma transação em que a nova entra, então
+  uma falha no download deixa a cópia como estava. Mostra o andamento (enviando / baixando) e o resultado; as telas
+  leem o `Store` e já mostram os dados novos.
 - iPhone: o PWA instalado tem armazenamento separado do Safari. A tela de acesso orienta a instalar primeiro
   (Compartilhar → Adicionar à Tela de Início) e só então pedir acesso.
 
@@ -388,6 +404,8 @@ Mesma origem do app (API gerenciada do Static Web App), sem CORS. Token no heade
     `chooseBudget` e rebaixa a anterior.
   - `delete`: soft delete + lixeira; responde `{ undoId }`. Excluir um convidado limpa os vínculos dos outros. O
     evento não se exclui.
+  - Ops com `target: 'event'` só valem para aparelho `admin`; de `user` respondem `refused` com `event-admin-only`
+    (o app descarta a op e mostra o motivo, sem reenviar), e o resto da chamada é aplicado.
   - Op inválida responde `refused` com o código; a chamada inteira só falha por erro de armazenamento (o app reenvia, e
     os `opId` já aplicados respondem `applied` sem gravar). Uma chamada com `delete` gera linha no log.
 - Import: arquivo com problemas = 400 `import-invalid` com `{ issues, warnings, summary: null }` no corpo; `replace`
@@ -438,8 +456,9 @@ depois de anonimizados.
    Exportar, Importar, CSV.
 9. **Importar:** escolher arquivo, resumo do que entra (novos / atualizados por tipo), avisos "a conferir", modo
    Juntar / Substituir, confirmar.
-10. **Configurações:** dados do evento (nome, data, teto, base da contagem, mesas), "Atualizar
-    dados" (limpa a cópia local, nunca a fila). Sem tema nem idioma (seguem o aparelho).
+10. **Configurações** (só admin; a API recusa a mudança do evento vinda de `user` com `event-admin-only`): dados do
+    evento (nome, data, teto, base da contagem, mesas). Sem tema nem idioma (seguem o aparelho). "Atualizar dados"
+    fica em Mais › Este aparelho, para todo aparelho aprovado (seção 8).
 
 ---
 
@@ -589,16 +608,14 @@ Decidido:
 
 **[Em aberto]** (perguntar antes de implementar a parte afetada):
 
-1. **Bebês ocupam lugar na mesa?** As seções 5, 7.4 e 20 assumem `infantTakesSeat: true` por padrão; a especificação
-   original dizia "v1: não".
-2. **Mesas do espaço separadas ou em fila** (`tableLayout`) e **capacidade por mesa** (10 a confirmar,
-   `tableCapacityConfirmed`).
-3. **Seções de tarefas:** cinco seções (7.3) ou as três do mockup (Atrasadas / Próximas / Feitas). A spec vale até
+1. **Capacidade por mesa** (10 a confirmar com o espaço, `tableCapacityConfirmed`). Decidido: bebê com mais de 6
+   meses tem cadeira própria (`needsSeat`); lugar marcado ou livre é uma configuração do espaço (`tableLayout`).
+2. **Seções de tarefas:** cinco seções (7.3) ou as três do mockup (Atrasadas / Próximas / Feitas). A spec vale até
    decisão em contrário.
-4. **Preços abaixo do mínimo de adultos** nas propostas recebidas são exemplos até o espaço confirmar.
-5. **Mockups no repositório:** só como `docs/mockups.html` anonimizado (hoje fora do repositório).
-6. **Ambiente do e2e:** Azurite + `func` ou host de desenvolvimento sobre os fakes (seção 14).
-7. **Rate limit em memória** é por instância da API gerenciada; aceitar ou pedir outra solução antes de qualquer
+3. **Preços abaixo do mínimo de adultos** nas propostas recebidas são exemplos até o espaço confirmar.
+4. **Mockups no repositório:** só como `docs/mockups.html` anonimizado (hoje fora do repositório).
+5. **Ambiente do e2e:** Azurite + `func` ou host de desenvolvimento sobre os fakes (seção 14).
+6. **Rate limit em memória** é por instância da API gerenciada; aceitar ou pedir outra solução antes de qualquer
    recurso novo.
 
 ---
@@ -657,7 +674,7 @@ pais na lista entra na família do primeiro deles (pela ordem da lista) levando 
 (avós → filho adulto → neto); dados com ciclo de pais não travam: quem está no ciclo fica com a própria família. Quem
 não vai (`declined` efetivo, incluindo criança sem pai ou mãe indo) fica de fora; a equipe vai para a mesa dela (passo
 5b). Lugares = adultos + crianças +
-bebês (quando `infantTakesSeat`).
+bebês com cadeira própria (`needsSeat`, mais de 6 meses).
 
 **Passos:**
 
@@ -692,17 +709,17 @@ Sem aleatoriedade.
 vai com os pais; filha adulta senta com os pais e leva o par; criança sem pai nem mãe indo não é alocada; equipe junta na mesa da equipe; sem nível preenche sobras; fixado não
 se move; capacidade padrão vs. por mesa; mesma entrada → mesma saída.
 
-### 20.1 Layout do espaço: mesas separadas ou em fila
+### 20.1 Layout do espaço: lugar marcado ou lugar livre
 
-`tableLayout`: `'separate' | 'rows'` (padrão `separate`; **[Em aberto]** confirmar com o espaço).
+`tableLayout`: `'separate' | 'rows'` (padrão `separate`), uma configuração do espaço. Na tela: "Lugar marcado" e
+"Lugar livre" (o valor `rows` ficou pelo histórico dos dados).
 
 - **`separate`:** vale tudo acima, incluindo coringa e mesas "Sem nível".
-- **`rows`** (mesa corrida): **não há lugar marcado**, cada um senta onde quiser. Ou tem mesa marcada (`separate`)
-  ou não tem nada: o algoritmo não aloca ninguém (nem donos, nem fixados), não há "Sem mesa" nem avisos. A tela só
-  mostra quantas pessoas vão e a estimativa de filas (`capacidade` = lugares por fila; bebê ocupa lugar só com
-  `infantTakesSeat`).
-- `wildcardMode`, níveis por mesa, Mesa dos donos, Mesa da equipe e fixação só se aplicam a `separate`. Em fila a
-  equipe conta na estimativa de lugares.
+- **`rows`** (lugar livre): **não há lugar marcado**, cada um senta onde quiser. Ou tem lugar marcado
+  (`separate`) ou não tem nada: o algoritmo não aloca ninguém (nem donos, nem fixados), não há "Sem mesa" nem
+  avisos. A tela só mostra quantas pessoas vão e quantas cadeiras precisam (bebê só com `needsSeat`; a equipe conta).
+- `wildcardMode`, níveis por mesa, Mesa dos donos, Mesa da equipe, fixação e lugares por mesa só se aplicam a
+  `separate`.
 
 ### 20.2 Organização sempre automática
 

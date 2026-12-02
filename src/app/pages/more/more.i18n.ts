@@ -112,6 +112,39 @@ export const MORE_TEXT = {
     pt: 'Atualizações só funcionam no app publicado.',
     en: 'Updates only work in the published app.',
   },
+  refreshData: { pt: 'Atualizar dados', en: 'Refresh data' },
+  refreshing: { pt: 'Atualizando…', en: 'Refreshing…' },
+  refreshHint: {
+    pt: 'Apaga a cópia deste aparelho e baixa tudo de novo. O acesso continua o mesmo.',
+    en: 'Drops this device’s copy and downloads everything again. Your access stays the same.',
+  },
+  refreshOffline: {
+    pt: 'Sem internet: os dados só são atualizados com conexão, e nada é apagado offline.',
+    en: 'No internet: data is only refreshed online, and nothing is dropped while offline.',
+  },
+  refreshConfirm: {
+    pt: 'Apagar a cópia deste aparelho e baixar tudo de novo? As alterações que ainda não subiram são enviadas antes.',
+    en: 'Drop this device’s copy and download everything again? Changes not sent yet go first.',
+  },
+  refreshSending: { pt: 'Enviando as alterações deste aparelho…', en: 'Sending this device’s changes…' },
+  refreshDownloading: { pt: 'Baixando todos os dados…', en: 'Downloading all the data…' },
+  refreshDone: { pt: 'Pronto: os dados foram baixados de novo.', en: 'Done: the data was downloaded again.' },
+  refreshPendingOne: {
+    pt: '1 alteração ainda não foi enviada, então nada foi apagado. Tente de novo quando ela subir.',
+    en: '1 change has not been sent yet, so nothing was dropped. Try again once it is sent.',
+  },
+  refreshPendingMany: {
+    pt: '{n} alterações ainda não foram enviadas, então nada foi apagado. Tente de novo quando elas subirem.',
+    en: '{n} changes have not been sent yet, so nothing was dropped. Try again once they are sent.',
+  },
+  refreshOfflineResult: {
+    pt: 'Sem internet, então nada foi apagado. Tente de novo com conexão.',
+    en: 'No internet, so nothing was dropped. Try again when you are online.',
+  },
+  refreshFailed: {
+    pt: 'Não deu para baixar os dados agora, então nada foi apagado. Tente de novo.',
+    en: 'Could not download the data right now, so nothing was dropped. Try again.',
+  },
   signOut: { pt: 'Sair deste aparelho', en: 'Sign out of this device' },
   signOutConfirm: {
     pt: 'Sair deste aparelho? Para voltar, será preciso pedir acesso de novo.',

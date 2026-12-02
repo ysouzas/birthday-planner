@@ -4,6 +4,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { EventState } from '@core/event-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
+import { Identity } from '@core/identity';
 import { TablesState } from '@core/tables-state';
 import { TABLE_LAYOUTS } from '@shared/models';
 import { MAX_TABLE_CAPACITY } from '@shared/seating';
@@ -31,9 +32,9 @@ interface Pinning {
 
 /**
  * "Mesas por afinidade" (docs/SPEC.md sections 7.4, 17 and 20; docs/ui.md): the seating is always automatic, derived
- * with `autoSeat` from the guests, tables and event settings and never stored. The person sets the layout and the
- * default capacity, confirms the capacity with the venue, creates tables and pins (or unpins) someone by hand; only
- * those writes reach the queue.
+ * with `autoSeat` from the guests, tables and event settings and never stored. An admin sets the layout and the
+ * default capacity and confirms the capacity with the venue (event settings: the API refuses them from any other
+ * device); anyone creates tables and pins (or unpins) someone by hand. Only those writes reach the queue.
  */
 @Component({
   selector: 'app-tables',
@@ -49,6 +50,8 @@ export class Tables {
   protected readonly t = this.i18n.for(TABLES_TEXT);
 
   protected readonly event = this.eventState.event;
+  /** Event settings are offered to admins only, so a user device never queues a change the API would refuse. */
+  protected readonly canEditSettings = inject(Identity).isAdmin;
   protected readonly view = computed(() => {
     const event = this.event();
     return event ? seatingView(this.guests.guests(), this.tables.tables(), event) : null;
@@ -153,17 +156,22 @@ export class Tables {
   // Event settings -------------------------------------------------------------------------------------------------
 
   protected setLayout(tableLayout: TableLayout): void {
-    if (this.event()?.tableLayout !== tableLayout) {
+    if (this.canEditSettings() && this.event()?.tableLayout !== tableLayout) {
       void this.eventState.patch({ tableLayout });
     }
   }
 
   protected confirmCapacity(): void {
-    void this.eventState.patch({ tableCapacityConfirmed: true });
+    if (this.canEditSettings()) {
+      void this.eventState.patch({ tableCapacityConfirmed: true });
+    }
   }
 
   /** Whole seats from 1 to the maximum; anything else puts the current value back and says why. */
   protected setCapacity(input: HTMLInputElement): void {
+    if (!this.canEditSettings()) {
+      return;
+    }
     const current = this.event()?.defaultTableCapacity;
     const value = Number(input.value);
     const valid = input.value.trim() !== '' && Number.isInteger(value) && value >= 1 && value <= MAX_TABLE_CAPACITY;

@@ -116,6 +116,8 @@ Always the full envelope, even for one budget:
 - `ageGroup` by age on the party date: up to 3 years `infant`, 4 to 12 `child`, 13+ `adult`; vendor crew
   (photographers, staff the venue must feed) `staff`, with no partner, no parents and `affinityLevels: []`. Age unknown
   for a child → ask; never guess between `infant` and `child` (it changes the price).
+- `needsSeat: true` only on an `infant` over 6 months on the party date (own chair at the table); younger babies
+  leave it out. Unknown → ask.
 - `rsvp`: `confirmed` for "sim / vai / confirmado / ✓", `declined` for "não / não vai / ✗", otherwise `pending`.
 - **Couples are symmetric:** if A has `partnerId: B`, then B has `partnerId: A`. One partner per person. A couple must
   be clear in the list ("A e B", "A + esposa"); a nameless plus-one ("A + esposa") becomes its own guest named after the

@@ -344,3 +344,109 @@ describe('Sync', () => {
     expect(api.push).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Sync.reload ("Atualizar dados")', () => {
+  useFakeIndexedDb();
+
+  beforeEach(() => {
+    useSyncFakeTimers();
+    visibility = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Started with g1 and g2 in the copy at cursor T1. */
+  async function started() {
+    const ctx = setup();
+    ctx.api.pull.mockResolvedValueOnce(
+      syncAnswer({ full: true, cursor: T1, docs: { guest: [guest('g1'), guest('g2')] } })
+    );
+    await ctx.sync.start();
+    return ctx;
+  }
+
+  it('downloads the whole event again with no cursor and replaces the copy, on screen and on disk', async () => {
+    const { api, sync, store, guests } = await started();
+    api.pull.mockResolvedValueOnce(
+      syncAnswer({ full: true, cursor: T2, docs: { guest: [guest('g1', { updatedAt: T2, name: 'Guest C' })] } })
+    );
+
+    expect(await sync.reload()).toBe(true);
+    expect(api.pull).toHaveBeenLastCalledWith(null);
+    expect(ids(guests.guests())).toEqual(['g1']); // g2 was gone from the server without a tombstone here
+    expect(guests.get('g1')?.name).toBe('Guest C');
+    expect(store.cursor()).toBe(T2);
+    expect(TestBed.inject(Identity).signedIn()).toBe(true);
+    const db = await openDB(DB_NAME);
+    expect(await db.getAllKeys('docs')).toEqual(['guest:g1']);
+    expect(await db.get('meta', 'cursor')).toBe(T2);
+    db.close();
+
+    await advance(POLL_MS);
+    expect(api.pull).toHaveBeenLastCalledWith(T2); // back to incremental pulls
+  });
+
+  it('sends the waiting changes first, then downloads', async () => {
+    const { api, sync, guests } = await started();
+    await guests.patch('g1', { rsvp: 'confirmed' });
+    api.pull.mockResolvedValueOnce(syncAnswer({ full: true, cursor: T2, docs: { guest: [guest('g1')] } }));
+
+    expect(await sync.reload()).toBe(true);
+    expect(api.push).toHaveBeenCalledTimes(1);
+    expect(api.push.mock.invocationCallOrder[0]).toBeLessThan(api.pull.mock.invocationCallOrder[1]);
+    expect(api.pull).toHaveBeenLastCalledWith(null);
+    expect(sync.pendingCount()).toBe(0);
+  });
+
+  it('keeps the copy and the queue when the changes could not be sent', async () => {
+    const { api, sync, guests } = await started();
+    api.push.mockRejectedValue(httpError(503));
+    await guests.patch('g1', { rsvp: 'confirmed' });
+
+    expect(await sync.reload()).toBe(false);
+    expect(sync.pendingCount()).toBe(1);
+    expect(api.pull).toHaveBeenCalledTimes(1); // only the first sync of start()
+    expect(ids(guests.guests())).toEqual(['g1', 'g2']);
+    expect(guests.get('g1')?.rsvp).toBe('confirmed');
+  });
+
+  it('keeps the copy when the download fails, and the retries stay incremental', async () => {
+    const { api, sync, guests } = await started();
+    api.pull.mockRejectedValueOnce(httpError(503));
+
+    expect(await sync.reload()).toBe(false);
+    expect(api.pull).toHaveBeenLastCalledWith(null);
+    expect(ids(guests.guests())).toEqual(['g1', 'g2']);
+
+    await advance(RETRY_BASE_MS);
+    expect(api.pull).toHaveBeenLastCalledWith(T1);
+  });
+
+  it('calls nothing while the device is offline', async () => {
+    const { api, sync, guests } = await started();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    window.dispatchEvent(new Event('offline'));
+
+    expect(await sync.reload()).toBe(false);
+    expect(api.pull).toHaveBeenCalledTimes(1);
+    expect(ids(guests.guests())).toEqual(['g1', 'g2']);
+  });
+
+  it('waits for a sync under way, then downloads everything', async () => {
+    const { api, sync } = await started();
+    let answer: (value: ReturnType<typeof syncAnswer>) => void = () => undefined;
+    api.pull
+      .mockImplementationOnce(() => new Promise(resolve => (answer = resolve)))
+      .mockResolvedValueOnce(syncAnswer({ full: true, cursor: T2 }));
+    await advance(POLL_MS); // the poll is now waiting for its answer
+    const reloading = sync.reload();
+    answer(syncAnswer({ cursor: T1 }));
+
+    expect(await reloading).toBe(true);
+    expect(api.pull.mock.calls.map(([since]) => since)).toEqual([null, T1, null]);
+  });
+});

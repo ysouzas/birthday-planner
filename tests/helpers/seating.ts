@@ -37,7 +37,6 @@ export function smallParty(): { guests: Guest[]; tables: PartyTable[]; event: Ev
     event: eventDoc({
       defaultTableCapacity: 4,
       affinityLabels: ['Close family', 'Family', 'Friends'],
-      infantTakesSeat: false,
     }),
   };
 }

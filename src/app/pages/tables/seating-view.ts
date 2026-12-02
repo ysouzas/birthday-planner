@@ -1,4 +1,4 @@
-import { attendingGuests, effectiveRsvp, families, guestsById, isStaff } from '@shared/guests';
+import { attendingGuests, effectiveRsvp, families, guestsById, isStaff, takesSeat } from '@shared/guests';
 import { autoSeat } from '@shared/seating';
 
 import type { EventDoc, Guest, Id, PartyTable } from '@shared/models';
@@ -65,8 +65,10 @@ export interface SeatingView {
   seated: number;
   /** Attending people who sit at tables (staff never do), seated or not. */
   people: number;
-  /** Tables with someone at them; layout `rows`: the rows the people need. */
+  /** Tables with someone at them (none with free seating). */
   usedTables: number;
+  /** Chairs the attending people need (a baby only with their own chair); free seating counts the crew too. */
+  seats: number;
   warnings: SeatingWarning[];
 }
 
@@ -85,7 +87,7 @@ export function seatingView(guests: readonly Guest[], tables: readonly PartyTabl
   const attending = attendingGuests(guests, event.headcountBasis).filter(guest => !isStaff(guest));
   if (event.tableLayout === 'rows') {
     // The crew needs seats along the rows too.
-    return freeSeatingView(attendingGuests(guests, event.headcountBasis), event);
+    return freeSeatingView(attendingGuests(guests, event.headcountBasis));
   }
   const seating = autoSeat(guests, tables, event);
   const byId = guestsById(guests);
@@ -134,6 +136,7 @@ export function seatingView(guests: readonly Guest[], tables: readonly PartyTabl
     seated: seating.tableOf.size,
     people: seatedPeople(seating),
     usedTables: seating.tables.filter(table => table.guestIds.length > 0).length,
+    seats: seating.tables.reduce((sum, table) => sum + table.seatsTaken, 0),
     warnings: seating.warnings,
   };
 }
@@ -150,10 +153,8 @@ const noLevelFamilies = (attending: readonly Guest[]): Guest[] =>
 
 const seatedPeople = (seating: SeatingResult): number => seating.tableOf.size + seating.unseated.length;
 
-/** Layout `rows`: nobody has a seat, people sit where they like; only how many come and the rows they need. */
-function freeSeatingView(attending: readonly Guest[], event: EventDoc): SeatingView {
-  // Everyone counts as a person; an infant takes a seat only with `infantTakesSeat` (as at separate tables).
-  const seats = attending.filter(guest => guest.ageGroup !== 'infant' || event.infantTakesSeat).length;
+/** Free seating (layout `rows`): nobody has a seat; only how many come and the chairs they need. */
+function freeSeatingView(attending: readonly Guest[]): SeatingView {
   return {
     blocks: [],
     tables: [],
@@ -161,7 +162,8 @@ function freeSeatingView(attending: readonly Guest[], event: EventDoc): SeatingV
     noLevel: [],
     seated: 0,
     people: attending.length,
-    usedTables: Math.ceil(seats / Math.max(1, event.defaultTableCapacity)),
+    usedTables: 0,
+    seats: attending.filter(takesSeat).length,
     warnings: [],
   };
 }

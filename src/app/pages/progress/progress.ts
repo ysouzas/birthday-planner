@@ -32,7 +32,8 @@ export class Progress {
     { label: 'stepBudgets', done: true },
     { label: 'stepTasksTables', done: true },
     { label: 'stepOffline', done: true },
-    { label: 'stepData', done: false },
+    { label: 'stepData', done: true },
+    { label: 'stepAffinity', done: false },
   ];
 
   protected readonly doneCount = this.steps.filter(step => step.done).length;

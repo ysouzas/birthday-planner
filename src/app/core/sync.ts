@@ -74,6 +74,8 @@ export class Sync {
   private again = false;
   private blocked = false;
   private attempt = 0;
+  /** Set by `reload`: the next pull leaves the cursor out (the whole event), once nothing is waiting to be sent. */
+  private fullPull = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private unsubscribe: (() => void)[] = [];
 
@@ -122,6 +124,26 @@ export class Sync {
     return this.run();
   }
 
+  /**
+   * "Atualizar dados": sends the queue, then downloads the whole event again (no cursor). The full answer replaces
+   * the copy in one transaction and leaves the queue and the conflicts alone, so the old copy is dropped only once
+   * the new one is here: offline or after a failure it stays as it was. Nothing is downloaded while a change is
+   * still waiting. True once the full copy landed.
+   */
+  async reload(): Promise<boolean> {
+    const generation = this.generation;
+    this.fullPull = true;
+    try {
+      // A cycle under way may have pulled with the cursor already: wait for it, then run one of our own.
+      await this.running;
+      this.attempt = 0;
+      await this.run();
+      return generation === this.generation && !this.fullPull;
+    } finally {
+      this.fullPull = false;
+    }
+  }
+
   /** Decides one clashing field of a conflict ("Manter a minha" / "Usar a outra versão"). */
   resolveConflict(opId: string, field: string, choice: ConflictChoice): Promise<void> {
     return this.queue.resolve(opId, field, choice);
@@ -148,6 +170,7 @@ export class Sync {
     this.blocked = false;
     this.again = false;
     this.attempt = 0;
+    this.fullPull = false;
     this.running = null;
     this.phase.set('syncing');
     this.clearTimer();
@@ -238,9 +261,14 @@ export class Sync {
   }
 
   private async pull(generation: number): Promise<void> {
-    const response = await this.api.pull(this.store.cursor());
+    // The whole event only with an empty queue: a change that did not reach the server keeps the copy it was made on.
+    const full = this.fullPull && this.queue.pendingCount() === 0;
+    const response = await this.api.pull(full ? null : this.store.cursor());
     if (generation === this.generation) {
       await this.store.applySync(response, new Date().toISOString());
+      if (full && response.full) {
+        this.fullPull = false;
+      }
     }
   }
 

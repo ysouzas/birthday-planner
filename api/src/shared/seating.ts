@@ -22,6 +22,7 @@ import {
   optional,
   requiredText,
   sanitizePatch,
+  takesSeat,
 } from './guests.js';
 import type { FieldReaders, PatchResult } from './guests.js';
 import type { BaseDoc, EventDoc, Guest, Id, PartyTable, WildcardMode } from './models.js';
@@ -29,7 +30,7 @@ import type { BaseDoc, EventDoc, Guest, Id, PartyTable, WildcardMode } from './m
 /** The event settings seating depends on. */
 export type SeatingSettings = Pick<
   EventDoc,
-  'headcountBasis' | 'tableLayout' | 'wildcardMode' | 'defaultTableCapacity' | 'infantTakesSeat' | 'maxTables'
+  'headcountBasis' | 'tableLayout' | 'wildcardMode' | 'defaultTableCapacity' | 'maxTables'
 >;
 
 /** Tables previously given to each guest (`SeatingResult.tableOf` of the last run), for stability and moves. */
@@ -49,7 +50,7 @@ export interface SeatedTable {
   capacity: number;
   /** In seat order (pinned first, then families: adults then children). */
   guestIds: Id[];
-  /** Seats taken; an infant takes one only with `infantTakesSeat`. */
+  /** Seats taken; a baby takes one only with their own chair (`needsSeat`). */
   seatsTaken: number;
 }
 
@@ -136,7 +137,7 @@ class SeatingPlan {
   }
 
   seatsOf(guest: Guest): number {
-    return guest.ageGroup === 'infant' && !this.settings.infantTakesSeat ? 0 : 1;
+    return takesSeat(guest) ? 1 : 0;
   }
 
   seatsOfAll(guests: readonly Guest[]): number {

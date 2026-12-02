@@ -9,7 +9,6 @@ const SETTINGS: SeatingSettings = {
   tableLayout: 'separate',
   wildcardMode: 'fill-then-group',
   defaultTableCapacity: 10,
-  infantTakesSeat: true,
 };
 
 let nextOrder = 1;
@@ -139,12 +138,19 @@ describe('autoSeat: families', () => {
     expect(layout(result)).toEqual({ t1: ['a'] });
   });
 
-  it('infants take a seat only with infantTakesSeat', () => {
-    const list = [...couple('p1', 'p2', [1]), guest('b1', [], { ageGroup: 'infant', parentIds: ['p1'] })];
-    const without = autoSeat(list, [table('t1', 2, 1)], { ...SETTINGS, infantTakesSeat: false });
-    expect(without.tables[0]).toMatchObject({ guestIds: ['p1', 'p2', 'b1'], seatsTaken: 2 });
-    const withSeat = autoSeat(list, [table('t1', 2, 1)], { ...SETTINGS, defaultTableCapacity: 3 });
+  it('a baby takes a seat only with their own chair (needsSeat, over 6 months)', () => {
+    const baby = (fields: Partial<Guest> = {}): Guest =>
+      guest('b1', [], { ageGroup: 'infant', parentIds: ['p1'], ...fields });
+    const lap = autoSeat([...couple('p1', 'p2', [1]), baby()], [table('t1', 2, 1)], SETTINGS);
+    expect(lap.tables[0]).toMatchObject({ guestIds: ['p1', 'p2', 'b1'], seatsTaken: 2 });
+    const chair = [...couple('p1', 'p2', [1]), baby({ needsSeat: true })];
+    const withSeat = autoSeat(chair, [table('t1', 2, 1)], { ...SETTINGS, defaultTableCapacity: 3 });
     expect(layout(withSeat)).toEqual({ t1: [], 'auto-1-1': ['p1', 'p2', 'b1'] });
+  });
+
+  it('needsSeat means nothing for children and adults: they always take a seat', () => {
+    const list = [guest('a', [1], { needsSeat: false }), kid('k', ['a'], { needsSeat: false })];
+    expect(autoSeat(list, [table('t1', 2, 1)], SETTINGS).tables[0]).toMatchObject({ seatsTaken: 2 });
   });
 
   it('a family larger than a table stays unseated with a warning', () => {

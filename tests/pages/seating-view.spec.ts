@@ -67,20 +67,22 @@ describe('seatingView', () => {
     expect(fits).toMatchObject({ tone: 'ok', over: 0, fill: 50 });
   });
 
-  it('rows: no tables or seats, only the people who come and the rows they need', () => {
+  it('free seating: no tables or seats, only the people who come and the chairs they need', () => {
     const { guests, tables, event } = smallParty();
     const view = seatingView(guests, tables, { ...event, tableLayout: 'rows' });
     expect(view).toMatchObject({ blocks: [], tables: [], unseated: [], noLevel: [], seated: 0, warnings: [] });
-    expect(view.people).toBe(8);
-    expect(view.usedTables).toBe(2);
+    expect(view).toMatchObject({ people: 8, seats: 7, usedTables: 0 });
   });
 
-  it('rows: an infant needs a seat only when infants take a seat', () => {
+  it('free seating: a baby needs a chair only with needsSeat', () => {
     const { guests, tables, event } = smallParty();
-    const rows = { ...event, tableLayout: 'rows' as const, defaultTableCapacity: 3 };
-    expect(seatingView(guests, tables, rows).usedTables).toBe(3);
-    expect(seatingView(guests, tables, { ...rows, infantTakesSeat: true, defaultTableCapacity: 4 }).usedTables).toBe(2);
-    expect(seatingView(guests, tables, { ...rows, defaultTableCapacity: 7 }).usedTables).toBe(1);
-    expect(seatingView(guests, tables, { ...rows, infantTakesSeat: true, defaultTableCapacity: 7 }).usedTables).toBe(2);
+    const withChair = guests.map(member => (member.id === 'i1' ? { ...member, needsSeat: true } : member));
+    expect(seatingView(withChair, tables, { ...event, tableLayout: 'rows' }).seats).toBe(8);
+  });
+
+  it('assigned seats: the chairs taken at the tables', () => {
+    const { guests, tables, event } = smallParty();
+    const view = seatingView(guests, tables, event);
+    expect(view.seats).toBe(view.tables.reduce((sum, table) => sum + table.seatsTaken, 0));
   });
 });

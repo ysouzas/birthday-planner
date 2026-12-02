@@ -17,7 +17,6 @@ export const SETTINGS_FIELDS = [
   'wildcardMode',
   'defaultTableCapacity',
   'tableCapacityConfirmed',
-  'infantTakesSeat',
   'maxTables',
 ] as const satisfies readonly (keyof EventSettings)[];
 export type SettingsField = (typeof SETTINGS_FIELDS)[number];
@@ -33,7 +32,6 @@ export interface SettingsModel {
   wildcardMode: WildcardMode;
   defaultTableCapacity: string;
   tableCapacityConfirmed: boolean;
-  infantTakesSeat: boolean;
   maxTables: string;
 }
 
@@ -67,7 +65,6 @@ export function modelOf(event: EventDoc | null): SettingsModel {
     wildcardMode: settings.wildcardMode,
     defaultTableCapacity: String(settings.defaultTableCapacity),
     tableCapacityConfirmed: settings.tableCapacityConfirmed,
-    infantTakesSeat: settings.infantTakesSeat,
     maxTables: numberText(event?.maxTables),
   };
 }
@@ -85,7 +82,6 @@ function candidateOf(model: SettingsModel): Record<SettingsField, unknown> {
     wildcardMode: model.wildcardMode,
     defaultTableCapacity: parseNumber(model.defaultTableCapacity),
     tableCapacityConfirmed: model.tableCapacityConfirmed,
-    infantTakesSeat: model.infantTakesSeat,
     maxTables: parseNumber(model.maxTables),
   };
 }

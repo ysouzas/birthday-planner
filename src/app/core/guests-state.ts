@@ -70,6 +70,11 @@ export class GuestsState extends DocState<'guest'> {
     }
   }
 
+  /** Gives a baby their own chair (over 6 months), or takes it away. */
+  setNeedsSeat(guestId: Id, on: boolean): Promise<void> {
+    return this.patch(guestId, { needsSeat: on ? true : null });
+  }
+
   /** The guest and, when both point at each other, their partner. */
   private couple(guestId: Id): Guest[] {
     const guest = this.get(guestId);

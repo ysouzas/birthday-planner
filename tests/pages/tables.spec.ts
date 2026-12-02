@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 
 import { EventState } from '@core/event-state';
 import { GuestsState } from '@core/guests-state';
+import { Identity } from '@core/identity';
 import { TablesState } from '@core/tables-state';
 import { Tables } from '@pages/tables/tables';
 
@@ -23,14 +24,16 @@ function setup(party = smallParty(), event: EventDoc | null = party.event) {
   };
   const tablesState = { tables: signal<readonly PartyTable[]>(party.tables), put: vi.fn(async () => 'new-table') };
   const eventState = { event: signal(event), patch: vi.fn(async () => undefined) };
+  const identity = { isAdmin: signal(true) };
   TestBed.configureTestingModule({
     providers: [
       { provide: GuestsState, useValue: guestsState },
       { provide: TablesState, useValue: tablesState },
       { provide: EventState, useValue: eventState },
+      { provide: Identity, useValue: identity },
     ],
   });
-  return { guestsState, tablesState, eventState };
+  return { guestsState, tablesState, eventState, identity };
 }
 
 function render(language: string): { fixture: ComponentFixture<Tables>; el: HTMLElement } {
@@ -67,7 +70,7 @@ describe('Tables', () => {
     expect(q(el, 'h1').textContent).toContain('Mesas');
     expect(q(el, '.pill-info').textContent).toContain('Automático');
     expect(q(el, '[data-testid="capacity-note"]').textContent).toContain('ainda não foi confirmada');
-    expect(q(el, '[data-testid="layout-separate"]').textContent).toContain('Mesas separadas');
+    expect(q(el, '[data-testid="layout-separate"]').textContent).toContain('Lugar marcado');
     const summary = q(el, '[data-testid="tables-summary"]').textContent ?? '';
     expect(summary).toContain('8 com mesa · 0 sem mesa');
     expect(summary).toContain('Estimativa: 3 mesas de 4 para 8 pessoas');
@@ -143,16 +146,40 @@ describe('Tables', () => {
     expect(eventState.patch).toHaveBeenCalledWith({ tableLayout: 'rows' });
   });
 
-  it('in rows nobody has a seat: free seating, only the people and the rows they need', () => {
+  it('shows a user device the event settings read only and queues no event change', async () => {
+    const { eventState, identity } = setup();
+    identity.isAdmin.set(false);
+    const { fixture, el } = render('pt-BR');
+    expect(el.querySelector('[data-testid="capacity-confirm"]')).toBeNull();
+    expect(q(el, '[data-testid="capacity-note"]').textContent).toContain('ainda não foi confirmada');
+    expect(q<HTMLButtonElement>(el, '[data-testid="layout-rows"]').disabled).toBe(true);
+    expect(q(el, '[data-testid="settings-admin-only"]').textContent).toContain('Só um administrador');
+    const input = q<HTMLInputElement>(el, '[data-testid="capacity-input"]');
+    expect(input.disabled).toBe(true);
+    input.value = '8';
+    input.dispatchEvent(new Event('change'));
+    await click(fixture, q(el, '[data-testid="layout-rows"]'));
+    expect(eventState.patch).not.toHaveBeenCalled();
+  });
+
+  it('tells an English user device who changes the settings', () => {
+    const { identity } = setup();
+    identity.isAdmin.set(false);
+    const { el } = render('en-US');
+    expect(q(el, '[data-testid="settings-admin-only"]').textContent).toContain('Only an administrator');
+  });
+
+  it('free seating: nobody has a seat, only the people and the chairs they need', () => {
     const party = smallParty();
     setup(party, { ...party.event, tableLayout: 'rows' });
     const { el } = render('pt-BR');
     expect(el.querySelector('.pill-info')).toBeNull();
     expect(el.textContent).toContain('cada um senta onde quiser');
     const summary = q(el, '[data-testid="tables-summary"]').textContent ?? '';
-    expect(summary).toContain('8 pessoas · lugares livres');
-    expect(summary).toContain('Estimativa: 2 filas de 4 para 8 pessoas');
-    expect(summary).toContain('Lugares por fila');
+    expect(summary).toContain('8 pessoas · 7 cadeiras');
+    expect(summary).not.toContain('Estimativa');
+    expect(el.querySelector('[data-testid="capacity-input"]')).toBeNull();
+    expect(el.querySelector('[data-testid="capacity-note"]')).toBeNull();
     expect(el.querySelectorAll('section h2')).toHaveLength(0);
     expect(el.querySelector('[data-testid^="chip-"]')).toBeNull();
   });

@@ -62,6 +62,11 @@ Access map (spec 6/9): `PUBLIC` = `createAccessRequest`, `accessRequestStatus`, 
 bootstrap, revoke, role change, import, export, restore, empty trash, and every 401/403 on those; `applyMutations`
 asks for its line (`logThisCall`) when the body deletes something.
 
+Per-op role rule (the one role check below the guard, in the use case `app/docs/mutations.ts` `checkAllowed`): an op
+with `target: 'event'` (any action) from a `user` caller answers `refused` `event-admin-only` before any read or
+write; the other ops of the batch still apply. The role is `caller.role` from the token row, never the body. Hiding
+Configurações and the Mesas layout/seat controls in the app is only convenience.
+
 ## Access flow (spec 6)
 - Request: client sends `{ name, deviceLabel, requestSecretHash }` (SHA-256 of 32 random bytes kept in IndexedDB).
   Server stores `Auth` row `request` / `<hash>` with an 8-char code from the look-alike-free alphabet, shown

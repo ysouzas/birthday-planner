@@ -113,40 +113,31 @@
         {{ separate() ? t('layoutHint_separate') : t('layoutHint_rows') }}
       </p>
 
-      <label [class]="labelClass">
-        {{ separate() ? t('capacity') : t('capacity_rows') }}
-        <input
-          type="text"
-          inputmode="numeric"
-          autocomplete="off"
-          data-testid="settings-capacity"
-          [class]="inputClass"
-          [formField]="settingsForm.defaultTableCapacity"
-          [attr.aria-invalid]="errorOf('defaultTableCapacity') ? true : null"
-          [attr.aria-describedby]="errorOf('defaultTableCapacity') ? 'settings-capacity-error' : null" />
-      </label>
-      @if (errorOf('defaultTableCapacity'); as error) {
-        <p id="settings-capacity-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
-      }
-
-      <label [class]="checkClass">
-        <input
-          type="checkbox"
-          class="size-5 flex-none accent-accent"
-          data-testid="settings-capacity-confirmed"
-          [formField]="settingsForm.tableCapacityConfirmed" />
-        {{ t('capacityConfirmed') }}
-      </label>
-      <label [class]="checkClass">
-        <input
-          type="checkbox"
-          class="size-5 flex-none accent-accent"
-          data-testid="settings-infant-seat"
-          [formField]="settingsForm.infantTakesSeat" />
-        {{ t('infantTakesSeat') }}
-      </label>
-
       @if (separate()) {
+        <label [class]="labelClass">
+          {{ t('capacity') }}
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            data-testid="settings-capacity"
+            [class]="inputClass"
+            [formField]="settingsForm.defaultTableCapacity"
+            [attr.aria-invalid]="errorOf('defaultTableCapacity') ? true : null"
+            [attr.aria-describedby]="errorOf('defaultTableCapacity') ? 'settings-capacity-error' : null" />
+        </label>
+        @if (errorOf('defaultTableCapacity'); as error) {
+          <p id="settings-capacity-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+        }
+
+        <label [class]="checkClass">
+          <input
+            type="checkbox"
+            class="size-5 flex-none accent-accent"
+            data-testid="settings-capacity-confirmed"
+            [formField]="settingsForm.tableCapacityConfirmed" />
+          {{ t('capacityConfirmed') }}
+        </label>
         <label [class]="labelClass">
           {{ t('maxTables') }}
           <input

@@ -78,6 +78,7 @@ export const API_ERRORS = {
   'doc-busy': 'Someone else is saving the same item. Try again',
   'doc-too-large': 'This item is too large to save',
   'event-not-deletable': 'The event itself cannot be deleted',
+  'event-admin-only': 'Only an administrator can change the party settings',
   'trash-not-found': 'This item is no longer in the trash',
   'import-invalid': 'The file has problems: nothing was imported',
   'import-replace-empty': 'An empty file cannot replace the data: nothing was imported',
