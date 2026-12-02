@@ -8,45 +8,56 @@ description: Recipe and rules for the Birthday Planner API (Azure Functions v4 m
 Spec: `docs/SPEC.md` sections 6, 8, 9. Rules here are binding; patterns come from `ysouzas/scale-tracker` (structure,
 `handle`, `tables.ts`, fakes) and `ysouzas/price-tracker` (device auth, audit, activity log, trash, rate limit).
 
-## Layout
+## Layout (clean architecture: dependencies point inward)
 ```
-api/src/shared/      # DTOs + pure rules, compiled by BOTH sides; imports only from shared/ (relative .js paths)
-api/src/functions/   # thin handlers: auth, guests, budgets, tasks, tables, event, sync, mutations, trash, admin
-api/src/lib/http.ts  # json / fail / HttpError / readJson / readObject / param / handle (auth + error boundary)
-api/src/lib/auth.ts  # token hashing, device lookup (1 min cache), admin key (constant-time), caller
-api/src/lib/tables.ts# ALL Table Storage access; nothing else imports @azure/data-tables
-api/src/lib/audit.ts, rate-limit.ts
-api/tests/           # functions/, lib/, shared/, support/ (fake-tables, fake-functions, fixtures)
+api/src/shared/      # DOMAIN: DTOs + pure rules, compiled by BOTH sides; no I/O, imports only from shared/
+api/src/app/         # USE CASES: one function per action (approveRequest, patchGuest...), takes ports, no HTTP/SDK
+api/src/lib/         # ADAPTERS: tables.ts (only module importing @azure/data-tables), auth.ts, http.ts,
+                     #   rate-limit.ts, activity.ts, clock.ts (now() injectable for tests)
+api/src/functions/   # DELIVERY: thin app.http handlers + guard.ts (one preInvocation hook)
+api/tests/           # functions/, app/, lib/, shared/, support/ (fake-tables, fake-functions, fixtures)
 ```
-The API imports shared code with relative `.js` paths (`../shared/guests.js`): tsc does not rewrite aliases.
+- `shared` ← `app` ← `lib`/`functions`. A use case gets its repositories as an argument (`GuestRepo` interface in
+  `app/ports.ts`, implemented in `lib/tables.ts`), so it is tested with the in-memory fake, without Functions.
+- Clean code: small functions with one job, names from the domain (guest, budget, seat), no flags that switch
+  behaviour, no `any`, no magic numbers (named constants), early returns, comments explain *why* only.
+- The API imports shared code with relative `.js` paths (`../shared/guests.js`): tsc does not rewrite aliases.
 
 ## Every handler
 ```ts
 app.http('updateGuest', {
   methods: ['PATCH'],
-  authLevel: 'anonymous',            // auth is ours, never Functions keys
+  authLevel: 'anonymous',            // auth is ours (guard.ts), never Functions keys
   route: 'guests/{id}',
-  handler: handle({ access: 'user', logged: false }, async (request, caller) => {
+  handler: async (request) => {
+    const caller = callerOf(request);                       // set by the guard; throws if missing
     const id = docId(param(request, 'id'));                 // 1-64 of [A-Za-z0-9_-], else 400 invalid-id
-    const body = readObject(await readJson(request));       // 413 / 400 handled inside
-    const patch = sanitizeGuestPatch(body);                 // shared/: whitelist + validation, Issue on error
-    const result = await patchDoc('Guests', id, patch.fields, patch.baseUpdatedAt, caller);
-    return json(200, result);
-  }),
+    const patch = sanitizeGuestPatch(readObject(await readJson(request))); // shared/: whitelist + validation
+    return json(200, await patchGuest(guestRepo(), id, patch, caller));    // app/ use case
+  },
 });
 ```
-- `handle({ access, logged }, fn)`: `access` is **required** (`'public' | 'user' | 'admin'`) so no route can forget it.
-  It reads the token from the **`x-device-token`** header (the Static Web App reserves `Authorization` for its own
-  auth), answers 401 `unauthorized` / 403 `admin-only`, writes an activity line when `logged` (refused calls too), turns
-  `HttpError` into `{ error, code, params? }` and anything else into 500 `server-error` without details.
-- Handlers: validate, call `lib/`, return. No role checks inside, no Table Storage calls, no business math (shared/).
+- Security model = `ysouzas/price-tracker` `backend/src/lib/auth.ts` + `functions/guard.ts` (opaque tokens, not JWT:
+  a revoked device stops at once, nothing to forge, no signing key to leak):
+  - **Deny by default**: `guard.ts` registers one `app.hook.preInvocation` around every HTTP function. Only names in
+    `PUBLIC` skip the token; `ADMIN_ONLY` answers 403 `admin-only` to a `user`; `LOGGED` writes an activity line
+    (refused 401/403 too). A spec asserts every registered function name is classified, so a new route cannot
+    ship unreviewed.
+  - Token = 32 random bytes base64url, sent in **`x-device-token`** (SWA reserves `Authorization`), max 200 chars.
+    The server stores only `sha256(token)`; lookup is a point read cached 60 s per instance (max 200 entries),
+    `forgetDevice` on revoke, `lastSeenAt` written at most hourly (best effort).
+  - Admin key (`AUTH_ADMIN_KEY`, ≥ 32 chars, app setting only): `timingSafeEqual` on SHA-256 digests; off when the
+    setting is missing or short. Accepted only by `bootstrap` and the recovery approve.
+  - Caller (name, deviceId, role) comes from the token's row, never from headers or body. 401 answers carry
+    `WWW-Authenticate: DeviceToken`. Error bodies never echo input or stack traces.
+- Handlers: validate, call `app/`, return. No role checks inside (guard), no Table Storage calls, no business math.
 - `updatedBy` / `updatedAt` / audit always from `caller` on the server; never accept them from the body.
 - Errors: `fail(status, code, params?)` with a code from `shared/errors.ts` `API_ERRORS` (English text) plus its pt
   and en in `src/app/core/api-error.i18n.ts` (typed so a missing code does not compile). Never a literal message.
 
-Access map (spec 6/9): `public` = `POST auth/requests`, `POST auth/requests/status`, `POST auth/bootstrap`.
-`admin` = list/approve/reject requests, list/patch/revoke devices, activity, import, export, list/empty trash.
-`POST auth/requests/{id}/approve` also accepts `x-admin-key` (recovery). `logged` = request create/approve/reject,
+Access map (spec 6/9): `PUBLIC` = `createAccessRequest`, `accessRequestStatus`, `bootstrapAdmin`.
+`ADMIN_ONLY` = list/approve/reject requests, list/patch/revoke devices, activity, import, export, list/empty trash.
+`approveAccessRequest` also accepts `x-admin-key` (recovery). `LOGGED` = request create/approve/reject,
 bootstrap, revoke, role change, import, export, every DELETE, restore, empty trash, and every 401/403 on those.
 
 ## Access flow (spec 6)
@@ -110,5 +121,5 @@ stale ETag retry; choose budget demotes the previous; couple symmetric; soft del
 lazy cleanup. `cd api && npm run build && npm test` and root `npm run lint` before finishing.
 
 ## Never
-- `Authorization` header for our token; `any`; a second module touching Table Storage; cross-partition queries;
+- JWT or any self-contained token; `Authorization` header for our token; a route missing from guard.ts; `any`; a second module touching Table Storage; cross-partition queries;
   trusting client names/timestamps; secrets or real guest names in code, fixtures, logs or commits.

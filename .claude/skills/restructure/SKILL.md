@@ -40,7 +40,7 @@ List every problem as `file:line — kind — one-line why it hurts`. Kinds:
 
 | Kind | Looks like |
 |---|---|
-| Misplaced rule | business math in a component, handler or `tables.ts` instead of `api/src/shared/`; a role check inside a handler instead of `handle({ access })`; Table Storage calls outside `lib/tables.ts`; visible text outside `*.i18n.ts`; hex colours in components |
+| Misplaced rule | business math in a component, handler or `tables.ts` instead of `api/src/shared/`; a role check inside a handler instead of the `functions/guard.ts` sets; Table Storage calls outside `lib/tables.ts`; visible text outside `*.i18n.ts`; hex colours in components |
 | Duplicate truth | the same rule, constant, enum or DTO written twice (app and API, two screens) |
 | Hidden coupling | modules that must change together without importing each other (string keys, matching shapes, order assumptions) |
 | Needless coupling | an import only for one constant or type; a cycle; a core module that knows about a page |
