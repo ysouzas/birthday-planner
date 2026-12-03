@@ -3,9 +3,10 @@ import { computed, inject } from '@angular/core';
 import { EventState } from '@core/event-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
+import { todayIso } from '@core/local-date';
 import { headcount } from '@shared/guests';
 
-import { formatMoney, formatMoneyExact, todayIso } from './budget-view';
+import { formatMoney, formatMoneyExact } from './budget-view';
 
 import type { Signal } from '@angular/core';
 import type { Headcount } from '@shared/guests';

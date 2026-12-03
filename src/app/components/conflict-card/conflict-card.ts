@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 
 import { I18n } from '@core/i18n';
+import { listText } from '@core/list-format';
 import { Sync } from '@core/sync';
 
 import { CONFLICT_TEXT, FIELD_TEXT, VALUE_TEXT } from './conflict-card.i18n';
@@ -75,7 +76,12 @@ export class ConflictCard {
       return new Intl.NumberFormat(this.i18n.locale()).format(value);
     }
     if (Array.isArray(value)) {
-      return value.length ? value.map(item => this.format(item)).join(', ') : this.t('empty');
+      return value.length
+        ? listText(
+            this.i18n.locale(),
+            value.map(item => this.format(item))
+          )
+        : this.t('empty');
     }
     if (typeof value === 'string') {
       const key = `${this.conflict().field}.${value}`;

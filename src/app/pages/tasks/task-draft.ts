@@ -5,7 +5,6 @@ import type { BudgetCategory, IsoDate, Task } from '@shared/models';
 import type { TaskFields } from '@shared/tasks';
 
 const MS_PER_DAY = 86_400_000;
-const PAD = 2;
 
 /** What the task form holds: plain strings, as the inputs give them ('' = empty). */
 export interface TaskFormModel {
@@ -73,13 +72,6 @@ export function changedFields(task: Task, draft: TaskDraft): DocPatch<TaskFields
     patch.budgetCategory = draft.budgetCategory;
   }
   return patch;
-}
-
-/** Today on this device's calendar (not UTC: a task due today is due here), yyyy-MM-dd. */
-export function localIsoDate(now: Date): IsoDate {
-  const month = String(now.getMonth() + 1).padStart(PAD, '0');
-  const day = String(now.getDate()).padStart(PAD, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 /** Whole calendar days from `from` to `to` (negative = `to` is earlier). */

@@ -56,7 +56,7 @@ describe('Budget compare', () => {
     expect(row(el, 'Inclui')).toEqual(['Tables', '—', '—']);
     expect(row(el, 'Status')).toEqual(['Recebido', 'Recebido', 'Recebido']);
     expect(plain(byTestId(el, 'below-minimum').textContent)).toBe(
-      'Abaixo do mínimo: Venue A · Option I, Venue A · Option II. O preço por pessoa pode subir.'
+      'Abaixo do mínimo: Venue A · Option I e Venue A · Option II. O preço por pessoa pode subir.'
     );
     // The table scrolls inside its card, never the page.
     expect(byTestId(el, 'compare-scroll').className).toContain('overflow-x-auto');

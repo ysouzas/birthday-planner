@@ -5,6 +5,7 @@ import { map } from 'rxjs';
 
 import { BudgetsState } from '@core/budgets-state';
 import { I18n } from '@core/i18n';
+import { listText } from '@core/list-format';
 import { categoryRange, computeBudget, paymentSchedule } from '@shared/budgets';
 import { BUDGET_CATEGORIES } from '@shared/models';
 
@@ -99,7 +100,7 @@ export class BudgetCompare {
     const names = this.columns()
       .filter(column => column.belowMinimum)
       .map(column => column.name);
-    return names.length > 0 ? this.t('belowMinimum', { names: names.join(', ') }) : null;
+    return names.length > 0 ? this.t('belowMinimum', { names: listText(this.i18n.locale(), names) }) : null;
   });
 
   protected readonly statusPill = STATUS_PILL;
@@ -122,11 +123,11 @@ export class BudgetCompare {
 
   protected extras(budget: Budget): string {
     const included = budget.fixedItems.filter(item => item.included).map(item => item.description);
-    return included.length > 0 ? included.join(', ') : this.t('none');
+    return included.length > 0 ? listText(this.i18n.locale(), included) : this.t('none');
   }
 
   protected list(lines: readonly string[]): string {
-    return lines.length > 0 ? lines.join(', ') : this.t('none');
+    return lines.length > 0 ? listText(this.i18n.locale(), lines) : this.t('none');
   }
 
   protected choose(id: Id): void {

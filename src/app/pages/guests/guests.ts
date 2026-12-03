@@ -8,6 +8,7 @@ import { EventState } from '@core/event-state';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
+import { listText } from '@core/list-format';
 import { Store } from '@core/store';
 import { Viewport } from '@core/viewport';
 import { boxOfGuests, familyUnits } from '@shared/groups';
@@ -358,7 +359,7 @@ export class Guests {
   }
 
   private joinNames(names: string[]): string {
-    return new Intl.ListFormat(this.i18n.locale(), { type: 'conjunction' }).format(names);
+    return listText(this.i18n.locale(), names);
   }
 
   /** The text for `n` (singular or plural), or '' when there is none. */

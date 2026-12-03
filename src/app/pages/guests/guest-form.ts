@@ -4,6 +4,7 @@ import { translateApiError } from '@core/api-error.i18n';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
+import { listText } from '@core/list-format';
 import { boxOfGuests, familyOf, hostBoxIds } from '@shared/groups';
 import { guestLinkIssues, guestsById, canHaveParents, MAX_PARENTS, sanitizeGuestPatch } from '@shared/guests';
 import { AGE_GROUPS } from '@shared/models';
@@ -98,14 +99,15 @@ export class GuestForm {
   private readonly boxOf = computed(() => boxOfGuests(this.state.guests(), this.groupsState.byId()));
   /** The box of the guest's family unit (the first member in one), or '' for none. */
   protected readonly groupId = computed(() => this.boxOf().get(this.guest().id) ?? '');
-  /** The others the box applies to: the family unit (couple, children, adult children). */
-  protected readonly familyNames = computed(() => {
+  /** The others the box applies to (the family unit: couple, children, adult children), as a list; '' for none. */
+  protected readonly familyText = computed(() => {
     const id = this.guest().id;
-    return familyOf(id, this.state.guests())
+    const names = familyOf(id, this.state.guests())
       .filter(member => member.id !== id)
       .map(member => member.name);
+    return listText(this.i18n.locale(), names);
   });
-  /** "Family B (friends), Family C (acquaintances)", every family for the hosts' box, or none. */
+  /** "Family B (friends) and Family C (acquaintances)", every family for the hosts' box, or none. */
   protected readonly linksText = computed(() => {
     const box = this.groupsState.byId().get(this.groupId());
     if (!box) {
@@ -118,7 +120,9 @@ export class GuestForm {
       const other = this.groupsState.byId().get(link.groupId);
       return other ? [this.t('groupLink', { name: other.name, kind: this.t(`kind_${link.kind}`) })] : [];
     });
-    return links.length > 0 ? this.t('groupLinks', { links: links.join(', ') }) : this.t('groupLinksNone');
+    return links.length > 0
+      ? this.t('groupLinks', { links: listText(this.i18n.locale(), links) })
+      : this.t('groupLinksNone');
   });
   protected id(field: string): string {
     return `${this.uid}-${field}`;

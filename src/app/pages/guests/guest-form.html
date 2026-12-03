@@ -126,8 +126,8 @@
     @if (linksText(); as links) {
       <p data-testid="group-links">{{ links }}</p>
     }
-    @if (familyNames().length > 0) {
-      <p>{{ t('groupShared', { names: familyNames().join(', ') }) }}</p>
+    @if (familyText(); as names) {
+      <p>{{ t('groupShared', { names }) }}</p>
     }
   </div>
   @if (error('group'); as message) {

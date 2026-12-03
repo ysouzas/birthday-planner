@@ -9,18 +9,12 @@ import { GUESTS_CSV_TEXT } from './guests-csv.i18n';
 import { GroupsState } from './groups-state';
 import { GuestsState } from './guests-state';
 import { I18n } from './i18n';
+import { todayIso } from './local-date';
 
 import type { SaveResult } from './file-save';
 import type { GuestsCsvText } from './guests-csv';
 
 const JSON_INDENT = 2;
-const DATE_PAD = 2;
-
-/** The device's local date as yyyy-MM-dd, for file names. */
-export function localDate(at: Date = new Date()): string {
-  const pad = (n: number): string => String(n).padStart(DATE_PAD, '0');
-  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
-}
 
 /** What a finished export answers: how it was handed over and the file name, for the message on screen. */
 export interface ExportDone {
@@ -51,12 +45,12 @@ export class DataExport {
   /** Fetches the backup as `party-backup-YYYY-MM-DD.json`, ready for `save`. Failures stay `HttpErrorResponse`. */
   async prepareBackup(): Promise<PreparedFile> {
     const file = await this.api.exportData();
-    const fileName = `party-backup-${localDate()}.json`;
+    const fileName = `party-backup-${todayIso()}.json`;
     const blob = new Blob([JSON.stringify(file, null, JSON_INDENT)], { type: 'application/json' });
     return { blob, fileName };
   }
 
-  /** Hands a prepared file over. Call it straight from a click with nothing awaited first: the share sheet needs that tap. */
+  /** Hands a prepared file over. Call it right in a click, nothing awaited first: the share sheet needs the tap. */
   async save({ blob, fileName }: PreparedFile): Promise<ExportDone> {
     return { result: await this.files.save(blob, fileName), fileName };
   }
@@ -79,7 +73,7 @@ export class DataExport {
       rsvp: Object.fromEntries(RSVPS.map(rsvp => [rsvp, t(`rsvp_${rsvp}`)])) as GuestsCsvText['rsvp'],
     };
     const csv = guestsCsv(this.guests.guests(), this.groups.groups(), text);
-    const fileName = t('fileName', { date: localDate() });
+    const fileName = t('fileName', { date: todayIso() });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     return this.save({ blob, fileName });
   }

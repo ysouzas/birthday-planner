@@ -225,10 +225,11 @@ listens to `window`/`document`, or any formatting of dates and money. The API is
 - **Do / Don't:**
   - Never build a date, amount or list with string concatenation or manual padding for display.
   - Cache formatters per locale+options (as `budget-view.ts` does); build them in a `computed()` from
-    `i18n.locale()` so a `languagechange` re-renders.
+    `i18n.locale()` so a `languagechange` re-renders. Lists shown to people go through `listText(locale, items)`
+    (`core/list-format.ts`), never `.join(', ')`; sorted names use `localeCompare(other, locale)`.
   - Money is euros everywhere; the `@shared` rules compute, Intl only formats.
   - Date-only values (`yyyy-MM-dd`) are calendar dates, not instants: format them with `timeZone: 'UTC'` on a
-    UTC-built `Date`, and compute "today" from local fields (`todayIso`), so nobody west of UTC sees the day before.
+    UTC-built `Date`, and compute "today" from local fields (`todayIso` in `core/local-date.ts`, the only copy), so nobody west of UTC sees the day before.
 - **Fallback:** none needed.
 
 ### Temporal and calendar systems

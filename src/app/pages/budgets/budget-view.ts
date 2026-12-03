@@ -24,14 +24,6 @@ export function mainWarning(warnings: readonly BudgetWarning[]): BudgetWarning |
   return [...warnings].sort((a, b) => WARNING_PRIORITY.indexOf(a.code) - WARNING_PRIORITY.indexOf(b.code))[0] ?? null;
 }
 
-const PAD = 2;
-const pad = (n: number): string => String(n).padStart(PAD, '0');
-
-/** Today on this device's calendar, yyyy-MM-dd (decides "expired" and the day a payment is marked paid). */
-export function todayIso(now: Date = new Date()): IsoDate {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 const formatters = new Map<string, Intl.NumberFormat>();
 
 function formatter(locale: string, cents: boolean): Intl.NumberFormat {

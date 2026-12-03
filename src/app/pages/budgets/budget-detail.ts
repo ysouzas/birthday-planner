@@ -6,6 +6,7 @@ import { map } from 'rxjs';
 import { ConfirmRow } from '@components/confirm-row/confirm-row';
 import { BudgetsState } from '@core/budgets-state';
 import { I18n } from '@core/i18n';
+import { todayIso } from '@core/local-date';
 import { computeBudget, paymentSchedule, sortTiers, tierIndexFor } from '@shared/budgets';
 
 import { AdultsStepper } from './adults-stepper';
@@ -13,7 +14,7 @@ import { injectBudgetContext } from './budget-context';
 import { BUDGET_DETAIL_TEXT } from './budget-detail.i18n';
 import { BudgetForm } from './budget-form';
 import { warningDetail } from './budget-labels';
-import { formatDay, isWebAddress, STATUS_PILL, todayIso } from './budget-view';
+import { formatDay, isWebAddress, STATUS_PILL } from './budget-view';
 import { BUDGETS_TEXT } from './budgets.i18n';
 
 import type { ElementRef } from '@angular/core';

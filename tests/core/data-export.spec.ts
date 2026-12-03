@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { DataExport, localDate } from '@core/data-export';
+import { DataExport } from '@core/data-export';
 import { FileSave } from '@core/file-save';
 
 import { seedGuests } from '../helpers/guests';
@@ -26,12 +26,6 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const savedText = (): Promise<string> => (save.mock.calls[0][0] as Blob).text();
-
-describe('localDate', () => {
-  it('is the device date as yyyy-MM-dd', () => {
-    expect(localDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
-  });
-});
 
 describe('DataExport', () => {
   it('fetches the backup as party-backup-<date>.json without handing it over yet', async () => {

@@ -4,6 +4,7 @@ import { ConfirmRow } from '@components/confirm-row/confirm-row';
 import { StatusPill } from '@components/status-pill/status-pill';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
+import { listText } from '@core/list-format';
 import { TablesState } from '@core/tables-state';
 import { effectiveRsvp, guestsById, isChildAge } from '@shared/guests';
 
@@ -147,6 +148,6 @@ export class GuestPanel {
   }
 
   private joinNames(names: string[]): string {
-    return new Intl.ListFormat(this.i18n.locale(), { type: 'conjunction' }).format(names);
+    return listText(this.i18n.locale(), names);
   }
 }

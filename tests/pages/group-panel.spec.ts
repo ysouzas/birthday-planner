@@ -34,9 +34,9 @@ describe('GroupPanel', () => {
 
   it('lists the family units and says when nobody is left to add', async () => {
     const { el } = await render();
-    expect([...el.querySelectorAll('[data-testid="unit"]')].map(textOf)).toEqual(['Guest A, Guest B, Child C Tirar']);
+    expect([...el.querySelectorAll('[data-testid="unit"]')].map(textOf)).toEqual(['Guest A, Guest B e Child C Tirar']);
     expect(el.querySelector('[data-testid="unit"] button')?.getAttribute('aria-label')).toBe(
-      'Tirar Guest A, Guest B, Child C da família'
+      'Tirar Guest A, Guest B e Child C da família'
     );
     expect(textOf(el)).toContain('Todo mundo já está numa família.');
   });

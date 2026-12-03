@@ -3,11 +3,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 
 import { EventState } from '@core/event-state';
 import { I18n } from '@core/i18n';
+import { todayIso } from '@core/local-date';
 import { Store } from '@core/store';
 import { TasksState } from '@core/tasks-state';
 import { suggestedTasks, TASK_SECTIONS, taskSection, tasksBySection } from '@shared/tasks';
 
-import { changedFields, daysBetween, localIsoDate, newTaskFields, relativeDays } from './task-draft';
+import { changedFields, daysBetween, newTaskFields, relativeDays } from './task-draft';
 import { TaskForm } from './task-form';
 import { TASKS_TEXT } from './tasks.i18n';
 
@@ -62,7 +63,7 @@ export class Tasks {
   protected readonly t = this.i18n.for(TASKS_TEXT);
 
   /** The device's calendar day when the screen opened. */
-  private readonly today = signal(localIsoDate(new Date()));
+  private readonly today = signal(todayIso());
   protected readonly tasks = this.state.tasks;
   protected readonly sections = computed(() => tasksBySection(this.tasks(), this.today()));
   protected readonly openSections = computed(() =>

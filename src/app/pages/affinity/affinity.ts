@@ -5,6 +5,7 @@ import { Segmented } from '@components/segmented/segmented';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
+import { listText } from '@core/list-format';
 
 import { AFFINITY_TEXT } from './affinity.i18n';
 import { AffinityCanvas } from './affinity-canvas';
@@ -38,7 +39,8 @@ interface Linking {
 export class Affinity {
   private readonly groupsState = inject(GroupsState);
   private readonly guestsState = inject(GuestsState);
-  protected readonly t = inject(I18n).for(AFFINITY_TEXT);
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.for(AFFINITY_TEXT);
 
   protected readonly view = signal<AffinityView>('canvas');
   protected readonly selectedId = signal<Id | null>(null);
@@ -82,7 +84,12 @@ export class Affinity {
   }
 
   protected memberText(box: BoxView): string {
-    return box.members.map(member => member.name).join(', ') || this.t('nobodyYet');
+    return box.members.length > 0
+      ? listText(
+          this.i18n.locale(),
+          box.members.map(member => member.name)
+        )
+      : this.t('nobodyYet');
   }
 
   protected count(n: number): string {

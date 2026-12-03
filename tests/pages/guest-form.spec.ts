@@ -172,7 +172,7 @@ describe('GuestForm', () => {
     const { el } = await render('a');
     const hint = textOf(el.querySelector('[data-testid="group-hint"]'));
     expect(hint).toContain('Ligada a: Família B (amigos).');
-    expect(hint).toContain('Vale para a família toda: Guest B, Child C.');
+    expect(hint).toContain('Vale para a família toda: Guest B e Child C.');
   });
 
   it('the hosts’ box is linked to every family; a box without lines says so', async () => {

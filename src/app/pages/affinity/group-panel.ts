@@ -4,6 +4,7 @@ import { ConfirmRow } from '@components/confirm-row/confirm-row';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
+import { listText } from '@core/list-format';
 import { MAX_GROUP_NAME, sanitizeGroupPatch } from '@shared/groups';
 import { AFFINITY_KINDS } from '@shared/models';
 
@@ -13,8 +14,6 @@ import type { BoxView } from './affinity-view';
 import type { AffinityKind, Guest, Id } from '@shared/models';
 
 let nextId = 0;
-
-const unitNames = (unit: readonly Guest[]): string => unit.map(member => member.name).join(', ');
 
 /**
  * What can be done to one family box (docs/SPEC.md section 17): rename it, add someone without a family (their whole
@@ -44,7 +43,8 @@ export class GroupPanel {
 
   private readonly groups = inject(GroupsState);
   private readonly guests = inject(GuestsState);
-  protected readonly t = inject(I18n).for(AFFINITY_TEXT);
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.for(AFFINITY_TEXT);
 
   protected readonly uid = `group-panel-${++nextId}`;
   protected readonly kinds = AFFINITY_KINDS;
@@ -67,7 +67,7 @@ export class GroupPanel {
         const name = names.get(link.groupId);
         return name === undefined ? [] : [{ id: link.groupId, name, kind: link.kind }];
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.name.localeCompare(b.name, this.i18n.locale()));
   });
   /** Boxes a new line may go to: any other box without a line yet. */
   protected readonly targets = computed(() => {
@@ -78,7 +78,12 @@ export class GroupPanel {
     const id = this.linkToId();
     return id === null ? null : (this.names().get(id) ?? null);
   });
-  protected readonly unitNames = unitNames;
+  protected unitNames(unit: readonly Guest[]): string {
+    return listText(
+      this.i18n.locale(),
+      unit.map(member => member.name)
+    );
+  }
 
   protected id(field: string): string {
     return `${this.uid}-${field}`;

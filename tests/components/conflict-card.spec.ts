@@ -67,7 +67,7 @@ describe('ConflictCard', () => {
     const { text } = render('en-US', { ...RSVP, field: 'customFlag', mine: true, server: [1, 2] }, { serverDoc: null });
     expect(text('h3')).toBe('Guest · customFlag');
     expect(text('[data-testid="conflict-mine"]')).toBe('Yes');
-    expect(text('[data-testid="conflict-theirs"]')).toBe('1, 2');
+    expect(text('[data-testid="conflict-theirs"]')).toBe('1 and 2');
   });
 
   it('sends the choice to the sync', () => {
