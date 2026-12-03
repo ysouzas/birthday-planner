@@ -1,4 +1,6 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, viewChildren } from '@angular/core';
+
+import type { ElementRef } from '@angular/core';
 
 /** One choice of a segmented control: the value it stands for and its visible label. */
 export interface SegmentOption<V extends string> {
@@ -9,10 +11,24 @@ export interface SegmentOption<V extends string> {
 const NEXT_KEYS: ReadonlySet<string> = new Set(['ArrowRight', 'ArrowDown']);
 const PREVIOUS_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowUp']);
 
+/** The option a key moves to from `index` among `count` (arrows wrap around), or null for any other key. */
+function targetIndex(key: string, index: number, count: number): number | null {
+  if (NEXT_KEYS.has(key)) {
+    return (index + 1) % count;
+  }
+  if (PREVIOUS_KEYS.has(key)) {
+    return (index - 1 + count) % count;
+  }
+  if (key === 'Home') {
+    return 0;
+  }
+  return key === 'End' ? count - 1 : null;
+}
+
 /**
  * A segmented control (docs/ui.md "Segmented control": Merge / Replace, Assigned seats / Free seating): a
- * `radiogroup` with one `radio` per option. Only the chosen option is in the tab order; the arrow keys move and
- * choose, as in a native radio group. The page decides what a choice does.
+ * `radiogroup` with one `radio` per option. Only the chosen option is in the tab order; the arrow keys (wrapping),
+ * Home and End move and choose, as in a native radio group. The page decides what a choice does.
  */
 @Component({
   selector: 'app-segmented',
@@ -26,6 +42,7 @@ export class Segmented<V extends string> {
   readonly labelledBy = input.required<string>();
   readonly disabled = input(false);
   readonly changed = output<V>();
+  private readonly buttons = viewChildren<ElementRef<HTMLButtonElement>>('optionButton');
 
   protected readonly baseClass =
     'flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-[0.8125rem] leading-tight focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-60';
@@ -40,17 +57,15 @@ export class Segmented<V extends string> {
     }
   }
 
-  /** Arrow keys choose the next or previous option and move the focus with it. */
+  /** Arrow keys, Home and End choose another option and move the focus with it. */
   protected move(event: KeyboardEvent, index: number): void {
-    const step = NEXT_KEYS.has(event.key) ? 1 : PREVIOUS_KEYS.has(event.key) ? -1 : 0;
-    if (step === 0) {
+    const options = this.options();
+    const next = targetIndex(event.key, index, options.length);
+    if (next === null) {
       return;
     }
     event.preventDefault();
-    const options = this.options();
-    const next = (index + step + options.length) % options.length;
-    const group = (event.currentTarget as HTMLElement | null)?.parentElement;
-    group?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+    this.buttons()[next]?.nativeElement.focus();
     this.choose(options[next].value);
   }
 }

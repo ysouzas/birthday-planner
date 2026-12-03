@@ -27,27 +27,13 @@
 
   <div class="card flex flex-col gap-2">
     <p id="tables-layout-title" class="text-[0.8125rem] font-semibold">{{ t('layoutTitle') }}</p>
-    <div
-      class="flex overflow-clip rounded-[10px] border border-line-strong"
-      role="radiogroup"
-      aria-labelledby="tables-layout-title">
-      @for (layout of layouts; track layout.value) {
-        <button
-          type="button"
-          role="radio"
-          [attr.data-testid]="`layout-${layout.value}`"
-          [attr.aria-checked]="party.tableLayout === layout.value"
-          [disabled]="!canEditSettings()"
-          [class]="
-            party.tableLayout === layout.value
-              ? `min-h-11 flex-1 bg-ink px-2 text-[0.8125rem] font-semibold text-canvas forced-colors:outline-2 forced-colors:-outline-offset-2 ${insetFocusClass}`
-              : `min-h-11 flex-1 px-2 text-[0.8125rem] text-muted disabled:opacity-60 ${insetFocusClass}`
-          "
-          (click)="setLayout(layout.value)">
-          {{ t(layout.label) }}
-        </button>
-      }
-    </div>
+    <app-segmented
+      labelledBy="tables-layout-title"
+      data-testid="layout"
+      [options]="layoutOptions()"
+      [value]="party.tableLayout"
+      [disabled]="!canEditSettings()"
+      (changed)="setLayout($event)" />
     <p class="text-xs text-pretty text-muted">
       {{ t(party.tableLayout === 'rows' ? 'layoutHint_rows' : 'layoutHint') }}
     </p>

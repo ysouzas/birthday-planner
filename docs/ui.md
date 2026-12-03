@@ -75,7 +75,8 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
   `divide-y divide-line`.
 - **Segmented control** (Confirm / Pending / Not coming; Assigned seats / Free seating; Drawing / List; Merge /
   Replace): a
-  `radiogroup` with one `radio` per option, the selected one filled with its status colour.
+  `radiogroup` with one `radio` per option, the selected one filled with its status colour; always
+  `components/segmented` (only the chosen option is a tab stop; arrows, Home and End move and choose).
 - **Stat tiles** (totals on Guests, Paid / Still to pay on Budgets): label + big number; on Guests each tile
   is a filter button (`aria-pressed`).
 - **Chips** (filters: All, Adults, Children, No family): toggle buttons, combined by "any".
@@ -112,7 +113,7 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
   field. Lint enforces `button-has-type`, `label-has-associated-control`, `click-events-have-key-events`,
   `interactive-supports-focus` and no positive `tabindex`.
 - Visible focus on everything focusable (`focus-visible:outline-2 focus-visible:outline-accent`). Inside a clipped
-  group (the Tables layout options) the outline is inset (`focus-visible:-outline-offset-2`).
+  group the outline is inset (`focus-visible:-outline-offset-2`).
 - **Screen changes:** after a navigation to another screen (not the first load, not a query-param or fragment-only
   change such as a filter) focus moves to the new screen's heading: every page `h1` (and the budget detail / new
   budget `h2`, which open beside the list that stays mounted) carries `appPageHeading` (`components/page-heading`,
@@ -138,7 +139,7 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
   screen still looks busy.
 - **Forced colours** (Windows High Contrast) drop backgrounds, shadows and rings. A selected, pressed or checked state
   drawn with them also gets `forced-colors:outline-2 forced-colors:-outline-offset-2` (segmented, chips, stat tiles,
-  Tables layout, the picked family, the kept conflict version); a filled bar gets `forced-colors:border` on its track
+  the picked family, the kept conflict version); a filled bar gets `forced-colors:border` on its track
   and `forced-colors:forced-color-adjust-none forced-colors:bg-[color:CanvasText]` on its fills. System colours only,
   never a hex.
 - **Field errors** are plain text under the field (no live region), linked by `aria-describedby` only while shown and

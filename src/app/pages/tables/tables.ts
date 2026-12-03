@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { PageHeadingDirective } from '@components/page-heading/page-heading';
+import { Segmented } from '@components/segmented/segmented';
 import { Announcer } from '@core/announcer';
 import { COMMON_TEXT } from '@core/common.i18n';
 import { EventState } from '@core/event-state';
@@ -21,6 +22,7 @@ import { TABLES_TEXT } from './tables.i18n';
 
 import type { PinChoice, TableOption } from './guest-chips';
 import type { SeatTone, TableView } from './seating-view';
+import type { SegmentOption } from '@components/segmented/segmented';
 import type { Id, TableLayout } from '@shared/models';
 import type { SeatingWarning } from '@shared/seating';
 
@@ -46,7 +48,7 @@ interface Pinning {
  */
 @Component({
   selector: 'app-tables',
-  imports: [GuestChips, NgTemplateOutlet, PageHeadingDirective, RouterLink],
+  imports: [GuestChips, NgTemplateOutlet, PageHeadingDirective, RouterLink, Segmented],
   templateUrl: './tables.html',
   host: { class: 'flex w-full flex-col gap-2.5' },
 })
@@ -77,15 +79,14 @@ export class Tables {
 
   protected readonly pinning = signal<Pinning | null>(null);
   protected readonly capacityError = signal(false);
-  protected readonly layouts = TABLE_LAYOUTS.map(layout => ({ value: layout, label: LAYOUT_TEXT[layout] }));
+  protected readonly layoutOptions = computed<SegmentOption<TableLayout>[]>(() =>
+    TABLE_LAYOUTS.map(layout => ({ value: layout, label: this.t(LAYOUT_TEXT[layout]) }))
+  );
   protected readonly maxCapacity = MAX_TABLE_CAPACITY;
 
   protected readonly sectionTitleClass =
     'font-display text-[0.8125rem] font-bold tracking-[0.06em] text-muted uppercase';
   protected readonly focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
-  /** Inside the clipped layout group: an outline drawn outside the option would be cut off by the group's edge. */
-  protected readonly insetFocusClass =
-    'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
   protected readonly buttonClass = `flex min-h-11 flex-none items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold ${this.focusClass}`;
 
   protected tableLabel(table: TableView): string {

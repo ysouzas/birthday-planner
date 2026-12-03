@@ -69,6 +69,10 @@ function choose(select: HTMLSelectElement, value: string): void {
   select.dispatchEvent(new Event('change'));
 }
 
+/** The layout options, through the shared segmented control: Assigned seats, then Free seating. */
+const SEPARATE = '[data-testid="layout"] [role="radio"]:first-of-type';
+const ROWS = '[data-testid="layout"] [role="radio"]:last-of-type';
+
 describe('Tables', () => {
   it('shows the seating in Portuguese', () => {
     setup();
@@ -76,7 +80,7 @@ describe('Tables', () => {
     expect(q(el, 'h1').textContent).toContain('Mesas');
     expect(q(el, '.pill-info').textContent).toContain('Automático');
     expect(q(el, '[data-testid="capacity-note"]').textContent).toContain('ainda não foi confirmada');
-    expect(q(el, '[data-testid="layout-separate"]').textContent).toContain('Lugar marcado');
+    expect(q(el, SEPARATE).textContent).toContain('Lugar marcado');
     const summary = q(el, '[data-testid="tables-summary"]').textContent ?? '';
     expect(summary).toContain('8 com mesa · 0 sem mesa');
     expect(summary).toContain('Estimativa: 3 mesas de 4 para 8 pessoas');
@@ -150,18 +154,18 @@ describe('Tables', () => {
   it('changes the layout of the event', async () => {
     const { eventState } = setup();
     const { fixture, el } = render('pt-BR');
-    expect(q(el, '[data-testid="layout-separate"]').getAttribute('aria-checked')).toBe('true');
-    await click(fixture, q(el, '[data-testid="layout-separate"]'));
+    expect(q(el, SEPARATE).getAttribute('aria-checked')).toBe('true');
+    await click(fixture, q(el, SEPARATE));
     expect(eventState.patch).not.toHaveBeenCalled();
-    await click(fixture, q(el, '[data-testid="layout-rows"]'));
+    await click(fixture, q(el, ROWS));
     expect(eventState.patch).toHaveBeenCalledWith({ tableLayout: 'rows' });
   });
 
   it('keeps the chosen layout and the seat fills visible in forced colours', () => {
     setup();
     const { el } = render('en-US');
-    expect(q(el, '[data-testid="layout-separate"]').className).toContain('forced-colors:outline-2');
-    expect(q(el, '[data-testid="layout-rows"]').className).not.toContain('forced-colors:outline-2');
+    expect(q(el, SEPARATE).className).toContain('forced-colors:outline-2');
+    expect(q(el, ROWS).className).not.toContain('forced-colors:outline-2');
     const track = q(el, '[data-testid="table-t1"] [data-testid="table-pill"]').parentElement?.nextElementSibling;
     expect(track?.className).toContain('forced-colors:border');
     expect(track?.firstElementChild?.className).toContain('forced-colors:bg-[color:CanvasText]');
@@ -170,17 +174,24 @@ describe('Tables', () => {
   it('wraps the long layout hint without an orphan word', () => {
     setup();
     const { el } = render('en-US');
-    const hint = q(el, '[role="radiogroup"]').nextElementSibling;
+    const hint = q(el, '[data-testid="layout"]').nextElementSibling;
     expect(hint?.className).toContain('text-pretty');
   });
 
-  it('draws the layout focus ring inside each option, where the clipped group cannot cut it', () => {
-    setup();
-    const { el } = render('pt-BR');
-    expect(q(el, '[role="radiogroup"]').className).toContain('overflow-clip');
-    for (const value of ['separate', 'rows']) {
-      expect(q(el, `[data-testid="layout-${value}"]`).className).toContain('focus-visible:-outline-offset-2');
-    }
+  it('offers the layout as the shared segmented control: one tab stop, the chosen option checked', async () => {
+    const { eventState } = setup();
+    const { fixture, el } = render('en-US');
+    const group = q(el, '[data-testid="layout"] [role="radiogroup"]');
+    expect(group.getAttribute('aria-labelledby')).toBe('tables-layout-title');
+    expect(q(el, '#tables-layout-title').textContent).toContain('How people sit at the venue');
+    expect([q(el, SEPARATE).textContent?.trim(), q(el, ROWS).textContent?.trim()]).toEqual([
+      'Assigned seats',
+      'Free seating',
+    ]);
+    expect([q<HTMLButtonElement>(el, SEPARATE).tabIndex, q<HTMLButtonElement>(el, ROWS).tabIndex]).toEqual([0, -1]);
+    q(el, SEPARATE).dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    await fixture.whenStable();
+    expect(eventState.patch).toHaveBeenCalledWith({ tableLayout: 'rows' });
   });
 
   it('shows a user device the event settings read only and queues no event change', async () => {
@@ -189,13 +200,13 @@ describe('Tables', () => {
     const { fixture, el } = render('pt-BR');
     expect(el.querySelector('[data-testid="capacity-confirm"]')).toBeNull();
     expect(q(el, '[data-testid="capacity-note"]').textContent).toContain('ainda não foi confirmada');
-    expect(q<HTMLButtonElement>(el, '[data-testid="layout-rows"]').disabled).toBe(true);
+    expect(q<HTMLButtonElement>(el, ROWS).disabled).toBe(true);
     expect(q(el, '[data-testid="settings-admin-only"]').textContent).toContain('Só um administrador');
     const input = q<HTMLInputElement>(el, '[data-testid="capacity-input"]');
     expect(input.disabled).toBe(true);
     input.value = '8';
     input.dispatchEvent(new Event('change'));
-    await click(fixture, q(el, '[data-testid="layout-rows"]'));
+    await click(fixture, q(el, ROWS));
     expect(eventState.patch).not.toHaveBeenCalled();
   });
 
