@@ -185,12 +185,16 @@ describe('Affinity', () => {
   });
 
   it('renames, refusing a blank name', async () => {
-    const { el, q, choose, tap } = await render();
+    const { q, choose, tap } = await render();
     await tap('f1');
     await choose('[data-testid="group-name"]', '  ');
-    expect(textOf(q('[role="alert"]'))).toBe('Informe o nome, com até 60 caracteres.');
+    const input = q('[data-testid="group-name"]');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(textOf(document.getElementById(input.getAttribute('aria-describedby') ?? ''))).toBe(
+      'Informe o nome, com até 60 caracteres.'
+    );
     await choose('[data-testid="group-name"]', ' Família Z ');
-    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(q('[data-testid="group-name"]').getAttribute('aria-invalid')).toBe('false');
     expect(queued()).toEqual([{ target: 'group', docId: 'f1', action: 'patch', fields: { name: 'Família Z' } }]);
   });
 

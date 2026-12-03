@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
 import { POLL_MIN_MS } from '@core/access-flow';
+import { ANNOUNCE_DELAY_MS, Announcer } from '@core/announcer';
 import { ACCESS_REQUEST_KEY, Identity, IDENTITY_KEY } from '@core/identity';
 import { sha256Hex } from '@core/request-secret';
 import { Access } from '@pages/access/access';
@@ -176,6 +177,27 @@ describe('Access · asking for access', () => {
     expect(query('#access-name').getAttribute('aria-describedby')).toBe('access-name-error');
     expect(query('#access-name').getAttribute('aria-invalid')).toBe('true');
     backend.expectNone(REQUESTS);
+  });
+
+  it('marks the required fields, starts them valid and reads a field error out after leaving it', async () => {
+    await render();
+    expect(query('[data-testid="required-note"]').textContent).toContain('Fields marked * are required.');
+    expect(query('label[for="access-name"] [aria-hidden="true"]').textContent).toBe('*');
+    expect(query('#access-name').getAttribute('aria-invalid')).toBe('false');
+    const announcer = TestBed.inject(Announcer);
+
+    type('#access-name', '  ');
+    query('#access-name').dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    expect(query('#access-name').getAttribute('aria-invalid')).toBe('true');
+    expect(announcer.message()).toBe('');
+    vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+    expect(announcer.message()).toBe('Your name: Enter your name');
+    expect(el().querySelector('[role="alert"]')).toBeNull();
+
+    type('#access-name', 'Guest A');
+    query('#access-name').dispatchEvent(new Event('blur'));
+    expect(announcer.message()).toBe('');
   });
 
   it('shows a translated API error', async () => {

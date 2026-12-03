@@ -22,17 +22,18 @@
   <p class="card text-sm text-muted" role="status" data-testid="settings-loading">{{ t('loading') }}</p>
 } @else {
   <form class="flex flex-col gap-3" novalidate data-testid="settings-form" (submit)="save($event)">
+    <p class="text-xs text-muted" data-testid="required-note">{{ common('requiredNote') }}</p>
     <section class="card flex flex-col gap-3" aria-labelledby="settings-party-title">
       <h2 id="settings-party-title" [class]="sectionTitleClass">{{ t('partyTitle') }}</h2>
       <label [class]="labelClass">
-        {{ t('name') }}
+        <span>{{ t('name') }} <span aria-hidden="true">*</span></span>
         <input
           type="text"
           autocomplete="off"
           data-testid="settings-name"
           [class]="inputClass"
           [formField]="settingsForm.name"
-          [attr.aria-invalid]="errorOf('name') ? true : null"
+          [attr.aria-invalid]="errorOf('name') !== null"
           [attr.aria-describedby]="errorOf('name') ? 'settings-name-error' : null" />
       </label>
       @if (errorOf('name'); as error) {
@@ -45,7 +46,7 @@
           data-testid="settings-date"
           [class]="inputClass"
           [formField]="settingsForm.date"
-          [attr.aria-invalid]="errorOf('date') ? true : null"
+          [attr.aria-invalid]="errorOf('date') !== null"
           [attr.aria-describedby]="errorOf('date') ? 'settings-date-error' : null" />
       </label>
       @if (errorOf('date'); as error) {
@@ -58,9 +59,9 @@
           data-testid="settings-venue"
           [class]="inputClass"
           [formField]="settingsForm.venueNote"
-          [attr.aria-invalid]="errorOf('venueNote') ? true : null"
+          [attr.aria-invalid]="errorOf('venueNote') !== null"
           [attr.aria-describedby]="
-            errorOf('venueNote') ? 'settings-venue-error settings-venue-hint' : 'settings-venue-hint'
+            errorOf('venueNote') ? 'settings-venue-hint settings-venue-error' : 'settings-venue-hint'
           "></textarea>
       </label>
       <p id="settings-venue-hint" class="-mt-1.5 text-xs text-muted">{{ t('venueNoteHint') }}</p>
@@ -80,9 +81,9 @@
           data-testid="settings-budget"
           [class]="inputClass"
           [formField]="settingsForm.plannedBudget"
-          [attr.aria-invalid]="errorOf('plannedBudget') ? true : null"
+          [attr.aria-invalid]="errorOf('plannedBudget') !== null"
           [attr.aria-describedby]="
-            errorOf('plannedBudget') ? 'settings-budget-error settings-budget-hint' : 'settings-budget-hint'
+            errorOf('plannedBudget') ? 'settings-budget-hint settings-budget-error' : 'settings-budget-hint'
           " />
       </label>
       <p id="settings-budget-hint" class="-mt-1.5 text-xs text-muted">{{ t('plannedBudgetHint') }}</p>
@@ -123,7 +124,7 @@
             data-testid="settings-capacity"
             [class]="inputClass"
             [formField]="settingsForm.defaultTableCapacity"
-            [attr.aria-invalid]="errorOf('defaultTableCapacity') ? true : null"
+            [attr.aria-invalid]="errorOf('defaultTableCapacity') !== null"
             [attr.aria-describedby]="errorOf('defaultTableCapacity') ? 'settings-capacity-error' : null" />
         </label>
         @if (errorOf('defaultTableCapacity'); as error) {
@@ -147,9 +148,9 @@
             data-testid="settings-max-tables"
             [class]="inputClass"
             [formField]="settingsForm.maxTables"
-            [attr.aria-invalid]="errorOf('maxTables') ? true : null"
+            [attr.aria-invalid]="errorOf('maxTables') !== null"
             [attr.aria-describedby]="
-              errorOf('maxTables') ? 'settings-max-error settings-max-hint' : 'settings-max-hint'
+              errorOf('maxTables') ? 'settings-max-hint settings-max-error' : 'settings-max-hint'
             " />
         </label>
         <p id="settings-max-hint" class="-mt-1.5 text-xs text-muted">{{ t('maxTablesHint') }}</p>

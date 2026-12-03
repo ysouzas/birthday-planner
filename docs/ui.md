@@ -92,6 +92,12 @@ section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-x
   `role="progressbar"` and `aria-value*`, icons `aria-hidden="true"`.
 - Text contrast at least 4.5:1 in both themes (the tokens are chosen for it); check new token pairs.
 - Respect `prefers-reduced-motion` for any animation.
+- **Field errors** are plain text under the field (no live region), linked by `aria-describedby` only while shown and
+  after any hint id; `aria-invalid` is always bound (`false` until refused). A field refused on change or blur is read
+  out once, about 500 ms later, by the shared polite announcer (`core/announcer.ts`: one `role="status"` element in
+  the root, for the shell and the access screen alike), as "label: message". `role="alert"` is kept for form-level
+  and API failures. Required fields carry `<span aria-hidden="true">*</span>` in the label, explained once above the
+  form ("Fields marked * are required.").
 
 ## Language and theme
 
@@ -180,7 +186,7 @@ the tables bring together who has the most lines."), **+ Family** (creates "Fami
 - **List:** one card per box with its units and its lines ("Family B (friends)"), the same panel for editing: the
   keyboard and screen-reader way to do everything the drawing does.
 - **Panel** (`group-panel`; phone: under the drawing, desktop: a side panel): name (saved on leave, 1 to 60
-  characters, `role="alert"` otherwise), the hosts note, **People** (each family unit with **Remove**), **Add
+  characters, otherwise an error under the field, read out once), the hosts note, **People** (each family unit with **Remove**), **Add
   someone (their family comes along)** (a select of the units in no box), **Lines** (each line with a kind select Family / Friends /
   Acquaintances and **Unlink**), **Link to…** (then "Tap the other family on the drawing, or pick it here." with a
   select; once the other box is picked, "How do Family A and Family B know each other?" with **Family** / **Friends** / **Acquaintances** and

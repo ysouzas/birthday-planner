@@ -148,7 +148,20 @@ describe('Settings', () => {
     expect(textOf(el())).toContain('Um número inteiro de 1 a 200.');
     expect(byTestId('settings-capacity')?.getAttribute('aria-invalid')).toBe('true');
     expect(byTestId('settings-capacity')?.getAttribute('aria-describedby')).toBe('settings-capacity-error');
+    // The hint is read before the error.
+    expect(byTestId('settings-budget')?.getAttribute('aria-describedby')).toBe(
+      'settings-budget-hint settings-budget-error'
+    );
+    expect(byTestId('settings-date')?.getAttribute('aria-invalid')).toBe('false');
     expect(byTestId('settings-status')?.textContent).toContain('Corrija os campos marcados antes de salvar.');
+  });
+
+  it('marks the name as required, explains the mark and starts every field valid', async () => {
+    await render(partyEvent(), 'admin', 'en-US');
+    expect(textOf(byTestId('required-note'))).toBe('Fields marked * are required.');
+    expect(byTestId('settings-name')?.closest('label')?.querySelector('[aria-hidden="true"]')?.textContent).toBe('*');
+    expect(byTestId('settings-name')?.getAttribute('aria-invalid')).toBe('false');
+    expect(byTestId('settings-venue')?.getAttribute('aria-describedby')).toBe('settings-venue-hint');
   });
 
   it('says when nothing changed', async () => {

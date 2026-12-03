@@ -58,10 +58,22 @@ describe('GuestNew', () => {
   it('refuses a blank name with the shared message', async () => {
     const { el, created, submit } = await render('en-US');
     await submit('   ');
-    expect(textOf(el.querySelector('[role="alert"]'))).toBe('Missing or invalid value: Name');
-    expect(el.querySelector('input')?.getAttribute('aria-invalid')).toBe('true');
+    const input = el.querySelector('input');
+    expect(textOf(document.getElementById(input?.getAttribute('aria-describedby') ?? ''))).toBe(
+      'Missing or invalid value: Name'
+    );
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(input?.getAttribute('aria-invalid')).toBe('true');
     expect(created).toEqual([]);
     expect(TestBed.inject(MutationQueue).ops()).toEqual([]);
+  });
+
+  it('marks the name as required and explains the mark once', async () => {
+    const { el } = await render('en-US');
+    expect(el.querySelector('input')?.getAttribute('aria-invalid')).toBe('false');
+    expect(textOf(el.querySelector('label'))).toBe('Name *');
+    expect(el.querySelector('label [aria-hidden="true"]')?.textContent).toBe('*');
+    expect(textOf(el.querySelector('[data-testid="required-note"]'))).toBe('Fields marked * are required.');
   });
 
   it('is a named group and can be cancelled', async () => {

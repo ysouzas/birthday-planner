@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 
+import { Announcer } from '@core/announcer';
 import { EventState } from '@core/event-state';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
@@ -198,7 +199,9 @@ describe('Tables', () => {
     const { eventState } = setup();
     const { fixture, el } = render('pt-BR');
     const input = q<HTMLInputElement>(el, '[data-testid="capacity-input"]');
+    const announce = vi.spyOn(TestBed.inject(Announcer), 'announce');
     expect(input.value).toBe('4');
+    expect(input.getAttribute('aria-invalid')).toBe('false');
     input.value = '8';
     input.dispatchEvent(new Event('change'));
     expect(eventState.patch).toHaveBeenCalledWith({ defaultTableCapacity: 8 });
@@ -210,6 +213,9 @@ describe('Tables', () => {
     expect(eventState.patch).not.toHaveBeenCalled();
     expect(input.value).toBe('4');
     expect(q(el, '#tables-capacity-error').textContent).toContain('Use um número de 1 a 200.');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(announce).toHaveBeenCalledExactlyOnceWith('Lugares por mesa (padrão): Use um número de 1 a 200.');
   });
 
   it('pins a guest to a stored table', async () => {

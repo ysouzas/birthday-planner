@@ -15,7 +15,7 @@ import { BUDGETS_TEXT } from './budgets.i18n';
 
 import type { BudgetDraft } from './budget-draft';
 import type { BudgetFields } from '@shared/budgets';
-import type { Issue } from '@shared/errors';
+import type { ApiErrorCode, Issue } from '@shared/errors';
 import type { Budget, BudgetCategory, BudgetStatus, Id } from '@shared/models';
 
 type FormKey = keyof typeof BUDGET_FORM_TEXT;
@@ -24,12 +24,49 @@ type ListKey = 'priceTiers' | 'fixedItems' | 'payments';
 /** "priceTiers[1].adultPrice" → list, index and leaf; "vendor" → just the field. */
 const FIELD_PATH = /^(\w+)(?:\[(\d+)\])?(?:\.(\w+))?$/;
 
+/** Top-level fields with their own control (and `fieldId`) in the form. */
+const ROOT_FIELDS: ReadonlySet<string> = new Set([
+  'vendor',
+  'title',
+  'category',
+  'status',
+  'pricingMode',
+  'childPrice',
+  'staffPrice',
+  'minAdults',
+  'fixedAmount',
+  'vatPercent',
+  'notes',
+]);
+
+/** "list.leaf" of an issue path → the name its row's control has in `fieldId`. */
+const LIST_FIELDS: Readonly<Record<string, string>> = {
+  'priceTiers.fromAdults': 'fromAdults',
+  'priceTiers.adultPrice': 'adultPrice',
+  'fixedItems.description': 'itemDescription',
+  'fixedItems.amount': 'itemAmount',
+  'payments.description': 'paymentDescription',
+  'payments.amount': 'paymentAmount',
+  'payments.dueDate': 'paymentDue',
+};
+
+/** Cross-field issues that still point at one field. */
+const CODE_FIELDS: Partial<Record<ApiErrorCode, string>> = {
+  'budget-fixed-amount-required': 'fixedAmount',
+};
+
 /** Statuses a person sets by hand; "chosen" only through "Choose" (one per category). */
 const EDITABLE_STATUSES: readonly BudgetStatus[] = ['requested', 'received', 'discarded'];
 
 let nextId = 0;
 
 const isFormKey = (key: string): key is FormKey => Object.hasOwn(BUDGET_FORM_TEXT, key);
+
+/** One line of the issues summary and the control it is about (null: the whole budget, or no control for it). */
+interface FormIssue {
+  text: string;
+  fieldId: string | null;
+}
 
 /** A new budget has every required field once the shared rules accepted the patch. */
 function isComplete(fields: Partial<BudgetFields>): fields is BudgetFields {
@@ -70,7 +107,11 @@ export class BudgetForm {
   protected readonly budgetForm = form(this.model);
   protected readonly draft = this.model.asReadonly();
 
-  protected readonly issues = signal<readonly string[]>([]);
+  protected readonly issues = signal<readonly FormIssue[]>([]);
+  /** Controls named by an issue of the last save: `aria-invalid` and the red border. */
+  private readonly invalidIds = computed(
+    () => new Set(this.issues().flatMap(issue => (issue.fieldId === null ? [] : [issue.fieldId])))
+  );
   protected readonly busy = signal(false);
 
   protected readonly categories = BUDGET_CATEGORIES;
@@ -83,7 +124,7 @@ export class BudgetForm {
 
   protected readonly labelClass = 'text-[13px] font-semibold';
   protected readonly inputClass =
-    'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-accent';
+    'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-accent aria-invalid:border-bad';
   protected readonly checkClass = 'flex min-h-11 items-center gap-2.5 text-sm';
   protected readonly boxClass = 'size-5 shrink-0 accent-accent';
   protected readonly sectionTitleClass = 'font-display text-[15px] font-bold';
@@ -94,6 +135,10 @@ export class BudgetForm {
 
   protected fieldId(name: string, index?: number): string {
     return index === undefined ? `${this.idPrefix}-${name}` : `${this.idPrefix}-${name}-${index}`;
+  }
+
+  protected invalid(fieldId: string): boolean {
+    return this.invalidIds().has(fieldId);
   }
 
   protected addTier(): void {
@@ -128,8 +173,7 @@ export class BudgetForm {
     const merged: Partial<BudgetFields> = { ...(budget ?? BUDGET_DEFAULTS), ...patch };
     const missing = budget ? [] : missingFieldIssues(patch, NEW_BUDGET_REQUIRED);
     const all = [...issues, ...missing, ...(isComplete(merged) ? budgetConsistencyIssues(merged) : [])];
-    // A blank required field is reported by both the reader and the required check: say it once.
-    this.issues.set([...new Set(all.map(issue => this.describe(issue)))]);
+    this.issues.set(this.summary(all));
     if (all.length > 0 || !isComplete(merged)) {
       return;
     }
@@ -143,6 +187,33 @@ export class BudgetForm {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** One line per distinct text: a blank required field is reported by both the reader and the required check. */
+  private summary(issues: readonly Issue[]): FormIssue[] {
+    const lines = new Map<string, FormIssue>();
+    for (const issue of issues) {
+      const text = this.describe(issue);
+      if (!lines.has(text)) {
+        lines.set(text, { text, fieldId: this.controlOf(issue) });
+      }
+    }
+    return [...lines.values()];
+  }
+
+  /** The `fieldId` of the control an issue is about, from its field path ("payments[0].amount") or its code. */
+  private controlOf(issue: Issue): string | null {
+    const field = issue.params?.['field'];
+    if (typeof field !== 'string') {
+      const name = CODE_FIELDS[issue.code];
+      return name === undefined ? null : this.fieldId(name);
+    }
+    const [, root = field, index, leaf] = FIELD_PATH.exec(field) ?? [];
+    if (index === undefined) {
+      return leaf === undefined && ROOT_FIELDS.has(root) ? this.fieldId(root) : null;
+    }
+    const name = leaf === undefined ? undefined : LIST_FIELDS[`${root}.${leaf}`];
+    return name === undefined ? null : this.fieldId(name, Number(index));
   }
 
   /** The issue in the device language, with the field named the way the form labels it. */

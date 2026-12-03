@@ -92,14 +92,14 @@
             [max]="maxCapacity"
             [value]="party.defaultTableCapacity"
             [disabled]="!canEditSettings()"
-            [attr.aria-invalid]="capacityError() ? true : null"
+            [attr.aria-invalid]="capacityError()"
             [attr.aria-describedby]="capacityError() ? 'tables-capacity-error' : null"
             (change)="setCapacity(capacityInput)" />
         </label>
       }
     </div>
     @if (capacityError()) {
-      <p id="tables-capacity-error" class="-mt-1 text-[13px] text-bad" role="alert">
+      <p id="tables-capacity-error" class="-mt-1 text-[13px] text-bad">
         {{ t('capacityInvalid', { max: maxCapacity }) }}
       </p>
     }

@@ -50,7 +50,7 @@ export class GuestNew {
     'min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-accent aria-invalid:border-bad';
   protected readonly buttonClass =
     'flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
-  protected readonly invalid = computed(() => (this.error() ? true : null));
+  protected readonly invalid = computed(() => this.error() !== null);
 
   protected ageText(ageGroup: AgeGroup): string {
     return this.t(AGE_OPTION_TEXT[ageGroup]);

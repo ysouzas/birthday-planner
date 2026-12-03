@@ -25,11 +25,11 @@
     [class]="fieldClass"
     [value]="box().name"
     [maxLength]="maxName"
-    [attr.aria-invalid]="nameError() ? true : null"
+    [attr.aria-invalid]="nameError()"
     [attr.aria-describedby]="nameError() ? id('name-error') : null"
     (change)="rename(nameInput.value)" />
   @if (nameError()) {
-    <p [id]="id('name-error')" class="text-xs text-bad" role="alert">{{ t('nameInvalid', { max: maxName }) }}</p>
+    <p [id]="id('name-error')" class="text-xs text-bad">{{ t('nameInvalid', { max: maxName }) }}</p>
   }
 </div>
 

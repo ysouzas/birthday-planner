@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
+import { ANNOUNCE_DELAY_MS, Announcer } from '@core/announcer';
 import { EventState } from '@core/event-state';
 import { Store } from '@core/store';
 import { TasksState } from '@core/tasks-state';
@@ -191,6 +192,31 @@ describe('Tasks', () => {
     await click(fixture, q(el, '[data-testid="task-save"]'));
     expect(state.put).not.toHaveBeenCalled();
     expect(q(el, '#task-title-error').textContent).toContain('Escreva o que precisa ser feito.');
+  });
+
+  it('marks the title as required and reads its error out after leaving it, never once the form is gone', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    setup();
+    const { fixture, el } = render('en-US');
+    await click(fixture, q(el, '[data-testid="task-add"]'));
+    const title = q<HTMLInputElement>(el, '[data-testid="task-title"]');
+    expect(title.getAttribute('aria-invalid')).toBe('false');
+    expect(q(el, '[data-testid="required-note"]').textContent).toContain('Fields marked * are required.');
+    const announcer = TestBed.inject(Announcer);
+
+    title.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    expect(title.getAttribute('aria-invalid')).toBe('true');
+    vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+    expect(announcer.message()).toMatch(/^Task: /);
+
+    title.dispatchEvent(new Event('blur'));
+    await click(
+      fixture,
+      [...el.querySelectorAll('app-task-form button')].find(b => b.textContent?.trim() === 'Cancel') ?? el
+    );
+    vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+    expect(announcer.message()).toBe('');
   });
 
   it('edits a task inline and sends only the changed fields', async () => {

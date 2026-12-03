@@ -2,6 +2,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   linkedSignal,
@@ -12,6 +13,7 @@ import {
 import { form, FormField, maxLength, submit, validate } from '@angular/forms/signals';
 
 import { ConfirmRow } from '@components/confirm-row/confirm-row';
+import { Announcer } from '@core/announcer';
 import { COMMON_TEXT } from '@core/common.i18n';
 import { I18n } from '@core/i18n';
 import { BUDGET_CATEGORIES } from '@shared/models';
@@ -56,6 +58,7 @@ export class TaskForm {
   readonly cancelled = output();
 
   private readonly i18n = inject(I18n);
+  private readonly announcer = inject(Announcer);
   protected readonly t = this.i18n.for(TASKS_TEXT);
   protected readonly common = this.i18n.for(COMMON_TEXT);
   protected readonly categories = BUDGET_CATEGORIES.map(category => ({
@@ -95,6 +98,20 @@ export class TaskForm {
 
   constructor() {
     afterNextRender(() => this.titleInput()?.nativeElement.focus());
+    // Cancel blurs the empty title first: its error must not be read once the form is gone.
+    inject(DestroyRef).onDestroy(() => this.announcer.clear());
+  }
+
+  /** On leaving the title: its error is read out a moment later, after the label of the field focus moved to. */
+  protected announceTitleError(): void {
+    // The form marks the field touched on blur too; doing it here first does not depend on the listener order.
+    this.taskForm.title().markAsTouched();
+    const message = this.titleError();
+    if (message === null) {
+      this.announcer.clear();
+      return;
+    }
+    this.announcer.announce(this.common('fieldError', { field: this.t('titleLabel'), message }));
   }
 
   protected save(event: Event): void {

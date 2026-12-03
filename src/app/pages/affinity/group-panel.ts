@@ -1,6 +1,8 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 
 import { ConfirmRow } from '@components/confirm-row/confirm-row';
+import { Announcer } from '@core/announcer';
+import { COMMON_TEXT } from '@core/common.i18n';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
@@ -44,7 +46,9 @@ export class GroupPanel {
   private readonly groups = inject(GroupsState);
   private readonly guests = inject(GuestsState);
   private readonly i18n = inject(I18n);
+  private readonly announcer = inject(Announcer);
   protected readonly t = this.i18n.for(AFFINITY_TEXT);
+  private readonly common = this.i18n.for(COMMON_TEXT);
 
   protected readonly uid = `group-panel-${++nextId}`;
   protected readonly kinds = AFFINITY_KINDS;
@@ -93,7 +97,13 @@ export class GroupPanel {
     const name = raw.trim();
     const { issues } = sanitizeGroupPatch({ name });
     this.nameError.set(issues.length > 0);
-    if (issues.length === 0 && name !== this.box().name) {
+    if (issues.length > 0) {
+      // Read a moment after the change, once focus has moved on.
+      const message = this.t('nameInvalid', { max: this.maxName });
+      this.announcer.announce(this.common('fieldError', { field: this.t('fieldName'), message }));
+      return;
+    }
+    if (name !== this.box().name) {
       void this.groups.rename(this.box().id, name);
     }
   }

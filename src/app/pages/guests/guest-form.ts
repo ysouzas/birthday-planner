@@ -1,6 +1,8 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 
+import { Announcer } from '@core/announcer';
 import { translateApiError } from '@core/api-error.i18n';
+import { COMMON_TEXT } from '@core/common.i18n';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
@@ -55,7 +57,7 @@ let nextId = 0;
 /**
  * The editable fields of one guest. Each field is saved when the person leaves or changes it, as one patch with only
  * that field (offline too). Values are checked with the shared rules first; refusals show under the field, in the
- * device language, from the shared issue codes.
+ * device language, from the shared issue codes, and are read out once by the shared announcer.
  */
 @Component({
   selector: 'app-guest-form',
@@ -68,7 +70,9 @@ export class GuestForm {
   private readonly i18n = inject(I18n);
   private readonly state = inject(GuestsState);
   private readonly groupsState = inject(GroupsState);
+  private readonly announcer = inject(Announcer);
   protected readonly t = this.i18n.for(GUESTS_TEXT);
+  private readonly common = this.i18n.for(COMMON_TEXT);
 
   protected readonly uid = `guest-form-${++nextId}`;
   protected readonly ageGroups = AGE_GROUPS;
@@ -205,11 +209,23 @@ export class GuestForm {
     void this.state.setHost(this.guest().id, on);
   }
 
-  /** Shows the first issue under the field (true) or clears its message (false). */
+  /** Shows the first issue under the field and reads it out (true), or clears its message (false). */
   private refused(field: FieldKey, issues: readonly Issue[]): boolean {
     const [issue] = issues;
-    this.setError(field, issue ? this.describe(issue, field) : null);
+    const message = issue ? this.describe(issue, field) : null;
+    this.setError(field, message);
+    if (issue && message !== null) {
+      this.announce(issue, field, message);
+    }
     return Boolean(issue);
+  }
+
+  /** Read a moment after the change, once focus has moved on; a message that names no field gets its label first. */
+  private announce(issue: Issue, field: FieldKey, message: string): void {
+    const namesField = issue.params?.['field'] !== undefined;
+    this.announcer.announce(
+      namesField ? message : this.common('fieldError', { field: this.t(FIELD_LABEL[field]), message })
+    );
   }
 
   /** The shared issue, translated, naming the field as the form labels it. */

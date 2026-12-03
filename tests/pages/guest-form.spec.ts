@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { Announcer } from '@core/announcer';
 import { GuestsState } from '@core/guests-state';
 import { MutationQueue } from '@core/mutation-queue';
 import { GuestForm } from '@pages/guests/guest-form';
@@ -52,6 +53,20 @@ const queued = () =>
     .ops()
     .map(({ op }) => ({ docId: op.docId, action: op.action, fields: op.fields }));
 
+/** The text of the elements a field's `aria-describedby` points at, in order. */
+const describedBy = (field: Element | null) =>
+  (field?.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .filter(Boolean)
+    .map(id => textOf(document.getElementById(id)));
+
+/** Gives a select an option the form never offers, to reach the shared rules' refusal. */
+const offer = (el: HTMLElement, selector: string, value: string) => {
+  const option = document.createElement('option');
+  option.value = value;
+  el.querySelector(selector)?.append(option);
+};
+
 const byLabel = (el: HTMLElement, label: string) => {
   const found = [...el.querySelectorAll('label')].find(l => textOf(l) === label);
   const id = found?.getAttribute('for');
@@ -99,21 +114,63 @@ describe('GuestForm', () => {
     expect(queued()).toEqual([{ docId: 'a', action: 'patch', fields: { dietary: null } }]);
   });
 
-  it('refuses a blank name with the translated shared message, linked to the field', async () => {
+  it('refuses a blank name with the translated shared message, linked to the field and read out once', async () => {
+    const announce = vi.spyOn(TestBed.inject(Announcer), 'announce');
     const { el, fill } = await render('a', 'en-US');
-    await fill(byLabel(el, 'Name'), ' ');
     const input = el.querySelector(byLabel(el, 'Name'));
-    const error = document.getElementById(input?.getAttribute('aria-describedby') ?? '');
-    expect(textOf(error)).toBe('Missing or invalid value: Name');
+    expect(input?.getAttribute('aria-invalid')).toBe('false');
+    expect(input?.hasAttribute('aria-describedby')).toBe(false);
+
+    await fill(byLabel(el, 'Name'), ' ');
+    expect(describedBy(input)).toEqual(['Missing or invalid value: Name']);
     expect(input?.getAttribute('aria-invalid')).toBe('true');
+    // Plain text linked to the field, not an alert that would talk over the next field.
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(announce).toHaveBeenCalledExactlyOnceWith('Missing or invalid value: Name');
     expect(queued()).toEqual([]);
+
+    await fill(byLabel(el, 'Name'), 'Guest A');
+    expect(input?.getAttribute('aria-invalid')).toBe('false');
+    expect(input?.hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('refuses a text that is too long', async () => {
     const { el, fill } = await render('a');
     await fill(byLabel(el, 'Restrição alimentar'), 'x'.repeat(201));
-    expect(textOf(el.querySelector('[role="alert"]'))).toBe('Restrição alimentar deve ter no máximo 200 caracteres');
+    expect(describedBy(el.querySelector(byLabel(el, 'Restrição alimentar')))).toEqual([
+      'Restrição alimentar deve ter no máximo 200 caracteres',
+    ]);
     expect(queued()).toEqual([]);
+  });
+
+  it('links an age group refusal to its select', async () => {
+    const { el, fill } = await render('a', 'en-US');
+    offer(el, byLabel(el, 'Age group'), 'elder');
+    await fill(byLabel(el, 'Age group'), 'elder');
+    const select = el.querySelector(byLabel(el, 'Age group'));
+    expect(select?.getAttribute('aria-invalid')).toBe('true');
+    expect(describedBy(select)).toEqual(['Missing or invalid value: Age group']);
+    expect(queued()).toEqual([]);
+  });
+
+  it('marks both parent selects invalid and links the refusal to each; the label comes first when read out', async () => {
+    const announce = vi.spyOn(TestBed.inject(Announcer), 'announce');
+    const { el, fill } = await render('c', 'en-US');
+    offer(el, byLabel(el, 'Parent 2'), 'nobody');
+    await fill(byLabel(el, 'Parent 2'), 'nobody');
+    const selects = [byLabel(el, 'Parent 1'), byLabel(el, 'Parent 2')].map(selector => el.querySelector(selector));
+    expect(selects.map(select => select?.getAttribute('aria-invalid'))).toEqual(['true', 'true']);
+    const [message] = describedBy(selects[0]);
+    expect(describedBy(selects[1])).toEqual([message]);
+    expect(announce).toHaveBeenCalledExactlyOnceWith(`Parents: ${message}`);
+    expect(queued()).toEqual([]);
+  });
+
+  it('reads the family hint first, then the error, while the box select shows one', async () => {
+    const { el } = await render('a', 'en-US');
+    const select = el.querySelector('[data-testid="group"]');
+    expect(select?.getAttribute('aria-invalid')).toBe('false');
+    expect(describedBy(select)).toHaveLength(1);
   });
 
   it('moves the whole family unit to another box, one op per member', async () => {

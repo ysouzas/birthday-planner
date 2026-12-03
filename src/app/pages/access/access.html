@@ -16,10 +16,13 @@
       </div>
       <h1 class="mt-2 font-display text-[32px] leading-[1.1] font-bold tracking-tight">{{ common('appName') }}</h1>
       <p class="text-[15px] leading-normal text-muted">{{ adminMode() ? t('adminIntro') : t('intro') }}</p>
+      <p class="text-[13px] text-muted" data-testid="required-note">{{ common('requiredNote') }}</p>
 
       <form class="flex flex-col gap-4" novalidate (submit)="send($event)">
         <div class="flex flex-col gap-1.5">
-          <label for="access-name" class="text-[13px] font-semibold">{{ t('nameLabel') }}</label>
+          <label for="access-name" class="text-[13px] font-semibold"
+            >{{ t('nameLabel') }} <span aria-hidden="true">*</span></label
+          >
           <input
             id="access-name"
             type="text"
@@ -28,7 +31,8 @@
             enterkeyhint="next"
             class="min-h-12 rounded-[10px] border border-line-strong bg-surface px-3.5 py-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad"
             [formField]="accessForm.name"
-            [attr.aria-invalid]="fieldError('name') ? true : null"
+            [attr.aria-invalid]="fieldError('name') !== null"
+            (blur)="announceError('name')"
             [attr.aria-describedby]="fieldError('name') ? 'access-name-error' : null" />
           @if (fieldError('name'); as error) {
             <p id="access-name-error" class="text-[13px] text-bad">{{ error }}</p>
@@ -36,7 +40,9 @@
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label for="access-device" class="text-[13px] font-semibold">{{ t('deviceLabel') }}</label>
+          <label for="access-device" class="text-[13px] font-semibold"
+            >{{ t('deviceLabel') }} <span aria-hidden="true">*</span></label
+          >
           <input
             id="access-device"
             type="text"
@@ -44,7 +50,8 @@
             enterkeyhint="next"
             class="min-h-12 rounded-[10px] border border-line-strong bg-surface px-3.5 py-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad"
             [formField]="accessForm.deviceLabel"
-            [attr.aria-invalid]="fieldError('deviceLabel') ? true : null"
+            [attr.aria-invalid]="fieldError('deviceLabel') !== null"
+            (blur)="announceError('deviceLabel')"
             [attr.aria-describedby]="fieldError('deviceLabel') ? 'access-device-error' : null" />
           @if (fieldError('deviceLabel'); as error) {
             <p id="access-device-error" class="text-[13px] text-bad">{{ error }}</p>
@@ -53,7 +60,9 @@
 
         @if (adminMode()) {
           <div class="flex flex-col gap-1.5">
-            <label for="access-admin-key" class="text-[13px] font-semibold">{{ t('adminKeyLabel') }}</label>
+            <label for="access-admin-key" class="text-[13px] font-semibold"
+              >{{ t('adminKeyLabel') }} <span aria-hidden="true">*</span></label
+            >
             <input
               id="access-admin-key"
               type="password"
@@ -63,7 +72,8 @@
               enterkeyhint="go"
               class="min-h-12 rounded-[10px] border border-line-strong bg-surface px-3.5 py-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad"
               [formField]="accessForm.adminKey"
-              [attr.aria-invalid]="fieldError('adminKey') ? true : null"
+              [attr.aria-invalid]="fieldError('adminKey') !== null"
+              (blur)="announceError('adminKey')"
               [attr.aria-describedby]="fieldError('adminKey') ? 'access-admin-key-error' : null" />
             @if (fieldError('adminKey'); as error) {
               <p id="access-admin-key-error" class="text-[13px] text-bad">{{ error }}</p>

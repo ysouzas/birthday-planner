@@ -5,19 +5,26 @@
   (submit)="save($event)">
   <section class="card flex flex-col gap-3" [attr.aria-labelledby]="`${idPrefix}-main`">
     <h3 [id]="`${idPrefix}-main`" [class]="sectionTitleClass">{{ t('sectionMain') }}</h3>
+    <p class="text-xs text-muted" data-testid="required-note">{{ common('requiredNote') }}</p>
     <div class="flex flex-col gap-1.5">
-      <label [for]="fieldId('vendor')" [class]="labelClass">{{ t('field_vendor') }}</label>
+      <label [for]="fieldId('vendor')" [class]="labelClass"
+        >{{ t('field_vendor') }} <span aria-hidden="true">*</span></label
+      >
       <input
         [id]="fieldId('vendor')"
+        [attr.aria-invalid]="invalid(fieldId('vendor'))"
         type="text"
         autocomplete="off"
         [class]="inputClass"
         [formField]="budgetForm.vendor" />
     </div>
     <div class="flex flex-col gap-1.5">
-      <label [for]="fieldId('title')" [class]="labelClass">{{ t('field_title') }}</label>
+      <label [for]="fieldId('title')" [class]="labelClass"
+        >{{ t('field_title') }} <span aria-hidden="true">*</span></label
+      >
       <input
         [id]="fieldId('title')"
+        [attr.aria-invalid]="invalid(fieldId('title'))"
         type="text"
         autocomplete="off"
         [class]="inputClass"
@@ -26,7 +33,11 @@
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div class="flex flex-col gap-1.5">
         <label [for]="fieldId('category')" [class]="labelClass">{{ t('field_category') }}</label>
-        <select [id]="fieldId('category')" [class]="inputClass" [formField]="budgetForm.category">
+        <select
+          [id]="fieldId('category')"
+          [attr.aria-invalid]="invalid(fieldId('category'))"
+          [class]="inputClass"
+          [formField]="budgetForm.category">
           @for (category of categories; track category) {
             <option [value]="category">{{ labels(`category_${category}`) }}</option>
           }
@@ -34,7 +45,11 @@
       </div>
       <div class="flex flex-col gap-1.5">
         <label [for]="fieldId('status')" [class]="labelClass">{{ t('field_status') }}</label>
-        <select [id]="fieldId('status')" [class]="inputClass" [formField]="budgetForm.status">
+        <select
+          [id]="fieldId('status')"
+          [attr.aria-invalid]="invalid(fieldId('status'))"
+          [class]="inputClass"
+          [formField]="budgetForm.status">
           @for (status of statuses(); track status) {
             <option [value]="status">{{ labels(`status_${status}`) }}</option>
           }
@@ -47,7 +62,11 @@
     <h3 [id]="`${idPrefix}-price`" [class]="sectionTitleClass">{{ t('sectionPrice') }}</h3>
     <div class="flex flex-col gap-1.5">
       <label [for]="fieldId('pricingMode')" [class]="labelClass">{{ t('field_pricingMode') }}</label>
-      <select [id]="fieldId('pricingMode')" [class]="inputClass" [formField]="budgetForm.pricingMode">
+      <select
+        [id]="fieldId('pricingMode')"
+        [attr.aria-invalid]="invalid(fieldId('pricingMode'))"
+        [class]="inputClass"
+        [formField]="budgetForm.pricingMode">
         @for (mode of pricingModes; track mode) {
           <option [value]="mode">{{ t(`pricingMode_${mode}`) }}</option>
         }
@@ -66,6 +85,7 @@
               }}</label>
               <input
                 [id]="fieldId('fromAdults', $index)"
+                [attr.aria-invalid]="invalid(fieldId('fromAdults', $index))"
                 type="text"
                 inputmode="numeric"
                 autocomplete="off"
@@ -78,6 +98,7 @@
               }}</label>
               <input
                 [id]="fieldId('adultPrice', $index)"
+                [attr.aria-invalid]="invalid(fieldId('adultPrice', $index))"
                 type="text"
                 inputmode="decimal"
                 autocomplete="off"
@@ -101,6 +122,7 @@
           <label [for]="fieldId('childPrice')" [class]="labelClass">{{ t('field_childPrice') }}</label>
           <input
             [id]="fieldId('childPrice')"
+            [attr.aria-invalid]="invalid(fieldId('childPrice'))"
             type="text"
             inputmode="decimal"
             autocomplete="off"
@@ -111,6 +133,7 @@
           <label [for]="fieldId('staffPrice')" [class]="labelClass">{{ t('field_staffPrice') }}</label>
           <input
             [id]="fieldId('staffPrice')"
+            [attr.aria-invalid]="invalid(fieldId('staffPrice'))"
             type="text"
             inputmode="decimal"
             autocomplete="off"
@@ -123,6 +146,7 @@
           <label [for]="fieldId('minAdults')" [class]="labelClass">{{ t('field_minAdults') }}</label>
           <input
             [id]="fieldId('minAdults')"
+            [attr.aria-invalid]="invalid(fieldId('minAdults'))"
             type="text"
             inputmode="numeric"
             autocomplete="off"
@@ -141,6 +165,7 @@
         <label [for]="fieldId('fixedAmount')" [class]="labelClass">{{ t('field_fixedAmount') }}</label>
         <input
           [id]="fieldId('fixedAmount')"
+          [attr.aria-invalid]="invalid(fieldId('fixedAmount'))"
           type="text"
           inputmode="decimal"
           autocomplete="off"
@@ -154,6 +179,7 @@
         <label [for]="fieldId('vatPercent')" [class]="labelClass">{{ t('field_vatPercent') }}</label>
         <input
           [id]="fieldId('vatPercent')"
+          [attr.aria-invalid]="invalid(fieldId('vatPercent'))"
           type="text"
           inputmode="decimal"
           autocomplete="off"
@@ -178,6 +204,7 @@
             }}</label>
             <input
               [id]="fieldId('itemDescription', $index)"
+              [attr.aria-invalid]="invalid(fieldId('itemDescription', $index))"
               type="text"
               autocomplete="off"
               [class]="inputClass"
@@ -187,6 +214,7 @@
             <label [for]="fieldId('itemAmount', $index)" class="text-xs text-muted">{{ t('field_amount') }}</label>
             <input
               [id]="fieldId('itemAmount', $index)"
+              [attr.aria-invalid]="invalid(fieldId('itemAmount', $index))"
               type="text"
               inputmode="decimal"
               autocomplete="off"
@@ -227,6 +255,7 @@
             }}</label>
             <input
               [id]="fieldId('paymentDescription', $index)"
+              [attr.aria-invalid]="invalid(fieldId('paymentDescription', $index))"
               type="text"
               autocomplete="off"
               [class]="inputClass"
@@ -245,6 +274,7 @@
             <label [for]="fieldId('paymentAmount', $index)" class="text-xs text-muted">{{ t('field_amount') }}</label>
             <input
               [id]="fieldId('paymentAmount', $index)"
+              [attr.aria-invalid]="invalid(fieldId('paymentAmount', $index))"
               type="text"
               inputmode="decimal"
               autocomplete="off"
@@ -256,6 +286,7 @@
             <label [for]="fieldId('paymentDue', $index)" class="text-xs text-muted">{{ t('field_dueDate') }}</label>
             <input
               [id]="fieldId('paymentDue', $index)"
+              [attr.aria-invalid]="invalid(fieldId('paymentDue', $index))"
               type="date"
               [class]="inputClass"
               [formField]="payment.dueDate" />
@@ -275,7 +306,12 @@
 
   <section class="card flex flex-col gap-1.5">
     <label [for]="fieldId('notes')" [class]="labelClass">{{ t('field_notes') }}</label>
-    <textarea [id]="fieldId('notes')" rows="4" [class]="`${inputClass} py-2`" [formField]="budgetForm.notes"></textarea>
+    <textarea
+      [id]="fieldId('notes')"
+      [attr.aria-invalid]="invalid(fieldId('notes'))"
+      rows="4"
+      [class]="`${inputClass} py-2`"
+      [formField]="budgetForm.notes"></textarea>
   </section>
 
   @if (issues().length > 0) {
@@ -283,7 +319,7 @@
       <p class="text-sm font-semibold">{{ t('issuesTitle') }}</p>
       <ul class="mt-1 list-disc pl-5 text-sm">
         @for (issue of issues(); track $index) {
-          <li>{{ issue }}</li>
+          <li>{{ issue.text }}</li>
         }
       </ul>
     </div>

@@ -2,6 +2,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { Announcer } from '@core/announcer';
+import { COMMON_TEXT } from '@core/common.i18n';
 import { EventState } from '@core/event-state';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
@@ -52,6 +54,8 @@ export class Tables {
   private readonly tables = inject(TablesState);
   private readonly eventState = inject(EventState);
   protected readonly t = this.i18n.for(TABLES_TEXT);
+  private readonly common = this.i18n.for(COMMON_TEXT);
+  private readonly announcer = inject(Announcer);
 
   protected readonly event = this.eventState.event;
   /** Event settings are offered to admins only, so a user device never queues a change the API would refuse. */
@@ -188,6 +192,9 @@ export class Tables {
     this.capacityError.set(!valid);
     if (!valid) {
       input.value = String(current ?? '');
+      // Read a moment after the change, once focus has moved on.
+      const message = this.t('capacityInvalid', { max: MAX_TABLE_CAPACITY });
+      this.announcer.announce(this.common('fieldError', { field: this.t('capacityLabel'), message }));
       return;
     }
     if (value !== current) {

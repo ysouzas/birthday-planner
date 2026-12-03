@@ -3,6 +3,7 @@ import { form, FormField } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 
 import { Segmented } from '@components/segmented/segmented';
+import { COMMON_TEXT } from '@core/common.i18n';
 import { EventState } from '@core/event-state';
 import { I18n } from '@core/i18n';
 import { Identity } from '@core/identity';
@@ -52,6 +53,7 @@ export class Settings {
   private readonly sync = inject(Sync);
   protected readonly isAdmin = inject(Identity).isAdmin;
   protected readonly t = this.i18n.for(SETTINGS_TEXT);
+  protected readonly common = this.i18n.for(COMMON_TEXT);
 
   private readonly event = this.eventState.event;
   /** Before the first sync there is no way to know whether the event exists: wait instead of creating one. */

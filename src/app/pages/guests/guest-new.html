@@ -1,7 +1,8 @@
 <h2 [id]="titleId" class="text-[15px] font-semibold">{{ t('newTitle') }}</h2>
 <form class="flex flex-col gap-3" (submit)="create($event, nameInput.value, ageSelect.value)">
+  <p class="text-xs text-muted" data-testid="required-note">{{ common('requiredNote') }}</p>
   <div class="flex flex-col gap-1">
-    <label [for]="`${uid}-name`" [class]="labelClass">{{ t('fieldName') }}</label>
+    <label [for]="`${uid}-name`" [class]="labelClass">{{ t('fieldName') }} <span aria-hidden="true">*</span></label>
     <input
       #nameInput
       type="text"
@@ -12,7 +13,7 @@
       [attr.aria-invalid]="invalid()"
       [attr.aria-describedby]="error() ? `${uid}-error` : null" />
     @if (error(); as message) {
-      <p [id]="`${uid}-error`" class="text-xs text-bad" role="alert">{{ message }}</p>
+      <p [id]="`${uid}-error`" class="text-xs text-bad">{{ message }}</p>
     }
   </div>
   <div class="flex flex-col gap-1">

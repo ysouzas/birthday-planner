@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, maxLength, submit, validate } from '@angular/forms/signals';
 
 import { AccessFlow } from '@core/access-flow';
+import { Announcer } from '@core/announcer';
 import { describeApiError } from '@core/api-error.i18n';
 import { COMMON_TEXT } from '@core/common.i18n';
 import { deviceLabel } from '@core/device-label';
@@ -29,6 +30,12 @@ const REQUIRED_TEXT: Record<FieldName, keyof typeof ACCESS_TEXT> = {
   adminKey: 'adminKeyRequired',
 };
 
+const LABEL_TEXT: Record<FieldName, keyof typeof ACCESS_TEXT> = {
+  name: 'nameLabel',
+  deviceLabel: 'deviceLabel',
+  adminKey: 'adminKeyLabel',
+};
+
 const blank = (value: string): boolean => cleanName(value) === '';
 
 /**
@@ -44,6 +51,7 @@ const blank = (value: string): boolean => cleanName(value) === '';
 export class Access {
   protected readonly flow = inject(AccessFlow);
   private readonly i18n = inject(I18n);
+  private readonly announcer = inject(Announcer);
   protected readonly t = this.i18n.for(ACCESS_TEXT);
   protected readonly common = this.i18n.for(COMMON_TEXT);
 
@@ -94,6 +102,18 @@ export class Access {
       return this.t(REQUIRED_TEXT[field]);
     }
     return null;
+  }
+
+  /** On leaving a field: its error is read out a moment later, after the label of the field focus moved to. */
+  protected announceError(field: FieldName): void {
+    // The form marks the field touched on blur too; doing it here first does not depend on the listener order.
+    this.accessForm[field]().markAsTouched();
+    const message = this.fieldError(field);
+    if (message === null) {
+      this.announcer.clear();
+      return;
+    }
+    this.announcer.announce(this.common('fieldError', { field: this.t(LABEL_TEXT[field]), message }));
   }
 
   /** The API failure that belongs to no field. */

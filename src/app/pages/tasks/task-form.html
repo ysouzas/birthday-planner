@@ -1,8 +1,9 @@
 <form class="flex flex-col gap-3" novalidate (submit)="save($event)" (keydown.escape)="cancelled.emit()">
   <p class="text-[13px] font-semibold text-muted">{{ task() ? t('editTask') : t('newTask') }}</p>
+  <p class="-mt-1.5 text-xs text-muted" data-testid="required-note">{{ common('requiredNote') }}</p>
 
   <label class="flex flex-col gap-1.5 text-[13px] font-semibold">
-    {{ t('titleLabel') }}
+    <span>{{ t('titleLabel') }} <span aria-hidden="true">*</span></span>
     <input
       #titleInput
       type="text"
@@ -11,8 +12,9 @@
       data-testid="task-title"
       [class]="inputClass"
       [formField]="taskForm.title"
-      [attr.aria-invalid]="titleError() ? true : null"
-      [attr.aria-describedby]="titleError() ? 'task-title-error' : null" />
+      [attr.aria-invalid]="titleError() !== null"
+      [attr.aria-describedby]="titleError() ? 'task-title-error' : null"
+      (blur)="announceTitleError()" />
   </label>
   @if (titleError(); as error) {
     <p id="task-title-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>

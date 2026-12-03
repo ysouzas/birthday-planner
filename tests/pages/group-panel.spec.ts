@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { Announcer } from '@core/announcer';
 import { boxViews } from '@pages/affinity/affinity-view';
 import { GroupPanel } from '@pages/affinity/group-panel';
 
@@ -39,6 +40,24 @@ describe('GroupPanel', () => {
       'Tirar Guest A, Guest B e Child C da família'
     );
     expect(textOf(el)).toContain('Todo mundo já está numa família.');
+  });
+
+  it('refuses a blank name under the field, as plain text read out once', async () => {
+    const { el, fixture } = await render('en-US');
+    const announce = vi.spyOn(TestBed.inject(Announcer), 'announce');
+    const input = el.querySelector<HTMLInputElement>('[data-testid="group-name"]');
+    expect(input?.getAttribute('aria-invalid')).toBe('false');
+    if (input) {
+      input.value = '  ';
+      input.dispatchEvent(new Event('change'));
+    }
+    fixture.detectChanges();
+    expect(input?.getAttribute('aria-invalid')).toBe('true');
+    expect(textOf(document.getElementById(input?.getAttribute('aria-describedby') ?? ''))).toBe(
+      'Enter the name, up to 60 characters.'
+    );
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(announce).toHaveBeenCalledExactlyOnceWith('Family name: Enter the name, up to 60 characters.');
   });
 
   it('with every other box linked, "Ligar a…" has nowhere to go; cancel and close tell the page', async () => {

@@ -9,23 +9,29 @@
     [id]="id('name')"
     [class]="fieldClass"
     [value]="guest().name"
-    [attr.aria-invalid]="error('name') ? true : null"
+    [attr.aria-invalid]="error('name') !== undefined"
     [attr.aria-describedby]="error('name') ? id('name-error') : null"
     (change)="saveText('name', nameInput.value)" />
   @if (error('name'); as message) {
-    <p [id]="id('name-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+    <p [id]="id('name-error')" class="text-xs text-bad">{{ message }}</p>
   }
 </div>
 
 <div class="flex flex-col gap-1">
   <label [for]="id('age')" [class]="labelClass">{{ t('fieldAgeGroup') }}</label>
-  <select #ageSelect [id]="id('age')" [class]="fieldClass" (change)="saveAgeGroup(ageSelect.value)">
+  <select
+    #ageSelect
+    [id]="id('age')"
+    [class]="fieldClass"
+    [attr.aria-invalid]="error('ageGroup') !== undefined"
+    [attr.aria-describedby]="error('ageGroup') ? id('age-error') : null"
+    (change)="saveAgeGroup(ageSelect.value)">
     @for (ageGroup of ageGroups; track ageGroup) {
       <option [value]="ageGroup" [selected]="ageGroup === guest().ageGroup">{{ ageText(ageGroup) }}</option>
     }
   </select>
   @if (error('ageGroup'); as message) {
-    <p class="text-xs text-bad" role="alert">{{ message }}</p>
+    <p [id]="id('age-error')" class="text-xs text-bad">{{ message }}</p>
   }
 </div>
 
@@ -36,7 +42,7 @@
       #partnerSelect
       [id]="id('partner')"
       [class]="fieldClass"
-      [attr.aria-invalid]="error('partner') ? true : null"
+      [attr.aria-invalid]="error('partner') !== undefined"
       [attr.aria-describedby]="error('partner') ? id('partner-error') : null"
       (change)="savePartner(partnerSelect.value)">
       <option value="" [selected]="!guest().partnerId">{{ t('noPartner') }}</option>
@@ -45,7 +51,7 @@
       }
     </select>
     @if (error('partner'); as message) {
-      <p [id]="id('partner-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+      <p [id]="id('partner-error')" class="text-xs text-bad">{{ message }}</p>
     }
   </div>
 }
@@ -83,7 +89,7 @@
 }
 
 @if (hasParentsField()) {
-  <fieldset class="flex flex-col gap-1.5" [attr.aria-describedby]="error('parents') ? id('parents-error') : null">
+  <fieldset class="flex flex-col gap-1.5">
     <legend [class]="labelClass">{{ t('fieldParents') }}</legend>
     @for (slot of parentSlots; track slot) {
       <label [for]="id(`parent-${slot}`)" class="sr-only">{{ t('parentSlot', { n: slot + 1 }) }}</label>
@@ -91,6 +97,8 @@
         #parentSelect
         [id]="id(`parent-${slot}`)"
         [class]="fieldClass"
+        [attr.aria-invalid]="error('parents') !== undefined"
+        [attr.aria-describedby]="error('parents') ? id('parents-error') : null"
         (change)="saveParent(slot, parentSelect.value)">
         <option value="" [selected]="!parentAt(slot)">{{ t('noParent') }}</option>
         @for (adult of parentOptions(); track adult.id) {
@@ -99,7 +107,7 @@
       </select>
     }
     @if (error('parents'); as message) {
-      <p [id]="id('parents-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+      <p [id]="id('parents-error')" class="text-xs text-bad">{{ message }}</p>
     }
   </fieldset>
 }
@@ -111,8 +119,8 @@
     data-testid="group"
     [id]="id('group')"
     [class]="fieldClass"
-    [attr.aria-describedby]="id('group-hint')"
-    [attr.aria-invalid]="error('group') ? true : null"
+    [attr.aria-invalid]="error('group') !== undefined"
+    [attr.aria-describedby]="error('group') ? `${id('group-hint')} ${id('group-error')}` : id('group-hint')"
     (change)="saveGroup(groupSelect.value)">
     <option value="" [selected]="groupId() === ''">{{ t('noGroup') }}</option>
     @for (group of groups(); track group.id) {
@@ -131,7 +139,7 @@
     }
   </div>
   @if (error('group'); as message) {
-    <p class="text-xs text-bad" role="alert">{{ message }}</p>
+    <p [id]="id('group-error')" class="text-xs text-bad">{{ message }}</p>
   }
 </div>
 
@@ -145,11 +153,11 @@
     [id]="id('phone')"
     [class]="fieldClass"
     [value]="guest().phone ?? ''"
-    [attr.aria-invalid]="error('phone') ? true : null"
+    [attr.aria-invalid]="error('phone') !== undefined"
     [attr.aria-describedby]="error('phone') ? id('phone-error') : null"
     (change)="saveText('phone', phoneInput.value)" />
   @if (error('phone'); as message) {
-    <p [id]="id('phone-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+    <p [id]="id('phone-error')" class="text-xs text-bad">{{ message }}</p>
   }
   @if (phoneHref(); as href) {
     <a
@@ -170,11 +178,11 @@
     [id]="id('dietary')"
     [class]="fieldClass"
     [value]="guest().dietary ?? ''"
-    [attr.aria-invalid]="error('dietary') ? true : null"
+    [attr.aria-invalid]="error('dietary') !== undefined"
     [attr.aria-describedby]="error('dietary') ? id('dietary-error') : null"
     (change)="saveText('dietary', dietaryInput.value)" />
   @if (error('dietary'); as message) {
-    <p [id]="id('dietary-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+    <p [id]="id('dietary-error')" class="text-xs text-bad">{{ message }}</p>
   }
 </div>
 
@@ -186,10 +194,10 @@
     [id]="id('notes')"
     [class]="`${fieldClass} py-2.5`"
     [value]="guest().notes ?? ''"
-    [attr.aria-invalid]="error('notes') ? true : null"
+    [attr.aria-invalid]="error('notes') !== undefined"
     [attr.aria-describedby]="error('notes') ? id('notes-error') : null"
     (change)="saveText('notes', notesInput.value)"></textarea>
   @if (error('notes'); as message) {
-    <p [id]="id('notes-error')" class="text-xs text-bad" role="alert">{{ message }}</p>
+    <p [id]="id('notes-error')" class="text-xs text-bad">{{ message }}</p>
   }
 </div>

@@ -14,4 +14,8 @@ export const COMMON_TEXT = {
   /** The desktop sidebar names "Mais" after what an admin finds there. */
   navAdmin: { pt: 'Admin', en: 'Admin' },
   cancel: { pt: 'Cancelar', en: 'Cancel' },
+  /** Explains the `*` in the labels of a form, once above it. */
+  requiredNote: { pt: 'Campos com * são obrigatórios.', en: 'Fields marked * are required.' },
+  /** What the shared announcer reads when a field is refused: its label, then the message. */
+  fieldError: { pt: '{field}: {message}', en: '{field}: {message}' },
 } satisfies Messages;

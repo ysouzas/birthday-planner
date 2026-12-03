@@ -23,9 +23,12 @@ import type { RouterTestingHarness } from '@angular/router/testing';
 let harness: RouterTestingHarness;
 let el: HTMLElement;
 
+/** A label's text without the required mark. */
+const labelText = (label: Element): string => plain(label.textContent).replace(/\s*\*$/, '');
+
 /** The field whose label reads `label` (the n-th one when a list repeats it). */
 function field<T extends HTMLElement = HTMLInputElement>(label: string, nth = 0): T {
-  const labels = [...el.querySelectorAll('app-budget-form label')].filter(l => plain(l.textContent) === label);
+  const labels = [...el.querySelectorAll('app-budget-form label')].filter(l => labelText(l) === label);
   const id = labels[nth]?.getAttribute('for');
   const found = id ? el.querySelector<T>(`#${id}`) : null;
   if (!found) {
@@ -102,6 +105,10 @@ describe('Budget form', () => {
       'Valor ausente ou inválido: Fornecedor',
       'Valor ausente ou inválido: Faixa 1 · Preço por adulto',
     ]);
+    expect(field('Fornecedor').getAttribute('aria-invalid')).toBe('true');
+    expect(field('Preço por adulto', 0).getAttribute('aria-invalid')).toBe('true');
+    expect(field('Preço por adulto', 1).getAttribute('aria-invalid')).toBe('false');
+    expect(field('Título').getAttribute('aria-invalid')).toBe('false');
     expect(byTestId(el, 'form-issues').getAttribute('role')).toBe('alert');
 
     type('Fornecedor', 'Venue A');
