@@ -1,5 +1,9 @@
 <router-outlet />
 
+<!-- The one polite announcer (core/announcer.ts), for the shell and the access screen alike: always rendered, so a
+     changed text is read out. -->
+<p class="sr-only" role="status" data-testid="announcer">{{ announcer.message() }}</p>
+
 @if (update.updating()) {
   <div
     class="fixed inset-0 z-[60] grid place-content-center justify-items-center gap-4 bg-canvas px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center"

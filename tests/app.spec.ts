@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 
+import { Announcer } from '@core/announcer';
 import { RELOAD } from '@core/app-update';
 
 import { App } from '../src/app/app';
@@ -25,6 +26,18 @@ describe('App', () => {
     const fixture = await render();
     expect(fixture.nativeElement.querySelector('router-outlet')).not.toBeNull();
     expect(TestBed.inject(Title).getTitle()).toBe('1st birthday');
+  });
+
+  it('always renders the one polite announcer and shows its message', async () => {
+    const fixture = await render();
+    const region = fixture.nativeElement.querySelector('[data-testid=announcer]') as HTMLElement;
+    expect(region.getAttribute('role')).toBe('status');
+    expect(region.textContent?.trim()).toBe('');
+
+    TestBed.inject(Announcer).announce('Missing or invalid value: Name', 0);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    await fixture.whenStable();
+    expect(region.textContent?.trim()).toBe('Missing or invalid value: Name');
   });
 
   it('shows no update screen without a new version', async () => {
