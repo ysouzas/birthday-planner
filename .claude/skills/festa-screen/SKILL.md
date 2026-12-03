@@ -151,7 +151,7 @@ export const GUESTS_TEXT = {
   token classes (`fill-surface`, `stroke-ink`), geometry as attributes; a meaning carried by a line style (solid vs
   dashed) also has a legend in words. The `svg` is `role="img"` with an i18n `aria-label`, and an equivalent list
   view does everything the drawing does from the keyboard. The boxes are placed by `affinity-layout.ts` (automatic,
-  deterministic), never by hand. Pulling a line uses pointer events (`pointerdown` / `move` / `up` / `cancel`,
+  deterministic, run in a Web Worker through `layout-runner.ts` and a `resource()`), never by hand. Pulling a line uses pointer events (`pointerdown` / `move` / `up` / `cancel`,
   `setPointerCapture`, `touch-action: none` through `touch-none`), a small threshold before a press counts as a
   pull, and writes nothing until the kind is chosen.
 

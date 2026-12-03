@@ -8,7 +8,9 @@ import {
   ElementRef,
   inject,
   input,
+  linkedSignal,
   output,
+  resource,
   signal,
   untracked,
   viewChild,
@@ -21,8 +23,11 @@ import { AFFINITY_KINDS } from '@shared/models';
 import { AFFINITY_TEXT } from './affinity.i18n';
 import { boxAt, centerOf, edgePoint, layoutBoxes } from './affinity-layout';
 import { canvasName, layoutLinks, rowY } from './affinity-view';
+import { createLayoutRunner } from './layout-runner';
 
-import type { Rect } from './affinity-layout';
+import type { Layout, Rect } from './affinity-layout';
+import type { LayoutRequest } from './layout-runner';
+import type { Signal } from '@angular/core';
 import type { BoxView, LineView } from './affinity-view';
 import type { AffinityKind, Id } from '@shared/models';
 
@@ -46,6 +51,7 @@ const CHOOSER_WIDTH = 300;
 const CHOOSER_HEIGHT = 212;
 /** A family line is drawn thicker than the others (colour only ever means a status). */
 const FAMILY_EXTRA_WIDTH = 1.5;
+const NO_LAYOUT: Layout = { rects: new Map(), height: 0 };
 
 export interface LinkChoice {
   from: Id;
@@ -126,7 +132,22 @@ export class AffinityCanvas {
   /** The width the drawing has on screen, in CSS pixels (rounded to WIDTH_STEP). */
   private readonly frameWidth = signal(DEFAULT_FRAME_WIDTH);
   private readonly layoutWidth = computed(() => Math.max(MIN_LAYOUT_WIDTH, this.frameWidth()) - 2 * MARGIN);
-  private readonly layout = computed(() => layoutBoxes(this.boxes(), layoutLinks(this.lines()), this.layoutWidth()));
+  private readonly layoutRequest = computed((): LayoutRequest => ({
+    boxes: this.boxes().map(({ id, width, height, hosts }) => ({ id, width, height, hosts })),
+    links: layoutLinks(this.lines()),
+    width: this.layoutWidth(),
+  }));
+  private readonly runner = createLayoutRunner();
+  /**
+   * Where the boxes go. The layout takes tens of milliseconds for a full party (more on a phone), so it runs in a Web
+   * Worker and the drawing keeps the last layout until the new one lands; without a worker it is computed in place.
+   */
+  private readonly layout: Signal<Layout> = this.runner.inWorker
+    ? this.workerLayout()
+    : computed(() => {
+        const { boxes, links, width } = this.layoutRequest();
+        return layoutBoxes(boxes, links, width);
+      });
   /** Two boxes the pulled line was dropped between: the chooser asks the kind. */
   protected readonly dropped = signal<{ from: Id; to: Id } | null>(null);
   protected readonly pull = signal<Pull | null>(null);
@@ -202,6 +223,7 @@ export class AffinityCanvas {
   });
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.runner.dispose());
     afterNextRender(() => {
       this.measure(this.host.nativeElement.getBoundingClientRect().width);
       if (typeof ResizeObserver === 'undefined') {
@@ -217,6 +239,18 @@ export class AffinityCanvas {
       const kind = untracked(this.chooser)?.kind ?? null;
       const current = kind ? this.kinds.indexOf(kind) : 0;
       (buttons[current] ?? buttons.at(0))?.nativeElement.focus();
+    });
+  }
+
+  /** The worker's layout for the current boxes, lines and width; the previous one stays while it computes. */
+  private workerLayout(): Signal<Layout> {
+    const job = resource({
+      params: this.layoutRequest,
+      loader: ({ params, abortSignal }) => this.runner.run(params, abortSignal),
+    });
+    return linkedSignal<Layout | undefined, Layout>({
+      source: () => (job.hasValue() ? job.value() : undefined),
+      computation: (next, previous) => next ?? previous?.value ?? NO_LAYOUT,
     });
   }
 

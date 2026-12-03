@@ -1,5 +1,32 @@
-/** The service worker script Angular registers (app.config.ts): the only script URL the default policy lets through. */
+/** The service worker script Angular registers (app.config.ts). */
 export const SERVICE_WORKER_SCRIPT = 'ngsw-worker.js';
+
+/**
+ * A Web Worker the build bundles (`new Worker(new URL('./x.worker', import.meta.url))` becomes `worker-<HASH>.js` at the
+ * root of the app's own origin): the Affinity layout runs in one.
+ */
+const WORKER_CHUNK = /^\/worker-[A-Z0-9]+\.js$/;
+
+/**
+ * The only script URLs the default policy lets through: exactly the service worker script, or a bundled worker chunk
+ * on this origin (no query, no fragment). `script-src` / `worker-src 'self'` already allow nothing else to run; this
+ * keeps an injected string from reaching a script sink with any other URL.
+ */
+export function isAllowedScriptUrl(input: string, origin: string): boolean {
+  if (input === SERVICE_WORKER_SCRIPT) {
+    return true;
+  }
+  // "?" and "#" are refused even when empty (the parsed URL would drop them).
+  if (input.includes('?') || input.includes('#')) {
+    return false;
+  }
+  try {
+    const url = new URL(input, origin);
+    return url.origin === origin && WORKER_CHUNK.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
 
 /** The rules of our default policy: script URLs only. */
 interface ScriptUrlRules {
@@ -23,17 +50,18 @@ function isTrustedTypesFactory(value: unknown): value is TrustedTypesFactory {
 /**
  * Creates the Trusted Types `default` policy before Angular starts. `@angular/service-worker` registers its worker
  * with a plain string, and `serviceWorker.register()` is a Trusted Types sink: under `require-trusted-types-for
- * 'script'` that string goes through this policy, which accepts exactly the worker script and nothing else. There is
+ * 'script'` that string goes through this policy, which accepts exactly that script and the bundled worker chunks
+ * (`new Worker()` is a sink too), nothing else. There is
  * no `createHTML` or `createScript`, so every other sink still rejects plain strings. Returns whether the policy was
  * created.
  */
-export function installTrustedTypesPolicy(target: object = window): boolean {
+export function installTrustedTypesPolicy(target: object = window, origin = location.origin): boolean {
   if (!('trustedTypes' in target) || !isTrustedTypesFactory(target.trustedTypes)) {
     return false; // no Trusted Types in this browser: the CSP and the no-sink rule still hold
   }
   try {
     target.trustedTypes.createPolicy('default', {
-      createScriptURL: input => (input === SERVICE_WORKER_SCRIPT ? input : null),
+      createScriptURL: input => (isAllowedScriptUrl(input, origin) ? input : null),
     });
     return true;
   } catch {

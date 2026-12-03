@@ -4,6 +4,7 @@ import { AffinityCanvas } from '@pages/affinity/affinity-canvas';
 import { boxViews, lineViews } from '@pages/affinity/affinity-view';
 
 import { textOf } from '../helpers/dom';
+import { FakeWorker } from '../helpers/fake-worker';
 import { groupList, guestList } from '../helpers/guests';
 import { useDeviceLanguage } from '../helpers/language';
 import { affinityGroup } from '../helpers/sync';
@@ -228,5 +229,36 @@ describe('AffinityCanvas', () => {
     expect(document.activeElement).toBe(before);
     expect(linked).toEqual([]);
     before.remove();
+  });
+});
+
+describe('AffinityCanvas with a Web Worker', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('draws once the worker answers, and keeps the last drawing while a new layout computes', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const { fixture, box } = render();
+    // Nothing is laid out on the main thread: the boxes wait for the worker's answer.
+    expect(box('f1')).toBeNull();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const placed = box('f1')?.getAttribute('transform');
+    expect(placed).toBeTruthy();
+    expect(FakeWorker.last?.jobs).toHaveLength(1);
+
+    // New lines: a new job; until it lands the boxes stay where they were.
+    const groups = groupList().map(group => ({ ...group, links: [] }));
+    const boxes = boxViews(groups, guestList());
+    fixture.componentRef.setInput('boxes', boxes);
+    fixture.componentRef.setInput('lines', lineViews(boxes, groups));
+    fixture.detectChanges();
+    expect(box('f1')?.getAttribute('transform')).toBe(placed);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(FakeWorker.last?.jobs).toHaveLength(2);
+    expect(box('f1')).not.toBeNull();
+
+    fixture.destroy();
+    expect(FakeWorker.last?.terminated).toBe(true);
   });
 });

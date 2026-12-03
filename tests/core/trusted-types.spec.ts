@@ -43,6 +43,35 @@ describe('installTrustedTypesPolicy', () => {
     }
   );
 
+  const ORIGIN = 'https://app.example';
+
+  it.each(['https://app.example/worker-GCNGWBWN.js', '/worker-GCNGWBWN.js', 'worker-AB12.js'])(
+    'accepts a bundled worker chunk on the app origin (%s)',
+    url => {
+      const { target, createPolicy } = browserWithTrustedTypes();
+      installTrustedTypesPolicy(target, ORIGIN);
+      expect(rulesOf(createPolicy).createScriptURL(url)).toBe(url);
+    }
+  );
+
+  it.each([
+    'https://evil.example/worker-GCNGWBWN.js',
+    '//evil.example/worker-GCNGWBWN.js',
+    'https://app.example/worker-GCNGWBWN.js?x=1',
+    'https://app.example/worker-GCNGWBWN.js#x',
+    'https://app.example/worker-GCNGWBWN.js?',
+    'https://app.example/api/worker-GCNGWBWN.js',
+    'https://app.example/worker-gcngwbwn.js',
+    'https://app.example/worker-.js',
+    'https://app.example/chunk-ABC.js',
+    'data:text/javascript,worker-A.js',
+    'blob:https://app.example/worker-A.js',
+  ])('rejects anything else that looks like a worker (%s)', url => {
+    const { target, createPolicy } = browserWithTrustedTypes();
+    installTrustedTypesPolicy(target, ORIGIN);
+    expect(rulesOf(createPolicy).createScriptURL(url)).toBeNull();
+  });
+
   it('does nothing in a browser without Trusted Types', () => {
     expect(installTrustedTypesPolicy({})).toBe(false);
     expect(installTrustedTypesPolicy({ trustedTypes: {} })).toBe(false);
