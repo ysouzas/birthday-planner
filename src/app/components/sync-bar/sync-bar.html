@@ -1,5 +1,5 @@
 <section class="flex flex-col gap-2" [attr.aria-label]="t('region')">
-  <p class="sr-only" role="status" aria-live="polite" data-testid="sync-announcement">{{ announcement() }}</p>
+  <p class="sr-only" role="status" data-testid="sync-announcement">{{ announcement() }}</p>
 
   <div class="flex flex-wrap items-center justify-end gap-2" aria-hidden="true">
     <span [class]="pill().tone" data-testid="sync-pill">{{ pill().text }}</span>

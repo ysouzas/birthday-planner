@@ -29,8 +29,8 @@
 }
 
 @if (loading()) {
-  <div class="flex flex-col gap-3" aria-busy="true" data-testid="loading">
-    <p class="text-sm text-muted" role="status">{{ t('loading') }}</p>
+  <div class="flex flex-col gap-3" data-testid="loading">
+    <p class="text-sm text-muted">{{ t('loading') }}</p>
     <div class="grid grid-cols-3 gap-2 lg:grid-cols-6" aria-hidden="true">
       @for (tile of [1, 2, 3, 4, 5, 6]; track tile) {
         <div class="h-[62px] rounded-[10px] border border-line bg-surface motion-safe:animate-pulse"></div>
@@ -100,7 +100,7 @@
         <app-filter-chip [label]="chip.label" [pressed]="isOn(chip.filter)" (toggled)="toggle(chip.filter)" />
       }
     </div>
-    <p class="sr-only" role="status" aria-live="polite" data-testid="shown">{{ shownAnnouncement() }}</p>
+    <p class="sr-only" role="status" data-testid="shown">{{ shownAnnouncement() }}</p>
   </div>
 
   @if (cards().length === 0 && staffRows().length === 0) {
@@ -185,10 +185,10 @@
     </div>
   } @else {
     <section class="flex flex-col gap-2.5" [attr.aria-label]="t('families')">
-      <ul class="flex flex-col gap-2.5" data-testid="families">
+      <ul role="list" class="flex flex-col gap-2.5" data-testid="families">
         @for (card of cards(); track card.key) {
           <li class="rounded-xl border border-line bg-surface px-3.5 py-0.5" data-testid="family">
-            <ul class="divide-y divide-divider">
+            <ul role="list" class="divide-y divide-divider">
               @for (row of card.rows; track row.guest.id) {
                 <li><app-guest-row [row]="row" /></li>
               }
@@ -202,7 +202,7 @@
       <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="guests-staff-title" data-testid="staff">
         <h2 id="guests-staff-title" [class]="sectionTitleClass">{{ t('staffTitle') }}</h2>
         <p class="text-xs text-pretty text-muted">{{ t('staffHint') }}</p>
-        <ul class="divide-y divide-divider rounded-xl border border-line bg-surface px-3.5 py-0.5">
+        <ul role="list" class="divide-y divide-divider rounded-xl border border-line bg-surface px-3.5 py-0.5">
           @for (row of staffRows(); track row.guest.id) {
             <li><app-guest-row [row]="row" /></li>
           }

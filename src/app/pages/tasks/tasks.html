@@ -62,7 +62,7 @@
     [attr.aria-labelledby]="`tasks-${section}-title`"
     [attr.data-testid]="`section-${section}`">
     <h2 [id]="`tasks-${section}-title`" [class]="sectionTitleClass">{{ sectionTitle(section) }}</h2>
-    <ul class="card divide-y divide-line py-0">
+    <ul role="list" class="card divide-y divide-line py-0">
       @for (task of sections()[section]; track task.id) {
         <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: task }" />
       }
@@ -90,7 +90,7 @@
       </button>
     </h2>
     @if (doneOpen()) {
-      <ul id="tasks-done-list" class="card divide-y divide-line py-0">
+      <ul id="tasks-done-list" role="list" class="card divide-y divide-line py-0">
         @for (task of sections().done; track task.id) {
           <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: task }" />
         }

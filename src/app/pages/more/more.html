@@ -14,12 +14,12 @@
 @if (isAdmin()) {
   <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-requests-title" data-testid="requests">
     <h2 id="more-requests-title" [class]="sectionTitleClass">{{ t('requestsTitle') }}</h2>
-    <p class="sr-only" role="status" aria-live="polite">{{ requestsAnnouncement() }}</p>
+    <p class="sr-only" role="status">{{ requestsAnnouncement() }}</p>
     <div class="card py-0">
       @if (!admin.requestsLoaded()) {
         <p class="py-3 text-sm text-muted">{{ t('loading') }}</p>
       } @else {
-        <ul class="divide-y divide-line">
+        <ul role="list" class="divide-y divide-line">
           @for (request of admin.requests(); track request.requestId) {
             <li>
               <app-request-card
@@ -52,7 +52,7 @@
       @if (!admin.devicesLoaded()) {
         <p class="py-3 text-sm text-muted">{{ t('loading') }}</p>
       } @else {
-        <ul class="divide-y divide-line">
+        <ul role="list" class="divide-y divide-line">
           @for (device of admin.devices(); track device.deviceId) {
             <li>
               <app-device-row
@@ -108,7 +108,7 @@
               <button type="button" [class]="buttonClass" (click)="admin.loadActivity()">{{ t('retry') }}</button>
             </div>
           } @else {
-            <ul class="divide-y divide-line">
+            <ul role="list" class="divide-y divide-line">
               @for (entry of admin.activity(); track entry.id) {
                 <li class="flex min-h-11 items-center justify-between gap-3 py-2.5">
                   <span class="flex min-w-0 flex-col">
@@ -134,7 +134,7 @@
 
 <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="more-party-title" data-testid="party">
   <h2 id="more-party-title" [class]="sectionTitleClass">{{ t('partyTitle') }}</h2>
-  <ul class="card divide-y divide-line py-0.5">
+  <ul role="list" class="card divide-y divide-line py-0.5">
     <li>
       <a routerLink="/more/trash" data-testid="more-trash" [class]="rowClass">
         <span class="flex min-w-0 flex-col">
@@ -143,9 +143,9 @@
         </span>
         <span class="flex flex-none items-center gap-2">
           @if (trash.loaded() && !trash.loadError()) {
-            <span class="pill-neutral" data-testid="trash-count" [attr.aria-label]="trashCountLabel()">{{
-              trash.count()
-            }}</span>
+            <!-- A span has no role, so an aria-label on it would be ignored: the number is shown, the words are read. -->
+            <span class="pill-neutral" data-testid="trash-count" aria-hidden="true">{{ trash.count() }}</span>
+            <span class="sr-only" data-testid="trash-count-label">{{ trashCountLabel() }}</span>
           }
           <svg viewBox="0 0 24 24" aria-hidden="true" [class]="chevronClass"><path d="M9 6l6 6-6 6" /></svg>
         </span>
@@ -194,7 +194,7 @@
     <button type="button" [class]="buttonClass" [disabled]="checking()" (click)="checkUpdate()">
       {{ checking() ? t('checkingUpdate') : t('checkUpdate') }}
     </button>
-    <p class="text-[0.8125rem] text-muted empty:hidden" role="status" aria-live="polite" data-testid="update-result">
+    <p class="text-[0.8125rem] text-muted empty:hidden" role="status" data-testid="update-result">
       @if (updateResult(); as result) {
         {{ updateText(result) }}
       }

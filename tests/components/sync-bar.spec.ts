@@ -71,6 +71,8 @@ describe('SyncBar', () => {
     expect(text('sync-pill')).toBe('Sincronizado');
     expect(el.querySelector('[data-testid="sync-pill"]')?.className).toContain('pill-ok');
     expect(text('sync-announcement')).toBe('Sincronizado');
+    expect(el.querySelector('[data-testid="sync-announcement"]')?.getAttribute('role')).toBe('status');
+    expect(el.querySelector('[data-testid="sync-announcement"]')?.hasAttribute('aria-live')).toBe(false);
     expect(el.querySelector('[data-testid="sync-banner"]')).toBeNull();
     expect(el.querySelector('[data-testid="sync-queue"]')).toBeNull();
   });

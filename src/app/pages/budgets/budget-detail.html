@@ -83,7 +83,7 @@
     @if (tiers().length > 0) {
       <section class="card" aria-labelledby="detail-tiers-title">
         <h3 id="detail-tiers-title" [class]="sectionTitleClass">{{ t('tiersTitle') }}</h3>
-        <ul class="mt-1 flex flex-col gap-1">
+        <ul role="list" class="mt-1 flex flex-col gap-1">
           @for (tier of tiers(); track $index) {
             <li
               [class]="
@@ -117,7 +117,7 @@
     @if (schedule(); as schedule) {
       <section class="card" aria-labelledby="detail-payments-title" data-testid="payments">
         <h3 id="detail-payments-title" [class]="sectionTitleClass">{{ t('paymentsTitle') }}</h3>
-        <ul class="mt-1 divide-y divide-divider">
+        <ul role="list" class="mt-1 divide-y divide-divider">
           @for (payment of schedule.payments; track payment.id) {
             <li class="flex items-center justify-between gap-3 py-2">
               <span class="flex min-w-0 flex-col">
@@ -180,7 +180,7 @@
     @if (budget.fixedItems.length > 0) {
       <section class="card" aria-labelledby="detail-extras-title">
         <h3 id="detail-extras-title" [class]="sectionTitleClass">{{ t('extrasTitle') }}</h3>
-        <ul class="mt-1 divide-y divide-divider">
+        <ul role="list" class="mt-1 divide-y divide-divider">
           @for (item of budget.fixedItems; track item.id) {
             <li [class]="lineClass">
               <span>
@@ -199,7 +199,7 @@
         @if (budget.includes.length > 0) {
           <div>
             <h3 id="detail-includes-title" [class]="sectionTitleClass">{{ t('includesTitle') }}</h3>
-            <ul class="mt-1 list-disc pl-5 text-sm leading-relaxed">
+            <ul role="list" class="mt-1 list-disc pl-5 text-sm leading-relaxed">
               @for (line of budget.includes; track $index) {
                 <li>{{ line }}</li>
               }
@@ -209,7 +209,7 @@
         @if (budget.excludes.length > 0) {
           <div>
             <h3 [class]="sectionTitleClass">{{ t('excludesTitle') }}</h3>
-            <ul class="mt-1 list-disc pl-5 text-sm leading-relaxed">
+            <ul role="list" class="mt-1 list-disc pl-5 text-sm leading-relaxed">
               @for (line of budget.excludes; track $index) {
                 <li>{{ line }}</li>
               }

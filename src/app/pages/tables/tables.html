@@ -99,7 +99,7 @@
         aria-labelledby="tables-warnings-title"
         data-testid="tables-warnings">
         <h2 id="tables-warnings-title" class="text-[0.8125rem] font-semibold">{{ t('warningsTitle') }}</h2>
-        <ul class="mt-1 flex list-disc flex-col gap-1 pl-4 text-[0.8125rem] leading-snug">
+        <ul role="list" class="mt-1 flex list-disc flex-col gap-1 pl-4 text-[0.8125rem] leading-snug">
           @for (warning of warnings(); track $index) {
             <li>{{ warning }}</li>
           }
@@ -222,7 +222,7 @@
       <div [class]="fillClass(table)" [style.width.%]="table.fill"></div>
     </div>
     @if (table.groups.length > 0) {
-      <ul class="flex flex-wrap gap-2" [attr.aria-label]="t('familiesAtTable')">
+      <ul role="list" class="flex flex-wrap gap-2" [attr.aria-label]="t('familiesAtTable')">
         @for (family of table.groups; track family.boxId) {
           <li
             class="flex min-w-0 flex-col gap-1.5 rounded-[10px] border border-line px-2.5 pt-2 pb-2.5"

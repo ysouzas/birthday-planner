@@ -21,7 +21,7 @@
 @if (!isAdmin()) {
   <p class="card text-sm text-muted" data-testid="not-admin">{{ t('notAdmin') }}</p>
 } @else if (!ready()) {
-  <p class="card text-sm text-muted" role="status" data-testid="settings-loading">{{ t('loading') }}</p>
+  <p class="card text-sm text-muted" data-testid="settings-loading">{{ t('loading') }}</p>
 } @else {
   <form class="flex flex-col gap-3" novalidate data-testid="settings-form" (submit)="save($event)">
     <p class="text-xs text-muted" data-testid="required-note">{{ common('requiredNote') }}</p>
@@ -173,11 +173,7 @@
 
     <button type="submit" data-testid="settings-save" [class]="mainClass">{{ t('save') }}</button>
     <div class="flex flex-wrap items-center gap-2">
-      <p
-        class="text-[0.8125rem] text-muted empty:hidden"
-        role="status"
-        aria-live="polite"
-        data-testid="settings-status">
+      <p class="text-[0.8125rem] text-muted empty:hidden" role="status" data-testid="settings-status">
         @if (status(); as message) {
           {{ message }}
         }

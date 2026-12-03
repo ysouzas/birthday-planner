@@ -18,7 +18,7 @@
   </div>
 </header>
 
-<p class="sr-only" role="status" aria-live="polite" data-testid="import-status">{{ announcement() }}</p>
+<p class="sr-only" role="status" data-testid="import-status">{{ announcement() }}</p>
 
 @if (!isAdmin()) {
   <p class="card text-sm text-muted" data-testid="not-admin">{{ t('notAdmin') }}</p>
@@ -82,7 +82,7 @@
         {{ t('issuesTitle') }}
       </h2>
       <p class="text-[0.8125rem]">{{ t('issuesHint') }}</p>
-      <ul class="flex list-disc flex-col gap-1 pl-5 text-[0.8125rem]">
+      <ul role="list" class="flex list-disc flex-col gap-1 pl-5 text-[0.8125rem]">
         @for (issue of shownIssues(); track $index) {
           <li>{{ issue }}</li>
         }
@@ -152,7 +152,7 @@
         data-testid="import-warnings">
         <h2 id="import-warnings-title" class="text-sm font-semibold text-warn">{{ t('warningsTitle') }}</h2>
         <p class="text-[0.8125rem]">{{ t('warningsHint') }}</p>
-        <ul class="flex list-disc flex-col gap-1 pl-5 text-[0.8125rem]">
+        <ul role="list" class="flex list-disc flex-col gap-1 pl-5 text-[0.8125rem]">
           @for (warning of warnings(); track $index) {
             <li>{{ warning }}</li>
           }

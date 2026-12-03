@@ -325,7 +325,7 @@
       class="card border-bad bg-bad-bg text-bad focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       data-testid="form-issues">
       <p [id]="`${idPrefix}-issues-title`" class="text-sm font-semibold">{{ t('issuesTitle') }}</p>
-      <ul class="mt-1 list-disc pl-5 text-sm">
+      <ul role="list" class="mt-1 list-disc pl-5 text-sm">
         @for (issue of issues(); track $index) {
           <li>
             @if (issue.fieldId; as target) {

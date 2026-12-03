@@ -109,6 +109,10 @@ describe('Trash', () => {
     await settle();
     expect(rows()).toHaveLength(1);
     expect(byTestId('trash-status')?.textContent).toContain('Restaurado: Convidado A.');
+    // role="status" is already polite; the styled list keeps its list semantics in Safari.
+    expect(byTestId('trash-status')?.getAttribute('role')).toBe('status');
+    expect(byTestId('trash-status')?.hasAttribute('aria-live')).toBe(false);
+    expect(byTestId('trash-list')?.getAttribute('role')).toBe('list');
     expect(syncNow).toHaveBeenCalledOnce();
   });
 

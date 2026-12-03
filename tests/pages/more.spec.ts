@@ -430,9 +430,14 @@ describe('More · party', () => {
     const link = el().querySelector<HTMLAnchorElement>('[data-testid="more-trash"]');
     expect(link?.getAttribute('href')).toBe('/more/trash');
     expect(link?.textContent).toContain('Lixeira');
+    // The pill is seen, the words are read (an aria-label on a plain span is ignored).
     const count = el().querySelector('[data-testid="trash-count"]');
     expect(count?.textContent?.trim()).toBe('2');
-    expect(count?.getAttribute('aria-label')).toBe('2 itens na lixeira');
+    expect(count?.getAttribute('aria-hidden')).toBe('true');
+    expect(count?.hasAttribute('aria-label')).toBe(false);
+    const label = el().querySelector('[data-testid="trash-count-label"]');
+    expect(label?.textContent?.trim()).toBe('2 itens na lixeira');
+    expect(label?.className).toContain('sr-only');
     expect(el().querySelector('[data-testid="more-settings"]')).toBeNull();
   });
 

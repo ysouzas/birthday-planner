@@ -54,7 +54,7 @@
           (picked)="pick($event)"
           (linked)="drawLine($event)" />
       } @else {
-        <ul class="flex flex-col gap-2" data-testid="affinity-list">
+        <ul role="list" class="flex flex-col gap-2" data-testid="affinity-list">
           @for (box of boxes(); track box.id) {
             <li>
               <button

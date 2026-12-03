@@ -170,13 +170,14 @@ export const GUESTS_TEXT = {
 - [ ] Every tap target ≥ 44 × 44 px (`min-h-11`, `size-11`), including checkboxes, steppers and row actions.
 - [ ] `<button type="button">` for actions, `<a routerLink>` for navigation; never a clickable `div`/`span`.
 - [ ] Every input has a `<label for>` (or `aria-label` from i18n); errors linked with `aria-describedby`.
-- [ ] One `h1` per screen; sections `aria-labelledby` their heading; lists are `ul`/`ol`; tables have `th scope`.
+- [ ] One `h1 appPageHeading` per screen; sections `aria-labelledby` their heading; lists are `ul role="list"`;
+      tables have `th scope`; the route has an i18n `title` key.
 - [ ] Status is a word in a pill, never colour alone. Segmented controls are `radiogroup`/`radio` with
       `aria-checked`; filter tiles and chips are buttons with `aria-pressed`.
 - [ ] Visible focus (`focus-visible:` outline in `accent`), logical tab order, no positive `tabindex`.
 - [ ] Icons `aria-hidden="true"`; icon-only buttons have an `aria-label`.
 - [ ] Live updates that matter (sync state, "Waiting for approval" turning into approved, toasts) in an
-      `aria-live="polite"` region.
+      always-present `role="status"` region (already polite: no extra `aria-live`), or the shared `core/announcer.ts`.
 - [ ] Contrast ≥ 4.5:1 in both themes; inputs ≥ 16 px (global); `prefers-reduced-motion` respected.
 
 ## 9. Tests (`tests/pages/<name>.spec.ts`, Vitest + jsdom)

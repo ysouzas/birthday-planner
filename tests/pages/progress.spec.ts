@@ -29,4 +29,11 @@ describe('Progress', () => {
     expect(el.querySelector('#progress-title')?.textContent).toMatch(/11 of 11 steps/);
     expect(el.textContent).not.toContain('to go');
   });
+
+  it('names the bar after the count above it', () => {
+    const el = render('en-US');
+    const bar = el.querySelector('[role="progressbar"]');
+    expect(bar?.getAttribute('aria-labelledby')).toBe('progress-title');
+    expect(bar?.getAttribute('aria-valuenow')).toBe('11');
+  });
 });

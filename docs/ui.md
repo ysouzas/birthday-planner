@@ -129,7 +129,12 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
 - Horizontal scrollers (Compare, the desktop guest table) are `tabindex="0" role="region"` with a name from i18n,
   the focus ring and the `scroll-hint-x` edge shadow (`styles.css`), the only scroll cue on iOS.
 - Every landmark and region named: `nav` with `aria-label`, sections with `aria-labelledby`, progress bars with
-  `role="progressbar"` and `aria-value*`, icons `aria-hidden="true"`.
+  `role="progressbar"`, `aria-value*` and a name (`aria-labelledby` their heading), icons `aria-hidden="true"`.
+- Every `<ul>` carries `role="list"`: Tailwind's reset (`list-style: none`) and `display: flex` make Safari drop the
+  list semantics otherwise.
+- Live regions: an always-present element with `role="status"` alone (it is already polite; no extra `aria-live`).
+  A "Loading…" placeholder that appears inside an `@if` is plain text (no `role="status"`, no `aria-busy`). No
+  `aria-label` on a plain `span`: show the number `aria-hidden="true"` and put the words in an `sr-only` span.
 - Text contrast at least 4.5:1 in both themes (the tokens are chosen for it); check new token pairs. Field borders,
   checkbox boxes and the dashed pending chip use `border-line-field`: at least 3:1 on `surface` and `canvas` in both
   themes (WCAG 1.4.11).

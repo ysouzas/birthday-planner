@@ -21,6 +21,7 @@
   <div
     class="h-2 overflow-hidden rounded bg-line forced-colors:border"
     role="progressbar"
+    aria-labelledby="progress-title"
     [attr.aria-valuenow]="doneCount"
     aria-valuemin="0"
     [attr.aria-valuemax]="steps.length">
@@ -31,7 +32,7 @@
 </section>
 
 <section class="card py-0.5" [attr.aria-label]="t('stepsLabel')">
-  <ul class="divide-y divide-line">
+  <ul role="list" class="divide-y divide-line">
     @for (step of steps; track step.label) {
       <li class="flex min-h-11 items-center gap-3 py-2.5">
         <span

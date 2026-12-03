@@ -341,6 +341,9 @@ describe('Guests', () => {
   it('shows a placeholder while the copy is not loaded yet', async () => {
     const { el } = await render();
     expect(text(el.querySelector('[data-testid="loading"]'))).toContain('Carregando…');
+    // Plain text: a status region that appears with its text is not read, and nothing stays busy.
+    expect(el.querySelector('[data-testid="loading"] [role="status"]')).toBeNull();
+    expect(el.querySelector('[aria-busy]')).toBeNull();
     expect(el.querySelector('[data-testid="kpis"]')).toBeNull();
     // The skeleton pulses only when motion is welcome (opt in, not declared and cancelled).
     const shapes = [...el.querySelectorAll('[data-testid="loading"] .bg-surface')];
