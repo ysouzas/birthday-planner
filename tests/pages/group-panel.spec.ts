@@ -47,6 +47,7 @@ describe('GroupPanel', () => {
     const announce = vi.spyOn(TestBed.inject(Announcer), 'announce');
     const input = el.querySelector<HTMLInputElement>('[data-testid="group-name"]');
     expect(input?.getAttribute('aria-invalid')).toBe('false');
+    expect(input?.getAttribute('autocapitalize')).toBe('words');
     if (input) {
       input.value = '  ';
       input.dispatchEvent(new Event('change'));

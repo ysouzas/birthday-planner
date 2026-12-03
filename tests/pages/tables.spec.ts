@@ -202,6 +202,9 @@ describe('Tables', () => {
     const announce = vi.spyOn(TestBed.inject(Announcer), 'announce');
     expect(input.value).toBe('4');
     expect(input.getAttribute('aria-invalid')).toBe('false');
+    // No spinner or scroll wheel changing the seats by accident; iOS still shows the number pad.
+    expect(input.type).toBe('text');
+    expect(input.getAttribute('inputmode')).toBe('numeric');
     input.value = '8';
     input.dispatchEvent(new Event('change'));
     expect(eventState.patch).toHaveBeenCalledWith({ defaultTableCapacity: 8 });

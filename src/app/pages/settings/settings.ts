@@ -102,6 +102,9 @@ export class Settings {
   protected readonly labelClass = 'flex flex-col gap-1.5 text-[13px] font-semibold';
   protected readonly inputClass =
     'min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 py-2 font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad';
+  /** The venue note grows with its text (Safari 26.2+; older ones keep `rows`). */
+  protected readonly notesClass =
+    'w-full field-sizing-content min-h-[3lh] max-h-[10lh] rounded-[10px] border border-line-strong bg-surface px-3 py-2 font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad';
   protected readonly checkClass =
     'flex min-h-11 items-center gap-3 text-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent';
   protected readonly mainClass =

@@ -6,6 +6,7 @@
     #nameInput
     type="text"
     autocomplete="off"
+    autocapitalize="words"
     [id]="id('name')"
     [class]="fieldClass"
     [value]="guest().name"
@@ -192,7 +193,7 @@
     #notesInput
     rows="3"
     [id]="id('notes')"
-    [class]="`${fieldClass} py-2.5`"
+    [class]="notesClass"
     [value]="guest().notes ?? ''"
     [attr.aria-invalid]="error('notes') !== undefined"
     [attr.aria-describedby]="error('notes') ? id('notes-error') : null"

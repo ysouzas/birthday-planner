@@ -164,6 +164,9 @@ describe('Settings', () => {
     expect(byTestId('settings-name')?.closest('label')?.querySelector('[aria-hidden="true"]')?.textContent).toBe('*');
     expect(byTestId('settings-name')?.getAttribute('aria-invalid')).toBe('false');
     expect(byTestId('settings-venue')?.getAttribute('aria-describedby')).toBe('settings-venue-hint');
+    expect(byTestId('settings-venue')?.className).toContain('field-sizing-content');
+    expect(byTestId('settings-venue')?.getAttribute('rows')).toBe('2');
+    expect(byTestId('settings-capacity-confirmed')?.className).toContain('accent-ink');
   });
 
   it('says when nothing changed', async () => {

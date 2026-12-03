@@ -72,6 +72,7 @@ describe('GuestNew', () => {
   it('marks the name as required and explains the mark once', async () => {
     const { el } = await render('en-US');
     expect(el.querySelector('input')?.getAttribute('aria-invalid')).toBe('false');
+    expect(el.querySelector('input')?.getAttribute('autocapitalize')).toBe('words');
     expect(textOf(el.querySelector('label'))).toBe('Name *');
     expect(el.querySelector('label [aria-hidden="true"]')?.textContent).toBe('*');
     expect(textOf(el.querySelector('[data-testid="required-note"]'))).toBe('Fields marked * are required.');

@@ -92,6 +92,16 @@ describe('GuestForm', () => {
     expect(el.querySelector('[data-testid="levels"]')).toBeNull();
   });
 
+  it('capitalises each word of the name, and the notes grow with their text', async () => {
+    const { el } = await render('a', 'en-US');
+    expect(el.querySelector(byLabel(el, 'Name'))?.getAttribute('autocapitalize')).toBe('words');
+    const notes = el.querySelector(byLabel(el, 'Notes'));
+    expect(notes?.getAttribute('rows')).toBe('3');
+    expect([...(notes?.classList ?? [])]).toEqual(
+      expect.arrayContaining(['field-sizing-content', 'min-h-[3lh]', 'max-h-[10lh]'])
+    );
+  });
+
   it('saves a changed field as a one-field patch', async () => {
     const { el, fill } = await render('a');
     await fill(byLabel(el, 'Nome'), '  Guest A2 ');

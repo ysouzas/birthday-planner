@@ -84,12 +84,11 @@
           {{ t('capacityLabel') }}
           <input
             #capacityInput
-            type="number"
+            type="text"
             inputmode="numeric"
-            min="1"
+            autocomplete="off"
             data-testid="capacity-input"
             class="min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-2 text-center text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:text-muted aria-invalid:border-bad"
-            [max]="maxCapacity"
             [value]="party.defaultTableCapacity"
             [disabled]="!canEditSettings()"
             [attr.aria-invalid]="capacityError()"

@@ -95,6 +95,9 @@ export class TaskForm {
 
   protected readonly inputClass =
     'min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad';
+  /** Notes grow with their text (Safari 26.2+; older ones keep `rows`). */
+  protected readonly notesClass =
+    'w-full field-sizing-content min-h-[3lh] max-h-[10lh] rounded-[10px] border border-line-strong bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad';
   protected readonly buttonClass =
     'flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 

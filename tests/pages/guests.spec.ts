@@ -78,6 +78,14 @@ describe('Guests', () => {
       );
     });
 
+    it('keeps iOS from correcting or capitalising the search', async () => {
+      const { el } = await render('en-US');
+      const search = el.querySelector('#guests-search');
+      expect(search?.getAttribute('autocapitalize')).toBe('none');
+      expect(search?.getAttribute('autocorrect')).toBe('off');
+      expect(search?.getAttribute('spellcheck')).toBe('false');
+    });
+
     it('shows the title in English', async () => {
       const { el } = await render('en-US');
       expect(text(el.querySelector('h1'))).toBe('Guests');

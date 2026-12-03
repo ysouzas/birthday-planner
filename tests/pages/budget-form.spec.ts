@@ -87,6 +87,14 @@ describe('Budget form', () => {
     expect(el.querySelector('app-budget-form')).toBeNull();
   });
 
+  it('neutral checkboxes in ink, notes that grow with their text', async () => {
+    await openEdit('en-US');
+    const boxes = [...el.querySelectorAll<HTMLInputElement>('app-budget-form input[type="checkbox"]')];
+    expect(boxes.length).toBeGreaterThan(0);
+    expect(boxes.every(box => box.classList.contains('accent-ink'))).toBe(true);
+    expect(field<HTMLTextAreaElement>('Notes').className).toContain('field-sizing-content');
+  });
+
   it('nothing changed: closes without writing', async () => {
     await openEdit();
     save();

@@ -201,6 +201,15 @@ describe('Access · asking for access', () => {
     expect(announcer.message()).toBe('');
   });
 
+  it('gives the device name an identifier keyboard whose return key sends the request', async () => {
+    await render();
+    const device = query('#access-device');
+    expect(device.getAttribute('enterkeyhint')).toBe('send');
+    expect(device.getAttribute('autocapitalize')).toBe('none');
+    expect(device.getAttribute('autocorrect')).toBe('off');
+    expect(device.getAttribute('spellcheck')).toBe('false');
+  });
+
   it('focuses the device name when only it is missing', async () => {
     await render();
     type('#access-name', 'Guest A');
@@ -306,6 +315,8 @@ describe('Access · first admin', () => {
     button('I am the administrator').click();
     fixture.detectChanges();
     const key = query<HTMLInputElement>('#access-admin-key');
+    // The device name is no longer the last field: its return key moves on to the key.
+    expect(query('#access-device').getAttribute('enterkeyhint')).toBe('next');
     expect(key.type).toBe('password');
     expect(key.getAttribute('autocomplete')).toBe('off');
 

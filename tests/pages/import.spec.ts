@@ -123,6 +123,14 @@ describe('Import · texts', () => {
     expect(text()).toContain('Nothing is saved until you confirm.');
   });
 
+  it('keeps iOS from capitalising or correcting pasted JSON', () => {
+    render('en-US');
+    const box = byTestId('import-paste');
+    expect(box?.getAttribute('autocapitalize')).toBe('none');
+    expect(box?.getAttribute('autocorrect')).toBe('off');
+    expect(box?.getAttribute('spellcheck')).toBe('false');
+  });
+
   it('a user device sees only that it is admin only', () => {
     render('pt-BR', 'user');
     expect(byTestId('not-admin')?.textContent).toContain('Só um administrador pode importar.');

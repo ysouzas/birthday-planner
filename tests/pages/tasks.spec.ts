@@ -203,6 +203,9 @@ describe('Tasks', () => {
     await click(fixture, q(el, '[data-testid="task-add"]'));
     const title = q<HTMLInputElement>(el, '[data-testid="task-title"]');
     expect(title.getAttribute('aria-invalid')).toBe('false');
+    expect([...q(el, '[data-testid="task-notes"]').classList]).toEqual(
+      expect.arrayContaining(['field-sizing-content', 'min-h-[3lh]', 'max-h-[10lh]'])
+    );
     expect(q(el, '[data-testid="required-note"]').textContent).toContain('Fields marked * are required.');
     const announcer = TestBed.inject(Announcer);
 
