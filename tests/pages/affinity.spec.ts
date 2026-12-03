@@ -88,7 +88,7 @@ describe('Affinity', () => {
     expect(textOf(q('[data-testid="panel-hosts"]'))).toContain('liga a todas as famílias');
     // Always green, and it cannot be deleted (it always exists).
     expect(q('[data-testid="box-f2"] rect').getAttribute('class')).toBe('fill-ok-bg stroke-ok');
-    expect(q('[data-testid="box-f1"] rect').getAttribute('class')).toBe('fill-surface stroke-line-strong');
+    expect(q('[data-testid="box-f1"] rect').getAttribute('class')).toBe('fill-surface stroke-line-field');
     expect(el.querySelector('[data-testid="group-delete"]')).toBeNull();
   });
 

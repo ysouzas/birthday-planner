@@ -174,4 +174,59 @@ describe('AffinityCanvas', () => {
     expect(linked).toEqual([]);
     expect(picked).toEqual([]);
   });
+
+  it('outlines a box with the field border: it is a control to tap and pull', () => {
+    const { box } = render();
+    expect(box('f1').querySelector('rect')?.getAttribute('class')).toBe('fill-surface stroke-line-field');
+  });
+
+  it('focuses the kind the line already has when the chooser opens, else the first kind', () => {
+    const linkedBoxes = render();
+    linkedBoxes.pull('f2', linkedBoxes.middleOf('f1'));
+    expect(document.activeElement).toBe(linkedBoxes.q('[data-testid="drop-as-friends"]'));
+
+    const groups = [...groupList(), affinityGroup('f3', { order: 3, name: 'Família C' })];
+    const fresh = render(groups);
+    fresh.pull('f1', fresh.middleOf('f3'));
+    expect(document.activeElement).toBe(fresh.q('[data-testid="drop-as-family"]'));
+  });
+
+  it('Esc anywhere closes the chooser without a line, and the focus goes back to where it was', () => {
+    const { q, pull, middleOf, linked, fixture } = render();
+    const before = document.createElement('button');
+    document.body.append(before);
+    before.focus();
+    pull('f2', middleOf('f1'));
+    expect(document.activeElement).not.toBe(before);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(q('[data-testid="link-chooser"]')).toBeNull();
+    expect(linked).toEqual([]);
+    expect(document.activeElement).toBe(before);
+    before.remove();
+  });
+
+  it('after a choice with nothing to go back to, the focus goes to the drawing', () => {
+    const { q, pull, middleOf, fixture } = render();
+    (document.activeElement as HTMLElement | null)?.blur();
+    pull('f2', middleOf('f1'));
+    q('[data-testid="drop-as-acquaintances"]')?.click();
+    fixture.detectChanges();
+    const drawing = q('[data-testid="affinity-canvas"]');
+    expect(drawing?.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(drawing);
+  });
+
+  it('Esc with the chooser closed does nothing', () => {
+    const { linked, fixture } = render();
+    const before = document.createElement('button');
+    document.body.append(before);
+    before.focus();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(before);
+    expect(linked).toEqual([]);
+    before.remove();
+  });
 });

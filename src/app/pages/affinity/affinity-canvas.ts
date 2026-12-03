@@ -1,14 +1,18 @@
 import {
   afterNextRender,
+  afterRenderEffect,
   Component,
   computed,
   DestroyRef,
+  DOCUMENT,
   ElementRef,
   inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 
 import { I18n } from '@core/i18n';
@@ -84,11 +88,13 @@ interface Segment extends LineView {
  *
  * A tap picks a box; pressing a box and pulling to another draws a line: on release a chooser asks the kind
  * (or removes the line). Everything here is also in the list view, the keyboard and screen reader way to edit.
+ * The chooser is a small action panel (web-platform dialogs-and-overlays): it takes the focus when it opens, Esc
+ * closes it from anywhere, and the focus then goes back to where it was (else to the drawing).
  */
 @Component({
   selector: 'app-affinity-canvas',
   templateUrl: './affinity-canvas.html',
-  host: { class: 'block' },
+  host: { class: 'block', '(document:keydown.escape)': 'escape()' },
 })
 export class AffinityCanvas {
   readonly boxes = input.required<readonly BoxView[]>();
@@ -111,6 +117,9 @@ export class AffinityCanvas {
   protected readonly chooserButton =
     'flex min-h-11 items-center justify-center rounded-lg border border-line-strong px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
+  /** The chooser's kind buttons, in `kinds` order (empty while it is closed). */
+  private readonly kindButtons = viewChildren<ElementRef<HTMLButtonElement>>('kindButton');
+  private readonly doc = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -122,6 +131,8 @@ export class AffinityCanvas {
   protected readonly dropped = signal<{ from: Id; to: Id } | null>(null);
   protected readonly pull = signal<Pull | null>(null);
   private press: Press | null = null;
+  /** What had the focus when the chooser opened: it gets it back when the chooser closes. */
+  private opener: HTMLElement | SVGElement | null = null;
 
   protected readonly placed = computed((): PlacedBox[] => {
     const { rects } = this.layout();
@@ -200,6 +211,13 @@ export class AffinityCanvas {
       observer.observe(this.host.nativeElement);
       this.destroyRef.onDestroy(() => observer.disconnect());
     });
+    // The chooser opened: focus the kind the line already has, else the first one.
+    afterRenderEffect(() => {
+      const buttons = this.kindButtons();
+      const kind = untracked(this.chooser)?.kind ?? null;
+      const current = kind ? this.kinds.indexOf(kind) : 0;
+      (buttons[current] ?? buttons.at(0))?.nativeElement.focus();
+    });
   }
 
   private measure(width: number): void {
@@ -226,7 +244,10 @@ export class AffinityCanvas {
     return line.kind === 'family' ? width + FAMILY_EXTRA_WIDTH : width;
   }
 
-  /** The hosts' box is always green (outlined thicker when picked); the others show picking and pulling. */
+  /**
+   * The hosts' box is always green (outlined thicker when picked); the others show picking and pulling. A box is
+   * something to tap and pull: its outline is a control boundary, so `line-field` (3:1), not `line-strong`.
+   */
   protected boxClass(box: BoxView): string {
     if (box.hosts) {
       return 'fill-ok-bg stroke-ok';
@@ -236,7 +257,7 @@ export class AffinityCanvas {
     }
     return box.id === this.linkFromId() || box.id === this.pull()?.from
       ? 'fill-canvas stroke-ink'
-      : 'fill-surface stroke-line-strong';
+      : 'fill-surface stroke-line-field';
   }
 
   protected strokeWidth(box: BoxView): number {
@@ -294,6 +315,8 @@ export class AffinityCanvas {
       return;
     }
     if (pull?.over) {
+      const active = this.doc.activeElement;
+      this.opener = active instanceof HTMLElement || active instanceof SVGElement ? active : null;
       this.dropped.set({ from: pull.from, to: pull.over });
     }
   }
@@ -305,7 +328,7 @@ export class AffinityCanvas {
 
   protected choose(kind: AffinityKind | null): void {
     const dropped = this.dropped();
-    this.dropped.set(null);
+    this.closeChooser();
     if (dropped) {
       this.linked.emit({ ...dropped, kind });
     }
@@ -313,6 +336,22 @@ export class AffinityCanvas {
 
   protected closeChooser(): void {
     this.dropped.set(null);
+    this.restoreFocus();
+  }
+
+  /** Esc anywhere on the page closes an open chooser; otherwise the key is not ours. */
+  protected escape(): void {
+    if (this.dropped()) {
+      this.closeChooser();
+    }
+  }
+
+  /** The chooser's buttons are going away: back to what had the focus, or to the drawing (the boxes take none). */
+  private restoreFocus(): void {
+    const opener = this.opener;
+    this.opener = null;
+    const back = opener?.isConnected && opener !== this.doc.body ? opener : this.svg().nativeElement;
+    back.focus();
   }
 }
 

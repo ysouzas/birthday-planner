@@ -1,8 +1,9 @@
 <div class="overflow-hidden rounded-xl border border-line bg-canvas">
   <svg
     #svg
-    class="block h-auto w-full select-none"
+    class="block h-auto w-full select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
     role="img"
+    tabindex="-1"
     data-testid="affinity-canvas"
     [attr.viewBox]="viewBox()"
     [attr.aria-label]="t('canvasLabel', { boxes: boxes().length, lines: lines().length })">
@@ -75,12 +76,12 @@
           class="card flex flex-col gap-2 px-3 py-3"
           role="group"
           data-testid="link-chooser"
-          [attr.aria-label]="t('linkKindQuestion', { a: choice.a, b: choice.b })"
-          (keydown.escape)="closeChooser()">
+          [attr.aria-label]="t('linkKindQuestion', { a: choice.a, b: choice.b })">
           <p class="text-sm font-semibold">{{ t('linkKindQuestion', { a: choice.a, b: choice.b }) }}</p>
           <div class="grid grid-cols-2 gap-2">
             @for (kind of kinds; track kind) {
               <button
+                #kindButton
                 type="button"
                 [attr.data-testid]="`drop-as-${kind}`"
                 [attr.aria-pressed]="choice.kind === kind"

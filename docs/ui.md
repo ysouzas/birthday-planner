@@ -234,8 +234,10 @@ the tables bring together who has the most lines."), **+ Family** (creates "Fami
   in `stroke-ink`, never by colour alone; a legend in words under it. Tap (or click) a box to open it. Press a box
   and pull (touch or mouse, pointer events, 6 px before it counts as a pull): a dotted line follows the pointer, the
   box under it is outlined, and letting go on another box opens a chooser right there (Family / Friends / Acquaintances, Unlink
-  when already linked, Cancel; Esc closes it). Let go anywhere else and nothing happens. The selected box has a
-  thick outline; the box a line starts from is filled.
+  when already linked, Cancel). It takes the focus (the current kind, else the first), Esc closes it from anywhere,
+  and the focus then goes back to where it was, else to the drawing (`tabindex="-1"`; the boxes take none). Let go
+  anywhere else and nothing happens. Box outlines are `stroke-line-field` (a control boundary, 3:1). The selected box
+  has a thick outline; the box a line starts from is filled.
 - **List:** one card per box with its units and its lines ("Family B (friends)"), the same panel for editing: the
   keyboard and screen-reader way to do everything the drawing does.
 - **Panel** (`group-panel`; phone: under the drawing, desktop: a side panel): name (saved on leave, 1 to 60
