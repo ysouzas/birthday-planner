@@ -191,10 +191,10 @@
     @if (me(); as who) {
       <p class="truncate text-sm">{{ t('deviceName', { name: who.name, label: who.label }) }}</p>
     }
-    <button type="button" [class]="buttonClass" [disabled]="checking()" (click)="checkUpdate()">
+    <button type="button" [class]="buttonClass" [attr.aria-disabled]="checking()" (click)="checkUpdate()">
       {{ checking() ? t('checkingUpdate') : t('checkUpdate') }}
     </button>
-    <p class="text-[0.8125rem] text-muted empty:hidden" role="status" data-testid="update-result">
+    <p class="text-[0.8125rem] text-muted empty:sr-only" role="status" data-testid="update-result">
       @if (updateResult(); as result) {
         {{ updateText(result) }}
       }

@@ -148,6 +148,10 @@ describe('Access · asking for access', () => {
     await flushStatus({ status: 'rejected' });
 
     await until(() => expect(text()).toContain('Request declined'));
+    // The reason is read out by the shared announcer (the view appears whole, its focus reads the title).
+    const announcer = TestBed.inject(Announcer);
+    vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+    expect(announcer.message()).toBe('Whoever runs the app declined this request. Check with them and ask again.');
     expect(localStorage.getItem(ACCESS_REQUEST_KEY)).toBeNull();
     button('Ask again').click();
     fixture.detectChanges();

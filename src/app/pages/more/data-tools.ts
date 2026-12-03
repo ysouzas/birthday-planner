@@ -43,7 +43,7 @@ export class DataTools {
   private readonly saveButton = viewChild<ElementRef<HTMLButtonElement>>('saveButton');
 
   protected readonly rowClass =
-    'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg py-2.5 text-left focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60';
+    'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg py-2.5 text-left focus-visible:outline-2 focus-visible:outline-accent aria-disabled:opacity-60';
   protected readonly chevronClass =
     'size-4 flex-none fill-none stroke-current stroke-2 text-muted [stroke-linecap:round] [stroke-linejoin:round]';
 

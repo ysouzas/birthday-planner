@@ -90,7 +90,7 @@ export class More {
   protected readonly sectionTitleClass =
     'font-display text-[0.8125rem] font-bold tracking-[0.06em] text-muted uppercase';
   protected readonly buttonClass =
-    'flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
+    'flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 aria-disabled:opacity-60';
 
   constructor() {
     // Any device: the count on the Trash row.

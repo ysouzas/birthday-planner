@@ -93,11 +93,17 @@ describe('Settings', () => {
 
   it('sends only the changed fields, the ceiling read with a comma', async () => {
     await render();
+    // The status region is in the page (and the accessibility tree) before its text: only visually hidden while empty.
+    const status = byTestId('settings-status');
+    expect(status?.getAttribute('role')).toBe('status');
+    expect(status?.className).toContain('empty:sr-only');
+    expect(status?.className).not.toContain('empty:hidden');
     await type('settings-name', '  Festa A ');
     await type('settings-budget', '5500,50');
     await save();
     expect(patch).toHaveBeenCalledExactlyOnceWith({ name: 'Festa A', plannedBudget: 5500.5 });
     expect(byTestId('settings-status')?.textContent).toContain('Salvo.');
+    expect(byTestId('settings-status')).toBe(status);
   });
 
   it('clears an optional field with null', async () => {

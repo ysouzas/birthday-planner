@@ -12,7 +12,12 @@
     </a>
   </li>
   <li>
-    <button type="button" data-testid="more-backup" [class]="rowClass" [disabled]="busy() !== null" (click)="backup()">
+    <button
+      type="button"
+      data-testid="more-backup"
+      [class]="rowClass"
+      [attr.aria-disabled]="busy() !== null"
+      (click)="backup()">
       <span class="flex min-w-0 flex-col">
         <span class="text-sm font-medium">{{ t('exportBackup') }}</span>
         <span class="text-xs text-muted">{{ busy() === 'backup' ? t('exporting') : t('exportBackupHint') }}</span>
@@ -26,7 +31,7 @@
         type="button"
         data-testid="more-save-backup"
         [class]="rowClass"
-        [disabled]="busy() !== null"
+        [attr.aria-disabled]="busy() !== null"
         (click)="saveBackup()">
         <span class="flex min-w-0 flex-col">
           <span class="text-sm font-medium">{{ t('saveBackup') }}</span>
@@ -36,7 +41,12 @@
     </li>
   }
   <li>
-    <button type="button" data-testid="more-csv" [class]="rowClass" [disabled]="busy() !== null" (click)="csv()">
+    <button
+      type="button"
+      data-testid="more-csv"
+      [class]="rowClass"
+      [attr.aria-disabled]="busy() !== null"
+      (click)="csv()">
       <span class="flex min-w-0 flex-col">
         <span class="text-sm font-medium">{{ t('guestsCsv') }}</span>
         <span class="text-xs text-muted">{{ busy() === 'csv' ? t('exporting') : t('guestsCsvHint') }}</span>
@@ -44,7 +54,7 @@
     </button>
   </li>
 </ul>
-<p role="status" data-testid="data-result" class="text-[0.8125rem] empty:hidden">
+<p role="status" data-testid="data-result" class="text-[0.8125rem] empty:sr-only">
   @if (message(); as shown) {
     <span [class]="shown.failed ? 'text-bad' : 'text-muted'">{{ shown.text }}</span>
   }

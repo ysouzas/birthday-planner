@@ -41,7 +41,7 @@ export class RefreshData {
   protected readonly confirming = signal(false);
 
   protected readonly buttonClass =
-    'flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
+    'flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 aria-disabled:opacity-60';
 
   /** The step while it runs, else how the last refresh ended. */
   protected readonly message = computed<RefreshMessage | null>(() => {
@@ -53,7 +53,11 @@ export class RefreshData {
     return outcome ? { text: this.outcomeText(outcome), tone: outcome === 'done' ? 'text-ok' : 'text-warn' } : null;
   });
 
+  /** While it runs the button keeps the focus (`aria-disabled`, not `disabled`) and a tap does nothing. */
   protected ask(): void {
+    if (this.refresh.working()) {
+      return;
+    }
     this.refresh.clear();
     this.confirming.set(true);
   }

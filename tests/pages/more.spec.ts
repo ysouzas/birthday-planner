@@ -481,10 +481,21 @@ describe('More · this device', () => {
     fixture = TestBed.createComponent(More);
     fixture.detectChanges();
     flushTrash();
-    button('Check for updates').click();
+    const region = el().querySelector('[data-testid="update-result"]');
+    expect(region?.className).toContain('empty:sr-only');
+    const trigger = button('Check for updates');
+    trigger.focus();
+    trigger.click();
+    trigger.click();
+    fixture.detectChanges();
+    // Busy: it keeps the focus (aria-disabled), and the second tap is ignored.
+    expect(trigger.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(trigger);
     await settle();
     expect(check).toHaveBeenCalledOnce();
-    expect(el().querySelector('[data-testid="update-result"]')?.textContent).toContain(message);
+    // Same node as before: the region changed, it did not appear.
+    expect(el().querySelector('[data-testid="update-result"]')).toBe(region);
+    expect(region?.textContent).toContain(message);
   });
 
   it('signs out after a confirmation', async () => {

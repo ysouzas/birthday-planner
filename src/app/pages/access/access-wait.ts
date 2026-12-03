@@ -1,5 +1,6 @@
-import { afterRenderEffect, Component, computed, inject, input, output, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, computed, effect, inject, input, output, viewChild } from '@angular/core';
 
+import { Announcer } from '@core/announcer';
 import { I18n } from '@core/i18n';
 import { ACCESS_REQUEST_MINUTES, formatAccessCode } from '@shared/auth';
 
@@ -47,5 +48,14 @@ export class AccessWait {
   constructor() {
     // The button that led here is gone: focus the title (code or outcome) so screen readers start there.
     afterRenderEffect(() => this.heading()?.nativeElement.focus());
+    // The ended view replaces the whole screen: a region that appears with its text is not read reliably, so the
+    // reason goes through the shared announcer, after the title the focus reads.
+    const announcer = inject(Announcer);
+    effect(() => {
+      const end = this.ended();
+      if (end) {
+        announcer.announce(this.t(end.text));
+      }
+    });
   }
 }

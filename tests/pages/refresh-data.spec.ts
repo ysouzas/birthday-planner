@@ -95,7 +95,13 @@ describe('RefreshData', () => {
     let land: (landed: boolean) => void = () => undefined;
     reload.mockImplementation(() => new Promise(resolve => (land = resolve)));
     await confirm('Refresh data');
-    expect(refreshButton().disabled).toBe(true);
+    // Busy: it keeps the focus and says so; a tap asks nothing.
+    expect(refreshButton().disabled).toBe(false);
+    expect(refreshButton().getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(refreshButton());
+    refreshButton().click();
+    fixture.detectChanges();
+    expect(confirmRow()).toBeNull();
     expect(refreshButton().textContent?.trim()).toBe('Refreshing…');
     expect(result()).toBe('Sending this device’s changes…');
 
@@ -106,7 +112,7 @@ describe('RefreshData', () => {
     land(true);
     await settle();
     expect(result()).toBe('Done: the data was downloaded again.');
-    expect(refreshButton().disabled).toBe(false);
+    expect(refreshButton().getAttribute('aria-disabled')).toBe('false');
   });
 
   it('says how many changes are still waiting and that nothing was dropped', async () => {

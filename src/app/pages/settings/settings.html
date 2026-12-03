@@ -173,7 +173,7 @@
 
     <button type="submit" data-testid="settings-save" [class]="mainClass">{{ t('save') }}</button>
     <div class="flex flex-wrap items-center gap-2">
-      <p class="text-[0.8125rem] text-muted empty:hidden" role="status" data-testid="settings-status">
+      <p class="text-[0.8125rem] text-muted empty:sr-only" role="status" data-testid="settings-status">
         @if (status(); as message) {
           {{ message }}
         }

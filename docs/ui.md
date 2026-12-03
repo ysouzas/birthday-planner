@@ -144,7 +144,9 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
 - Every `<ul>` carries `role="list"`: Tailwind's reset (`list-style: none`) and `display: flex` make Safari drop the
   list semantics otherwise.
 - Live regions: an always-present element with `role="status"` alone (it is already polite; no extra `aria-live`).
-  A "Loading…" placeholder that appears inside an `@if` is plain text (no `role="status"`, no `aria-busy`). No
+  Never `empty:hidden` (`display: none` takes it out of the accessibility tree, so its text appears rather than
+  changes): while empty it is `empty:sr-only`. A view that replaces the whole screen with its message (Access: request
+  declined or expired) reads it through the shared announcer instead. A "Loading…" placeholder that appears inside an `@if` is plain text (no `role="status"`, no `aria-busy`). No
   `aria-label` on a plain `span`: show the number `aria-hidden="true"` and put the words in an `sr-only` span.
 - Text contrast at least 4.5:1 in both themes (the tokens are chosen for it); check new token pairs. Field borders,
   checkbox boxes and the dashed pending chip use `border-line-field`: at least 3:1 on `surface` and `canvas` in both
