@@ -12,7 +12,7 @@ export const UPDATE_SCREEN_MIN_MS = 1800;
  * Screens with typed input that a reload would lose (a pasted import JSON, the access request form): a new version
  * waits until the user leaves them.
  */
-const HOLDS_UPDATE = /^\/(import|access)(?:[/?#]|$)/;
+const HOLDS_UPDATE = /^\/(more\/import|access)(?:[/?#]|$)/;
 
 /** Restarts the app on the new version. A token so tests can replace `location.reload()`. */
 export const RELOAD = new InjectionToken<() => void>('RELOAD', {

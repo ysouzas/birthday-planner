@@ -21,7 +21,7 @@ describe('AppUpdate', () => {
       providers: [
         ...fake.providers,
         { provide: RELOAD, useValue: reload },
-        provideRouter(['', 'guests', 'import', 'access'].map(path => ({ path, component: Blank }))),
+        provideRouter(['', 'guests', 'more', 'more/import', 'access'].map(path => ({ path, component: Blank }))),
       ],
     });
     return { sw: fake.sw, update: TestBed.inject(AppUpdate), router: TestBed.inject(Router) };
@@ -121,7 +121,7 @@ describe('AppUpdate', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['/import', '/access'])('holds a new version on %s until the user leaves', async url => {
+  it.each(['/more/import', '/access'])('holds a new version on %s until the user leaves', async url => {
     const { sw, update, router } = setup();
     await router.navigateByUrl(url);
     update.start();
@@ -135,9 +135,18 @@ describe('AppUpdate', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('does not hold a new version on the More screen', async () => {
+    const { sw, update, router } = setup();
+    await router.navigateByUrl('/more');
+    update.start();
+    sw.versionUpdates.next(versionReady());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(update.updating()).toBe(true);
+  });
+
   it('applies a held version when the app goes to the background', async () => {
     const { sw, update, router } = setup();
-    await router.navigateByUrl('/import');
+    await router.navigateByUrl('/more/import');
     update.start();
     sw.versionUpdates.next(versionReady());
     setVisibility('hidden');
