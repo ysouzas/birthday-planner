@@ -699,8 +699,8 @@ chips, search, CSV and Tables): they are still read, stored and in import/export
 
 All styling uses Tailwind v4 utilities (no per-component CSS). The tokens live in `src/styles.css`: variables in
 `:root` (light) redefined in `@media (prefers-color-scheme: dark)`, exposed through `@theme inline` as colours
-(`canvas`, `surface`, `ink`, `muted`, `line`, `line-strong`, `accent`, `on-accent`, `ok`, `warn`, `bad`, `info`, each
-status with `-bg`, `neutral-pill`) and fonts (`font-sans` Inter, `font-display` Space Grotesk).
+(`canvas`, `surface`, `ink`, `muted`, `line`, `line-strong`, `line-field`, `accent`, `on-accent`, `ok`, `warn`, `bad`,
+`info`, each status with `-bg`, `neutral-pill`) and fonts (`font-sans` Inter, `font-display` Space Grotesk).
 
 - Ready-made utilities: `pill`, `pill-ok`, `pill-warn`, `pill-bad`, `pill-info`, `pill-neutral`, `card`.
 - Mobile first: one column with a bottom tab bar; `lg:` switches to sidebar + wide table + detail panel.

@@ -223,7 +223,7 @@ Every tip maps to a Tailwind v4.3 utility/variant and to the tokens in `src/styl
 - **Do / Don't:**
   - Never colour alone: a pill always carries its word; overdue/conflict also gets text or an icon with a name.
   - Check new token pairs for 4.5:1 (text) and 3:1 (input borders, checkbox outlines, focus ring, progress track vs
-    fill) in both themes. Field borders (`border-line-strong` on `bg-surface`) need 3:1 too.
+    fill) in both themes. Field borders (`border-line-field` on `bg-surface` and `bg-canvas`) need 3:1 too.
   - `contrast-more:border-muted` (or similar) to reinforce subtle borders for users who ask for more contrast.
   - Forced colours drop backgrounds and shadows: a selected segmented option filled only with `bg-ok-bg` loses its
     state. Add `forced-colors:outline-2` or a border, or a checkmark; progress fills need `forced-colors:border`.

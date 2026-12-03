@@ -128,7 +128,7 @@ export class Import {
   protected readonly mainClass =
     'flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-4 text-base font-semibold text-on-accent transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80 disabled:opacity-60 motion-reduce:transition-none';
   protected readonly inputClass =
-    'min-h-24 w-full rounded-[10px] border border-line-strong bg-surface px-3 py-2 font-mono text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent';
+    'min-h-24 w-full rounded-[10px] border border-line-field bg-surface px-3 py-2 font-mono text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent';
 
   protected onFile(input: HTMLInputElement): void {
     const file = input.files?.[0];

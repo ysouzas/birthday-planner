@@ -49,9 +49,7 @@ export class GuestChips {
     'flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
   protected chipClass(chip: SeatChip): string {
-    return chip.pending
-      ? `${this.chipBase} border-dashed border-line-strong`
-      : `${this.chipBase} border-line bg-canvas`;
+    return chip.pending ? `${this.chipBase} border-dashed border-line-field` : `${this.chipBase} border-line bg-canvas`;
   }
 
   protected pin(chip: SeatChip, tableId: string): void {

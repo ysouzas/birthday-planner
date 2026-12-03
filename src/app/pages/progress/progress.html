@@ -31,7 +31,7 @@
     @for (step of steps; track step.label) {
       <li class="flex min-h-11 items-center gap-3 py-2.5">
         <span
-          [class]="step.done ? `${boxClass} border-ok bg-ok text-surface` : `${boxClass} border-line-strong`"
+          [class]="step.done ? `${boxClass} border-ok bg-ok text-surface` : `${boxClass} border-line-field`"
           aria-hidden="true">
           @if (step.done) {
             <svg

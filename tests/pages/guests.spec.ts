@@ -87,6 +87,11 @@ describe('Guests', () => {
       expect(search?.getAttribute('spellcheck')).toBe('false');
     });
 
+    it('draws the search border with the 3:1 field token, like every other field', async () => {
+      const { el } = await render('en-US');
+      expect(el.querySelector('#guests-search')?.className).toContain('border-line-field');
+    });
+
     it('shows the title in English', async () => {
       const { el } = await render('en-US');
       expect(text(el.querySelector('h1'))).toBe('Guests');

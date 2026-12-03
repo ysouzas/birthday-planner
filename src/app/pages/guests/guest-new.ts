@@ -50,7 +50,7 @@ export class GuestNew {
   protected readonly saving = signal(false);
   protected readonly labelClass = 'text-xs font-medium text-muted';
   protected readonly fieldClass =
-    'min-h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-accent aria-invalid:border-bad';
+    'min-h-11 w-full rounded-[10px] border border-line-field bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-accent aria-invalid:border-bad';
   protected readonly buttonClass =
     'flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
   protected readonly invalid = computed(() => this.error() !== null);

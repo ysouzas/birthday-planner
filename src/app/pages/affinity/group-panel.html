@@ -70,7 +70,7 @@
       <span class="min-w-0 flex-1 text-sm font-medium">{{ link.name }}</span>
       <select
         #kindSelect
-        class="min-h-11 rounded-[10px] border border-line-strong bg-surface px-2 text-ink focus-visible:outline-2 focus-visible:outline-accent"
+        class="min-h-11 rounded-[10px] border border-line-field bg-surface px-2 text-ink focus-visible:outline-2 focus-visible:outline-accent"
         data-testid="link-kind"
         [attr.aria-label]="t('linkKindLabel', { name: link.name })"
         (change)="setKind(link.id, kindSelect.value)">

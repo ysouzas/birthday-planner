@@ -31,7 +31,8 @@ Use the utility names, never the hex values, in components.
 | `ink`               | main text, active sidebar item       | `#17212b` | `#e8edf2` |
 | `muted`             | secondary text, inactive tabs        | `#5b6773` | `#9aa6b2` |
 | `line`              | borders, dividers, progress track    | `#dce2e8` | `#2a3644` |
-| `line-strong`       | unchecked boxes, input borders       | `#c5ced7` | `#3a4856` |
+| `line-strong`       | secondary buttons, chip outlines     | `#c5ced7` | `#3a4856` |
+| `line-field`        | fields, checkbox boxes, pending chip | `#7d8a97` | `#6b7886` |
 | `accent`            | brand, active tab, main CTA          | `#c2255c` | `#f06292` |
 | `on-accent`         | text on `accent`                     | `#ffffff` | `#1a0710` |
 | `ok` / `ok-bg`      | confirmed, chosen, paid, synced      | `#17794d` | `#6fd3a0` |
@@ -92,7 +93,9 @@ section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-x
 - Visible focus on everything focusable (`focus-visible:outline-2 focus-visible:outline-accent`).
 - Every landmark and region named: `nav` with `aria-label`, sections with `aria-labelledby`, progress bars with
   `role="progressbar"` and `aria-value*`, icons `aria-hidden="true"`.
-- Text contrast at least 4.5:1 in both themes (the tokens are chosen for it); check new token pairs.
+- Text contrast at least 4.5:1 in both themes (the tokens are chosen for it); check new token pairs. Field borders,
+  checkbox boxes and the dashed pending chip use `border-line-field`: at least 3:1 on `surface` and `canvas` in both
+  themes (WCAG 1.4.11).
 - Respect `prefers-reduced-motion` for any animation.
 - **Field errors** are plain text under the field (no live region), linked by `aria-describedby` only while shown and
   after any hint id; `aria-invalid` is always bound (`false` until refused). A field refused on change or blur is read

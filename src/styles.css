@@ -14,6 +14,7 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-line-field: var(--line-field);
   --color-divider: var(--divider);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
@@ -41,6 +42,8 @@
   --muted: #5b6773;
   --line: #dce2e8;
   --line-strong: #c5ced7;
+  /* Field, checkbox and pending-chip borders: 3:1 on surface and canvas (WCAG 1.4.11). */
+  --line-field: #7d8a97;
   --divider: #e8ecf0;
   --accent: #c2255c;
   --on-accent: #ffffff;
@@ -67,6 +70,7 @@
     --muted: #93a0ad;
     --line: #2a3541;
     --line-strong: #3a4856;
+    --line-field: #6b7886;
     --divider: #232d38;
     --accent: #f06595;
     --on-accent: #192029;

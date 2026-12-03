@@ -111,7 +111,7 @@ describe('Tables', () => {
     expect(pill.textContent).toContain('4 de 4, falta confirmar');
     expect(pill.className).toContain('pill-warn');
     expect(q(table, '[data-testid="chip-i1"]').textContent).toContain('Baby D · bebê');
-    expect(q(table, '[data-testid="chip-p1"]').className).toContain('border-dashed');
+    expect(q(table, '[data-testid="chip-p1"]').className).toContain('border-dashed border-line-field');
     expect(q(table, '[data-testid="chip-a1"]').className).not.toContain('border-dashed');
     expect(table.textContent).not.toContain('Staff E');
     const crew = q(el, '[data-testid="table-auto-staff-2"]');
