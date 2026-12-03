@@ -24,22 +24,34 @@ placeholder.
 Variables on `:root`, redefined under `@media (prefers-color-scheme: dark)`, exposed to Tailwind by `@theme inline`.
 Use the utility names, never the hex values, in components.
 
-| Utility colour      | Use                                  | Light     | Dark      |
-| ------------------- | ------------------------------------ | --------- | --------- |
-| `canvas`            | page background                      | `#f4f6f8` | `#0f151b` |
-| `surface`           | cards, bars, panels                  | `#ffffff` | `#18212a` |
-| `ink`               | main text, active sidebar item       | `#17212b` | `#e8edf2` |
-| `muted`             | secondary text, inactive tabs        | `#5b6773` | `#9aa6b2` |
-| `line`              | borders, dividers, progress track    | `#dce2e8` | `#2a3644` |
-| `line-strong`       | secondary buttons, chip outlines     | `#c5ced7` | `#3a4856` |
-| `line-field`        | fields, checkbox boxes, pending chip | `#7d8a97` | `#6b7886` |
-| `accent`            | brand, active tab, main CTA          | `#c2255c` | `#f06292` |
-| `on-accent`         | text on `accent`                     | `#ffffff` | `#1a0710` |
-| `ok` / `ok-bg`      | confirmed, chosen, paid, synced      | `#17794d` | `#6fd3a0` |
-| `warn` / `warn-bg`  | pending, warnings, offline           | `#8a5700` | `#f3c260` |
-| `bad` / `bad-bg`    | declined, conflict, overdue, delete  | `#b03030` | `#f28b82` |
-| `info` / `info-bg`  | family boxes, neutral highlights     | `#2f4396` | `#a7b6f5` |
-| `neutral-pill(-bg)` | neutral pills ("To do", "Requested") | `#44505c` | `#c9d2db` |
+| Utility colour    | Use                                         | Light     | Dark      |
+| ----------------- | ------------------------------------------- | --------- | --------- |
+| `canvas`          | page background                             | `#f4f6f8` | `#10151b` |
+| `surface`         | cards, bars, panels                         | `#ffffff` | `#192029` |
+| `ink`             | main text, active sidebar item              | `#17212b` | `#e7ecf1` |
+| `muted`           | secondary text, inactive tabs               | `#5b6773` | `#93a0ad` |
+| `line`            | card borders, list dividers, progress track | `#dce2e8` | `#2a3541` |
+| `line-strong`     | secondary buttons, chip outlines            | `#c5ced7` | `#3a4856` |
+| `line-field`      | fields, checkbox boxes, pending chip        | `#7d8a97` | `#6b7886` |
+| `divider`         | quieter dividers inside a card              | `#e8ecf0` | `#232d38` |
+| `accent`          | brand, active tab, main CTA                 | `#c2255c` | `#f06595` |
+| `on-accent`       | text on `accent`                            | `#ffffff` | `#192029` |
+| `ok`              | confirmed, chosen, paid, synced (text)      | `#17794d` | `#5fd39b` |
+| `ok-bg`           | background of `ok` pills and banners        | `#dcf2e6` | `#16382a` |
+| `ok-fill`         | filled bars and done boxes                  | `#2bb673` | `#3dc98a` |
+| `warn`            | pending, warnings, offline (text)           | `#8a5700` | `#f3c262` |
+| `warn-bg`         | background of `warn` pills and banners      | `#fceecb` | `#3d2f10` |
+| `warn-fill`       | filled bars                                 | `#f0a81e` | `#f2b33d` |
+| `bad`             | declined, conflict, overdue, delete (text)  | `#b03030` | `#ff8d8d` |
+| `bad-bg`          | background of `bad` pills and banners       | `#fadddd` | `#432122` |
+| `bad-fill`        | filled bars                                 | `#e5594f` | `#f26b6b` |
+| `info`            | family boxes, neutral highlights (text)     | `#2f4396` | `#9db0f5` |
+| `info-bg`         | background of `info` pills and boxes        | `#e5eafb` | `#1e2a4a` |
+| `neutral-pill`    | neutral pills ("To do", "Requested")        | `#44505c` | `#b3bec9` |
+| `neutral-pill-bg` | background of neutral pills                 | `#e8ecf0` | `#232d38` |
+
+`src/styles.css` is the source of these values; if they ever differ, it wins and this table is fixed. The
+`theme-color` metas in `index.html` use `canvas` of each theme.
 
 Fonts: `font-sans` = Inter (variable), `font-display` = Space Grotesk 500/700 for titles and big numbers. Both are
 self-hosted through `@fontsource` (offline, CSP `font-src 'self'`).
