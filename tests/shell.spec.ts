@@ -94,4 +94,29 @@ describe('Shell', () => {
     expect(tabBar).toContain('pl-[max(env(safe-area-inset-left),0.25rem)]');
     expect(tabBar).toContain('pr-[max(env(safe-area-inset-right),0.25rem)]');
   });
+
+  it.each([
+    ['pt-BR', 'Pular para o conteúdo'],
+    ['en-US', 'Skip to content'],
+  ])('starts with a skip link that is shown on focus and moves the focus to the screen (%s)', (language, text) => {
+    useDeviceLanguage(language);
+    setUpHttp(TABS.map(path => ({ path, component: Blank })));
+    TestBed.inject(Identity).signIn(GRANTED);
+    const fixture = TestBed.createComponent(Shell);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.append(el);
+    const skip = el.querySelector<HTMLAnchorElement>('a, button');
+    expect(skip?.dataset['testid']).toBe('skip-link');
+    expect(skip?.textContent?.trim()).toBe(text);
+    expect(skip?.getAttribute('href')).toBe('#content');
+    expect(skip?.className).toContain('not-focus:sr-only');
+
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    skip?.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(el.querySelector('main#content'));
+    expect(el.querySelector('main')?.getAttribute('tabindex')).toBe('-1');
+    el.remove();
+  });
 });

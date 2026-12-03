@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { SyncBar } from '@components/sync-bar/sync-bar';
@@ -9,6 +9,8 @@ import { Identity } from '@core/identity';
 import { Sync } from '@core/sync';
 
 import { SHELL_TEXT } from './shell.i18n';
+
+import type { ElementRef } from '@angular/core';
 
 type NavLabel = keyof typeof COMMON_TEXT;
 
@@ -35,6 +37,7 @@ export class Shell {
   protected readonly shell = this.i18n.for(SHELL_TEXT);
   /** Who is signed in, shown discreetly at the foot of the desktop sidebar. */
   protected readonly identity = this.session.identity;
+  private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
 
   constructor() {
     // Picks up a role changed by an admin; a revoked device gets a 401 and goes to the access screen.
@@ -59,6 +62,16 @@ export class Shell {
     { label: 'navTables', path: '/tables', icon: 'M3 10h18M6 10v9M18 10v9M5 6h14' },
     { label: 'navMore', adminLabel: 'navAdmin', path: '/more', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
   ];
+
+  /**
+   * The skip link moves the focus itself (`main` is `tabindex="-1"`): the browser's own jump to `#content` would
+   * also put a fragment in the routed URL, and Safari does not always move the Tab start point to a target that cannot
+   * take focus.
+   */
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.content().nativeElement.focus();
+  }
 
   protected sideLabel(item: NavItem): NavLabel {
     return this.session.isAdmin() && item.adminLabel ? item.adminLabel : item.label;

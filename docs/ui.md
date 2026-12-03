@@ -117,6 +117,8 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
   change such as a filter) focus moves to the new screen's heading: every page `h1` (and the budget detail / new
   budget `h2`, which open beside the list that stays mounted) carries `appPageHeading` (`components/page-heading`,
   `tabindex="-1"`, driven by `core/navigation-focus.ts`; the newest heading on screen wins).
+- **Skip link:** the shell's first focusable element, "Skip to content", hidden until focused (`not-focus:sr-only`),
+  moves the focus to `main#content` (`tabindex="-1"`) past the desktop sidebar.
 - **Document title** per screen, the unique part first: "Guests · 1st birthday". Each route's `title` is a
   `COMMON_TEXT` key (`satisfies TitleKey`); `core/i18n-title.ts` (a `TitleStrategy`) translates it and sets it again
   when the device language changes.

@@ -5,6 +5,8 @@ export const COMMON_TEXT = {
   appName: { pt: 'Festa de 1 ano', en: '1st birthday' },
   hostsFamily: { pt: 'Donos da festa', en: 'Hosts' },
   navMain: { pt: 'Principal', en: 'Main' },
+  /** The shell's skip link, first on the page: past the desktop sidebar to the screen. */
+  skipToContent: { pt: 'Pular para o conteúdo', en: 'Skip to content' },
   navTabs: { pt: 'Abas', en: 'Tabs' },
   navGuests: { pt: 'Convidados', en: 'Guests' },
   navBudgets: { pt: 'Orçamentos', en: 'Budgets' },

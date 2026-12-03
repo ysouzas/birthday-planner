@@ -1,4 +1,12 @@
 <div class="flex min-h-dvh flex-col lg:flex-row">
+  <!-- First focusable element: keyboard users skip the sidebar (hidden until focused). -->
+  <a
+    href="#content"
+    data-testid="skip-link"
+    class="fixed top-[max(env(safe-area-inset-top),0.5rem)] left-[max(env(safe-area-inset-left),0.5rem)] z-50 flex min-h-11 items-center rounded-lg bg-ink px-4 text-sm font-semibold text-canvas not-focus:sr-only focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    (click)="skipToContent($event)"
+    >{{ t('skipToContent') }}</a
+  >
   <!-- Desktop sidebar (>= 1024px) -->
   <nav
     [attr.aria-label]="t('navMain')"
@@ -29,8 +37,10 @@
   </nav>
 
   <main
+    #content
     id="content"
-    class="flex flex-1 flex-col gap-3 pr-[max(env(safe-area-inset-right),1rem)] pl-[max(env(safe-area-inset-left),1rem)] pt-[max(env(safe-area-inset-top),1.5rem)] pb-28 lg:px-7 lg:pt-7 lg:pb-7">
+    tabindex="-1"
+    class="flex flex-1 outline-none flex-col gap-3 pr-[max(env(safe-area-inset-right),1rem)] pl-[max(env(safe-area-inset-left),1rem)] pt-[max(env(safe-area-inset-top),1.5rem)] pb-28 lg:px-7 lg:pt-7 lg:pb-7">
     <app-sync-bar />
     <router-outlet />
   </main>
