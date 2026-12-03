@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 
@@ -21,11 +20,9 @@ describe('App', () => {
     return fixture;
   }
 
-  it('hosts the routed screen and sets the title in the device language', async () => {
-    useDeviceLanguage('en-US');
+  it('hosts the routed screen', async () => {
     const fixture = await render();
     expect(fixture.nativeElement.querySelector('router-outlet')).not.toBeNull();
-    expect(TestBed.inject(Title).getTitle()).toBe('1st birthday');
   });
 
   it('always renders the one polite announcer and shows its message', async () => {

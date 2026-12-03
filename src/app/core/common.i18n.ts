@@ -13,6 +13,17 @@ export const COMMON_TEXT = {
   navMore: { pt: 'Mais', en: 'More' },
   /** The desktop sidebar names "Mais" after what an admin finds there. */
   navAdmin: { pt: 'Admin', en: 'Admin' },
+  /** Screen names for the document title ("Guests · 1st birthday"), where no navigation label fits. */
+  screenAccess: { pt: 'Acesso', en: 'Access' },
+  screenAffinity: { pt: 'Afinidade', en: 'Affinity' },
+  screenGuest: { pt: 'Convidado', en: 'Guest' },
+  screenBudget: { pt: 'Orçamento', en: 'Budget' },
+  screenNewBudget: { pt: 'Novo orçamento', en: 'New budget' },
+  screenCompare: { pt: 'Comparar opções', en: 'Compare options' },
+  screenImport: { pt: 'Importar arquivo', en: 'Import a file' },
+  screenSettings: { pt: 'Configurações da festa', en: 'Party settings' },
+  screenTrash: { pt: 'Lixeira', en: 'Trash' },
+  screenProgress: { pt: 'Progresso do app', en: 'App progress' },
   cancel: { pt: 'Cancelar', en: 'Cancel' },
   /** Explains the `*` in the labels of a form, once above it. */
   requiredNote: { pt: 'Campos com * são obrigatórios.', en: 'Fields marked * are required.' },
