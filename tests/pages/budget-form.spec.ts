@@ -129,7 +129,7 @@ describe('Budget form', () => {
   it('a new budget starts in the category asked for and is created with every field', async () => {
     useDeviceLanguage('pt-BR');
     await seedCopy([]);
-    ({ harness, el } = await openUrl('/budgets/new?categoria=photo'));
+    ({ harness, el } = await openUrl('/budgets/new?category=photo'));
     const queue = TestBed.inject(MutationQueue);
 
     expect(plain(el.querySelector('app-budget-new h2')?.textContent)).toBe('Novo orçamento');

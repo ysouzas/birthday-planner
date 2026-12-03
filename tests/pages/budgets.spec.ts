@@ -111,7 +111,7 @@ describe('Budgets list', () => {
     await seedCopy([venueOne()]);
     const { el } = await openUrl('/budgets');
     const photo = [...el.querySelectorAll('a')].find(a => plain(a.textContent) === '+ Fotografia');
-    expect(photo?.getAttribute('href')).toBe('/budgets/new?categoria=photo');
+    expect(photo?.getAttribute('href')).toBe('/budgets/new?category=photo');
     expect(plain(el.textContent)).toContain('Sem opções');
   });
 

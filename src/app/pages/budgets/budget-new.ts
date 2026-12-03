@@ -15,7 +15,7 @@ import type { BudgetCategory, Id } from '@shared/models';
 const isCategory = (value: string | null): value is BudgetCategory =>
   BUDGET_CATEGORIES.some(category => category === value);
 
-/** "+ New": the empty form, in the category the list asked for (`?categoria=`), venue otherwise. */
+/** "+ New": the empty form, in the category the list asked for (`?category=`), venue otherwise. */
 @Component({
   selector: 'app-budget-new',
   imports: [BudgetForm, RouterLink],
@@ -30,7 +30,7 @@ export class BudgetNew {
   protected readonly category = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(
       map(params => {
-        const asked = params.get('categoria');
+        const asked = params.get('category');
         return isCategory(asked) ? asked : BUDGET_CATEGORIES[0];
       })
     ),

@@ -8,7 +8,7 @@ const TOUCH_QUERY = '(pointer: coarse)';
 
 /**
  * Hands a file the app made (backup, CSV) to the person (docs/SPEC.md section 12): on a phone the share sheet
- * ("Salvar em Arquivos", AirDrop, Mail), elsewhere a download. Nothing is uploaded or kept by the app.
+ * ("Save to Files", AirDrop, Mail), elsewhere a download. Nothing is uploaded or kept by the app.
  */
 @Service()
 export class FileSave {
