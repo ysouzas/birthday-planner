@@ -177,7 +177,7 @@
         [attr.aria-label]="panelLabel()"
         data-testid="guest-panel">
         @if (selectedId(); as id) {
-          <app-guest-panel [guestId]="id" [closable]="true" (closed)="select(null)" (deleted)="select(null)" />
+          <app-guest-panel [guestId]="id" [closable]="true" (closed)="closePanel()" (deleted)="guestDeleted()" />
         } @else {
           <p class="text-sm text-muted">{{ t('pickGuest') }}</p>
         }

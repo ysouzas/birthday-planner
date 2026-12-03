@@ -3,15 +3,15 @@
   <button
     type="button"
     [class]="tone() === 'ok' ? `${buttonClass} bg-ok-bg text-ok` : `${buttonClass} bg-bad-bg text-bad`"
-    [disabled]="busy()"
-    (click)="confirmed.emit()">
+    [attr.aria-disabled]="busy()"
+    (click)="confirm()">
     {{ confirmLabel() }}
   </button>
   <button
     type="button"
     [class]="`${buttonClass} border border-line-strong bg-surface text-ink`"
-    [disabled]="busy()"
-    (click)="cancelled.emit()">
+    [attr.aria-disabled]="busy()"
+    (click)="cancel()">
     {{ common('cancel') }}
   </button>
 </div>

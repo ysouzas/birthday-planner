@@ -52,10 +52,17 @@ describe('ConfirmRow', () => {
     expect(host.cancelled).toBe(2);
   });
 
-  it('disables both buttons while busy', () => {
-    const { fixture, buttons, host } = render();
+  it('while busy both buttons stay focusable but say so and ignore taps', () => {
+    const { fixture, row, buttons, host } = render();
     host.busy.set(true);
     fixture.detectChanges();
-    expect(buttons.every(b => b.disabled)).toBe(true);
+    buttons[0].focus();
+    expect(buttons.every(b => b.getAttribute('aria-disabled') === 'true' && !b.disabled)).toBe(true);
+    buttons[0].click();
+    buttons[1].click();
+    row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(host.confirmed).toBe(0);
+    expect(host.cancelled).toBe(0);
+    expect(document.activeElement).toBe(buttons[0]);
   });
 });

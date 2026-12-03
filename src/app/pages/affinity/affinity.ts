@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { PageHeadingDirective } from '@components/page-heading/page-heading';
@@ -6,6 +6,7 @@ import { Segmented } from '@components/segmented/segmented';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
+import { byData, focusAfterRender, neighbourOf } from '@core/list-focus';
 import { listText } from '@core/list-format';
 
 import { AFFINITY_TEXT } from './affinity.i18n';
@@ -42,6 +43,8 @@ export class Affinity {
   private readonly guestsState = inject(GuestsState);
   private readonly i18n = inject(I18n);
   protected readonly t = this.i18n.for(AFFINITY_TEXT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
 
   protected readonly view = signal<AffinityView>('canvas');
   protected readonly selectedId = signal<Id | null>(null);
@@ -148,8 +151,41 @@ export class Affinity {
     this.linking.set(null);
   }
 
+  /** Panel closed: back to the box that opened it (its card in the list; the drawing, whose boxes take no focus). */
   protected closePanel(): void {
+    const id = this.selectedId();
     this.linking.set(null);
     this.selectedId.set(null);
+    this.focusBox(id);
+  }
+
+  /** The box was deleted (told before it leaves): the next box, else the previous one, else the title. */
+  protected boxDeleted(): void {
+    const id = this.selectedId();
+    const next =
+      id === null
+        ? null
+        : neighbourOf(
+            this.boxes().map(box => box.id),
+            id
+          );
+    this.linking.set(null);
+    this.selectedId.set(null);
+    this.focusBox(next);
+  }
+
+  private focusBox(id: Id | null): void {
+    focusAfterRender(
+      this.injector,
+      () => {
+        if (id === null) {
+          return null;
+        }
+        return this.view() === 'list'
+          ? byData(this.host, 'box', id)
+          : this.host.querySelector<HTMLElement>('[data-testid="affinity-canvas"]');
+      },
+      () => this.host.querySelector<HTMLElement>('h1')
+    );
   }
 }

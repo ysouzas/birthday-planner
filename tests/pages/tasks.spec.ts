@@ -280,6 +280,46 @@ describe('Tasks', () => {
     expect(TestBed.inject(Toasts).toasts()[0]?.action?.label).toBe('Desfazer');
   });
 
+  it('after a delete the next task takes the focus, else the previous one, else the title', async () => {
+    const state = setup();
+    const { fixture, el } = render('en-US');
+    const openButton = (id: string): HTMLElement => q(q(el, `[data-testid="task-${id}"]`), '[data-testid="task-open"]');
+    const deleteTask = async (id: string): Promise<void> => {
+      await click(fixture, openButton(id));
+      await click(fixture, q(el, '[data-testid="task-delete"]'));
+      await click(fixture, q(q(el, 'app-confirm-row'), 'button'));
+    };
+
+    await deleteTask('late');
+    expect(document.activeElement).toBe(openButton('soon'));
+
+    state.tasks.set(SEEDED.filter(item => item.id === 'undated'));
+    fixture.detectChanges();
+    await deleteTask('undated');
+    expect(document.activeElement).toBe(q(el, 'h1'));
+  });
+
+  it('closing the form gives the focus back to the row that opened it', async () => {
+    setup();
+    const { fixture, el } = render('en-US');
+    const cancelButton = (): HTMLElement => {
+      const found = [...q(el, 'app-task-form').querySelectorAll('button')].find(b => b.textContent.trim() === 'Cancel');
+      if (!found) {
+        throw new Error('No Cancel');
+      }
+      return found;
+    };
+    const open = q(q(el, '[data-testid="task-soon"]'), '[data-testid="task-open"]');
+    await click(fixture, open);
+    await click(fixture, cancelButton());
+    expect(el.querySelector('app-task-form')).toBeNull();
+    expect(document.activeElement).toBe(open);
+
+    await click(fixture, q(el, '[data-testid="task-add"]'));
+    await click(fixture, cancelButton());
+    expect(document.activeElement).toBe(q(el, '[data-testid="task-add"]'));
+  });
+
   it('offers the suggestions on an empty list and adds them translated', async () => {
     const state = setup([]);
     const { fixture, el } = render('pt-BR');

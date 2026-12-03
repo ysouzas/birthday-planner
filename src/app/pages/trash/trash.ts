@@ -1,8 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ConfirmRow } from '@components/confirm-row/confirm-row';
 import { PageHeadingDirective } from '@components/page-heading/page-heading';
+import { Announcer } from '@core/announcer';
 import { I18n } from '@core/i18n';
 import { Identity } from '@core/identity';
 import { relativeTime } from '@core/relative-time';
@@ -10,6 +11,7 @@ import { EMPTY_ACTION, TrashState } from '@core/trash-state';
 
 import { TRASH_TEXT } from './trash.i18n';
 
+import type { ElementRef } from '@angular/core';
 import type { TrashItem } from '@shared/sync';
 
 const DAY_MS = 86_400_000;
@@ -41,8 +43,10 @@ export class Trash {
   protected readonly emptyAction = EMPTY_ACTION;
 
   protected readonly confirmingEmpty = signal(false);
-  /** The last action that worked, for the live region. */
-  protected readonly announcement = signal('');
+  private readonly announcer = inject(Announcer);
+  private readonly injector = inject(Injector);
+  /** Where the focus waits after a restore or an empty: the entry or the whole block it was in is gone. */
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
   protected readonly rows = computed(() => this.state.items().map(item => this.rowOf(item)));
   protected readonly emptyMessage = computed(() => {
@@ -51,7 +55,7 @@ export class Trash {
   });
 
   protected readonly buttonClass =
-    'flex min-h-11 items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
+    'flex min-h-11 items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-disabled:opacity-60';
 
   constructor() {
     void this.state.load();
@@ -62,19 +66,38 @@ export class Trash {
     return error?.id === id ? error.message : null;
   }
 
+  /**
+   * The button stays focusable while busy (`aria-disabled`): a disabled focused button drops the focus. Once the
+   * entry is gone the title takes the focus and the result is read out; a failure keeps the focus on the button, next
+   * to its message.
+   */
   protected async restore(row: TrashRow): Promise<void> {
-    this.announcement.set('');
+    if (this.state.busy() !== null) {
+      return;
+    }
     if (await this.state.restore(row.undoId)) {
-      this.announcement.set(this.t('restored', { label: row.label }));
+      this.focusHeading();
+      this.announcer.announce(this.t('restored', { label: row.label }));
     }
   }
 
+  protected askEmpty(): void {
+    if (this.state.busy() === null) {
+      this.confirmingEmpty.set(true);
+    }
+  }
+
+  /** The confirm row closes at once and the whole block goes on success: the title holds the focus meanwhile. */
   protected async confirmEmpty(): Promise<void> {
     this.confirmingEmpty.set(false);
-    this.announcement.set('');
+    this.focusHeading();
     if (await this.state.empty()) {
-      this.announcement.set(this.t('emptied'));
+      this.announcer.announce(this.t('emptied'));
     }
+  }
+
+  private focusHeading(): void {
+    afterNextRender(() => this.heading().nativeElement.focus(), { injector: this.injector });
   }
 
   protected cancelEmpty(trigger: HTMLButtonElement): void {

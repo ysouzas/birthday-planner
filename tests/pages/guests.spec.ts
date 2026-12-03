@@ -6,6 +6,7 @@ import { GuestsState } from '@core/guests-state';
 import { LocalDb } from '@core/local-db';
 import { MutationQueue } from '@core/mutation-queue';
 import { Store } from '@core/store';
+import { Toasts } from '@core/toasts';
 import { Guests } from '@pages/guests/guests';
 
 import { textOf } from '../helpers/dom';
@@ -292,6 +293,31 @@ describe('Guests', () => {
 
     await click(fixture, panel()?.querySelector<HTMLButtonElement>('button[aria-label="Fechar"]') as HTMLButtonElement);
     expect(textOf(panel())).toBe('Escolha alguém na tabela para ver e editar.');
+    // Back to the row that opened the panel.
+    expect(document.activeElement).toBe(select);
+  });
+
+  it('a delete from the desktop panel moves the focus to the next row and offers Undo', async () => {
+    useDesktop();
+    await seedGuests();
+    const { fixture, el } = await render();
+    const ids = shownIds(el);
+    const at = ids.indexOf('a');
+    await click(fixture, el.querySelector<HTMLButtonElement>('tr[data-guest="a"] th button') as HTMLButtonElement);
+    const panel = el.querySelector('[data-testid="guest-panel"]');
+    const remove = [...(panel?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+      b => text(b) === 'Excluir convidado'
+    );
+    await click(fixture, remove as HTMLButtonElement);
+    const confirm = [...el.querySelectorAll<HTMLButtonElement>('app-confirm-row button')].find(
+      b => text(b) === 'Excluir'
+    );
+    await click(fixture, confirm as HTMLButtonElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector(`tr[data-guest="${ids[at + 1]}"] th button`));
+    await until(() => TestBed.inject(Toasts).toasts().length > 0);
+    expect(TestBed.inject(Toasts).toasts()[0]?.message).toBe('Guest A foi para a lixeira');
   });
 
   const withHost = () => guestList().map(g => (g.id === 'g' ? { ...g, host: true } : g));

@@ -61,6 +61,7 @@
                 type="button"
                 [class]="listCardClass(box)"
                 [attr.data-testid]="`list-${box.id}`"
+                [attr.data-box]="box.id"
                 [attr.aria-pressed]="box.id === selectedId()"
                 (click)="pick(box.id)">
                 <span class="flex flex-wrap items-center gap-2">
@@ -93,7 +94,7 @@
           (linkTargetPicked)="pickTarget($event)"
           (linkEnded)="endLink()"
           (closed)="closePanel()"
-          (deleted)="closePanel()" />
+          (deleted)="boxDeleted()" />
       } @else {
         <p class="text-sm text-muted">{{ t('pickBox') }}</p>
       }

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { Announcer } from '@core/announcer';
 import { Identity } from '@core/identity';
 import { Sync } from '@core/sync';
 import { Trash } from '@pages/trash/trash';
@@ -100,18 +101,25 @@ describe('Trash', () => {
     expect(textOf(byTestId('trash-list'))).toContain('The trash is empty.');
   });
 
-  it('restores an entry, drops it from the list, announces it and syncs', async () => {
+  it('restores an entry, drops it from the list, announces it, keeps the focus and syncs', async () => {
     await render([GUEST, TASK]);
+    const announce = vi.spyOn(TestBed.inject(Announcer), 'announce');
     const restore = buttonIn(rows()[0], 'Restaurar');
     expect(restore.getAttribute('aria-label')).toBe('Restaurar Convidado A');
+    restore.focus();
+    restore.click();
+    fixture.detectChanges();
+    // Busy: still focusable (aria-disabled), never disabled, and a second tap sends nothing.
+    expect(restore.disabled).toBe(false);
+    expect(restore.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(restore);
     restore.click();
     backend.expectOne({ method: 'POST', url: `${TRASH}/u1/restore` }).flush({ target: 'guest', doc: { id: 'g1' } });
     await settle();
     expect(rows()).toHaveLength(1);
-    expect(byTestId('trash-status')?.textContent).toContain('Restaurado: Convidado A.');
-    // role="status" is already polite; the styled list keeps its list semantics in Safari.
-    expect(byTestId('trash-status')?.getAttribute('role')).toBe('status');
-    expect(byTestId('trash-status')?.hasAttribute('aria-live')).toBe(false);
+    expect(announce).toHaveBeenCalledWith('Restaurado: Convidado A.');
+    expect(document.activeElement).toBe(el().querySelector('h1'));
+    // The styled list keeps its list semantics in Safari.
     expect(byTestId('trash-list')?.getAttribute('role')).toBe('list');
     expect(syncNow).toHaveBeenCalledOnce();
   });
@@ -132,8 +140,9 @@ describe('Trash', () => {
     expect(byTestId('trash-empty')).toBeNull();
   });
 
-  it('an admin empties it after a confirmation', async () => {
+  it('an admin empties it after a confirmation, and the focus waits on the title', async () => {
     await render([GUEST, TASK], 'admin');
+    const announce = vi.spyOn(TestBed.inject(Announcer), 'announce');
     const trigger = buttonIn(byTestId('trash-empty'), 'Esvaziar lixeira');
     trigger.click();
     fixture.detectChanges();
@@ -145,7 +154,8 @@ describe('Trash', () => {
     backend.expectOne({ method: 'DELETE', url: TRASH }).flush({ deleted: 2 });
     await settle();
     expect(textOf(byTestId('trash-list'))).toContain('A lixeira está vazia.');
-    expect(byTestId('trash-status')?.textContent).toContain('Lixeira esvaziada.');
+    expect(announce).toHaveBeenCalledWith('Lixeira esvaziada.');
+    expect(document.activeElement).toBe(el().querySelector('h1'));
   });
 
   it('shows a failed load translated, with a retry', async () => {

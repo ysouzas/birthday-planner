@@ -11,14 +11,15 @@
     </svg>
   </a>
   <div class="flex min-w-0 flex-col">
-    <h1 appPageHeading class="font-display text-[1.625rem] leading-tight font-bold tracking-tight lg:text-[1.75rem]">
+    <h1
+      #heading
+      appPageHeading
+      class="font-display text-[1.625rem] leading-tight font-bold tracking-tight lg:text-[1.75rem]">
       {{ t('title') }}
     </h1>
     <p class="text-xs text-muted">{{ t('subtitle') }}</p>
   </div>
 </header>
-
-<p class="sr-only" role="status" data-testid="trash-status">{{ announcement() }}</p>
 
 <div class="card py-0">
   @if (!state.loaded()) {
@@ -45,7 +46,7 @@
               type="button"
               [class]="`${buttonClass} px-4`"
               [attr.aria-label]="t('restoreLabel', { label: row.label })"
-              [disabled]="state.busy() !== null"
+              [attr.aria-disabled]="state.busy() !== null"
               (click)="restore(row)">
               {{ state.busy() === row.undoId ? t('restoring') : t('restore') }}
             </button>
@@ -67,9 +68,9 @@
       #emptyButton
       type="button"
       [class]="`${buttonClass} w-full text-bad`"
-      [disabled]="state.busy() !== null"
+      [attr.aria-disabled]="state.busy() !== null"
       [attr.aria-expanded]="confirmingEmpty()"
-      (click)="confirmingEmpty.set(true)">
+      (click)="askEmpty()">
       {{ t('emptyTrash') }}
     </button>
     @if (confirmingEmpty()) {

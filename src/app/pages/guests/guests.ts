@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { FilterChip } from '@components/filter-chip/filter-chip';
@@ -10,6 +10,7 @@ import { EventState } from '@core/event-state';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
+import { byData, focusAfterRender, neighbourOf } from '@core/list-focus';
 import { listText } from '@core/list-format';
 import { Store } from '@core/store';
 import { Viewport } from '@core/viewport';
@@ -32,7 +33,6 @@ import {
 } from './guest-view';
 import { GUESTS_TEXT } from './guests.i18n';
 
-import type { ElementRef } from '@angular/core';
 import type { GuestFilter, GuestRow, RowStatus } from './guest-view';
 import type { KpiTone } from '@components/kpi-tile/kpi-tile';
 import type { PillTone } from '@components/status-pill/status-pill';
@@ -89,6 +89,8 @@ export class Guests {
   private readonly groups = inject(GroupsState);
   private readonly event = inject(EventState).event;
   protected readonly desktop = inject(Viewport).desktop;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   protected readonly t = this.i18n.for(GUESTS_TEXT);
 
   protected readonly query = signal('');
@@ -259,6 +261,35 @@ export class Guests {
 
   protected select(id: Id | null): void {
     this.selectedId.set(id);
+  }
+
+  /** Desktop panel closed: back to the row that opened it. */
+  protected closePanel(): void {
+    const id = this.selectedId();
+    this.selectedId.set(null);
+    this.focusRow(id);
+  }
+
+  /** Desktop panel's guest deleted (told before the list drops it): the next row, else the previous, else the title. */
+  protected guestDeleted(): void {
+    const id = this.selectedId();
+    const next =
+      id === null
+        ? null
+        : neighbourOf(
+            this.tableRows().map(row => row.guest.id),
+            id
+          );
+    this.selectedId.set(null);
+    this.focusRow(next);
+  }
+
+  private focusRow(id: Id | null): void {
+    focusAfterRender(
+      this.injector,
+      () => (id === null ? null : byData(this.host, 'guest', id)?.querySelector('button')),
+      () => this.host.querySelector<HTMLElement>('h1')
+    );
   }
 
   /** The new guest opens at once: in the side panel on desktop, on its own screen on a phone. */

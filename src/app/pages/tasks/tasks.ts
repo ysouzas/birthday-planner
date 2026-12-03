@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
 
 import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { EventState } from '@core/event-state';
 import { I18n } from '@core/i18n';
+import { byData, focusAfterRender, neighbourOf } from '@core/list-focus';
 import { todayIso } from '@core/local-date';
 import { Store } from '@core/store';
 import { TasksState } from '@core/tasks-state';
@@ -63,6 +64,8 @@ export class Tasks {
   private readonly eventState = inject(EventState);
   private readonly store = inject(Store);
   private readonly undo = inject(Undo);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   protected readonly t = this.i18n.for(TASKS_TEXT);
 
   /** The device's calendar day when the screen opened. */
@@ -110,8 +113,13 @@ export class Tasks {
     this.editing.set(this.editing() === target ? null : target);
   }
 
+  /** The form closes (saved or cancelled): back to the row that opened it, or to "Add" after a new task. */
   protected close(): void {
+    const editing = this.editing();
     this.editing.set(null);
+    if (editing !== null) {
+      this.focusAfter(editing === NEW_TASK ? null : editing, () => byData(this.host, 'testid', 'task-add'));
+    }
   }
 
   protected async create(draft: TaskDraft): Promise<void> {
@@ -127,8 +135,11 @@ export class Tasks {
     this.close();
   }
 
+  /** The next task on screen takes the focus, else the previous one, else the title. */
   protected async remove(task: Task): Promise<void> {
-    this.close();
+    const next = neighbourOf(this.visibleIds(), task.id);
+    this.editing.set(null);
+    this.focusAfter(next, () => this.host.querySelector<HTMLElement>('h1'));
     this.undo.offerDelete(await this.state.remove(task.id), task.title);
   }
 
@@ -153,6 +164,25 @@ export class Tasks {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Task ids in screen order: the open sections, then the done ones while that list is open. */
+  private visibleIds(): Id[] {
+    const sections = this.sections();
+    const open = this.openSections().flatMap(section => sections[section]);
+    return [...open, ...(this.doneOpen() ? sections.done : [])].map(task => task.id);
+  }
+
+  /** Focuses the row of task `id` (its title button) once rendered, else `fallback`. */
+  private focusAfter(id: Id | null, fallback: () => HTMLElement | null): void {
+    focusAfterRender(
+      this.injector,
+      () =>
+        id === null
+          ? null
+          : byData(this.host, 'testid', `task-${id}`)?.querySelector<HTMLElement>('[data-testid="task-open"]'),
+      fallback
+    );
   }
 
   private nextOrder(): number {

@@ -11,7 +11,8 @@ let nextId = 0;
 /**
  * An inline "are you sure?" under the action that asked for it: the consequence in one sentence, the action again and
  * Cancel. It takes focus when it opens, so a screen reader reads the consequence first; Escape cancels. The page puts
- * the focus back on the button that opened it.
+ * the focus back on the button that opened it. While busy the buttons stay focusable (`aria-disabled`) and ignore
+ * taps: disabling the focused one would drop the focus to the top of the page.
  */
 @Component({
   selector: 'app-confirm-row',
@@ -22,7 +23,7 @@ let nextId = 0;
     class:
       'flex flex-col gap-2.5 rounded-[10px] bg-canvas px-3 py-3 outline-none focus-visible:outline-2 focus-visible:outline-accent',
     '[attr.aria-labelledby]': 'messageId',
-    '(keydown.escape)': 'cancelled.emit()',
+    '(keydown.escape)': 'cancel()',
   },
 })
 export class ConfirmRow {
@@ -36,10 +37,22 @@ export class ConfirmRow {
   protected readonly common = inject(I18n).for(COMMON_TEXT);
   protected readonly messageId = `confirm-row-${++nextId}`;
   protected readonly buttonClass =
-    'flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
+    'flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-disabled:opacity-60';
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef);
     afterNextRender(() => host.nativeElement.focus());
+  }
+
+  protected confirm(): void {
+    if (!this.busy()) {
+      this.confirmed.emit();
+    }
+  }
+
+  protected cancel(): void {
+    if (!this.busy()) {
+      this.cancelled.emit();
+    }
   }
 }

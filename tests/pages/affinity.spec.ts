@@ -226,6 +226,26 @@ describe('Affinity', () => {
     expect(textOf(q('[data-testid="list-f2"]'))).toContain('Família 3 (Amigos)');
   });
 
+  it('list view: closing the panel goes back to the card that opened it, a delete to the next card', async () => {
+    const { q, click } = await render();
+    await click('[role="radio"]:last-of-type');
+    await click('[data-testid="list-f1"]');
+    await click('[data-testid="panel-close"]');
+    expect(document.activeElement).toBe(q('[data-testid="list-f1"]'));
+
+    await click('[data-testid="list-f1"]');
+    await click('[data-testid="group-delete"]');
+    await click('app-confirm-row button');
+    expect(document.activeElement).toBe(q('[data-testid="list-f2"]'));
+  });
+
+  it('drawing: closing the panel gives the focus to the drawing (its boxes take none)', async () => {
+    const { q, click, tap } = await render();
+    await tap('f2');
+    await click('[data-testid="panel-close"]');
+    expect(document.activeElement).toBe(q('[data-testid="affinity-canvas"]'));
+  });
+
   it('says how to start when there is no box, in English too', async () => {
     await seedGuests(undefined, undefined, []);
     const { q } = await render('en-US');

@@ -123,6 +123,12 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
   change such as a filter) focus moves to the new screen's heading: every page `h1` (and the budget detail / new
   budget `h2`, which open beside the list that stays mounted) carries `appPageHeading` (`components/page-heading`,
   `tabindex="-1"`, driven by `core/navigation-focus.ts`; the newest heading on screen wins).
+- **Focus after delete, close and restore** (`core/list-focus.ts`): after a delete the next row takes the focus,
+  else the previous one, else the screen's title (Guests desktop table, Tasks, Affinity list; the drawing itself on
+  the Affinity canvas). Closing a side panel or an inline form gives the focus back to the row that opened it ("Add"
+  after a new task). Trash: after Restore or Empty the title (`tabindex="-1"`) keeps the focus and the result is read
+  by the shared announcer. A button busy with its action stays focusable with `aria-disabled` (also in
+  `components/confirm-row`) instead of `disabled`, which would drop the focus to the top of the page.
 - **Skip link:** the shell's first focusable element, "Skip to content", hidden until focused (`not-focus:sr-only`),
   moves the focus to `main#content` (`tabindex="-1"`) past the desktop sidebar.
 - **Update screen** (`app.html`, a non-dismissable `alertdialog` while a new version installs): the routed screen
