@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+/* Class names come from the app's code only: the Markdown under docs/ and .claude/ quotes classes (examples, audits)
+   that would otherwise ship in the CSS. */
+@source not '../docs';
+@source not '../.claude';
 /* Self-hosted fonts: work offline in the PWA and need no Google Fonts request (CSP connect/style 'self'). */
 @import '@fontsource-variable/inter';
 @import '@fontsource/space-grotesk/500.css';
