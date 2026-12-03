@@ -1,4 +1,4 @@
-import { DestroyRef, inject, InjectionToken, Service, signal } from '@angular/core';
+import { DestroyRef, DOCUMENT, inject, InjectionToken, Service, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
@@ -34,6 +34,7 @@ export class AppUpdate {
   private readonly router = inject(Router);
   private readonly reload = inject(RELOAD);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly doc = inject(DOCUMENT);
 
   private readonly busy = signal(false);
   /** True while the update screen is shown (from "found" until the reload). */
@@ -72,14 +73,15 @@ export class AppUpdate {
       });
 
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
+      if (this.doc.visibilityState === 'visible') {
         void this.check();
       } else if (this.pending) {
         this.apply(); // nobody is looking: the safest moment
       }
     };
-    document.addEventListener('visibilitychange', onVisibility);
-    this.destroyRef.onDestroy(() => document.removeEventListener('visibilitychange', onVisibility));
+    const listening = new AbortController();
+    this.doc.addEventListener('visibilitychange', onVisibility, { signal: listening.signal });
+    this.destroyRef.onDestroy(() => listening.abort());
     void this.check();
   }
 
@@ -107,7 +109,7 @@ export class AppUpdate {
   }
 
   private held(): boolean {
-    return HOLDS_UPDATE.test(this.router.url) && document.visibilityState === 'visible';
+    return HOLDS_UPDATE.test(this.router.url) && this.doc.visibilityState === 'visible';
   }
 
   private update(): void {

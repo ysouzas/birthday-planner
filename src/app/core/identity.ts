@@ -103,8 +103,9 @@ export class Identity {
         this.pendingState.set(readPending());
       }
     };
-    window.addEventListener('storage', follow);
-    inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', follow));
+    const listening = new AbortController();
+    window.addEventListener('storage', follow, { signal: listening.signal });
+    inject(DestroyRef).onDestroy(() => listening.abort());
   }
 
   /** Keeps what access answered (approved request or bootstrap): from now on every call carries this token. */

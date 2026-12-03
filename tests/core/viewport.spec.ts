@@ -10,7 +10,10 @@ function fakeMedia(initial: boolean) {
   const queries: string[] = [];
   const list = {
     matches: initial,
-    addEventListener: (_type: string, listener: Listener) => listeners.add(listener),
+    addEventListener: (_type: string, listener: Listener, options?: AddEventListenerOptions) => {
+      listeners.add(listener);
+      options?.signal?.addEventListener('abort', () => listeners.delete(listener));
+    },
     removeEventListener: (_type: string, listener: Listener) => listeners.delete(listener),
   };
   Object.defineProperty(window, 'matchMedia', {

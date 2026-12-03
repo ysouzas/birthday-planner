@@ -60,13 +60,13 @@ export class AccessFlow {
   constructor() {
     const onVisibility = (): void => (this.hidden() ? this.stop() : this.resume());
     const onFocus = (): void => this.resume();
-    this.doc.addEventListener('visibilitychange', onVisibility);
-    this.doc.defaultView?.addEventListener('focus', onFocus);
+    const listening = new AbortController();
+    this.doc.addEventListener('visibilitychange', onVisibility, { signal: listening.signal });
+    this.doc.defaultView?.addEventListener('focus', onFocus, { signal: listening.signal });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       this.stop();
-      this.doc.removeEventListener('visibilitychange', onVisibility);
-      this.doc.defaultView?.removeEventListener('focus', onFocus);
+      listening.abort();
     });
     if (this.pending()) {
       this.schedule(0);

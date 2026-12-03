@@ -34,16 +34,13 @@ export class Connectivity {
         this.hideListeners.forEach(listener => listener());
       }
     };
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onVisibility);
-    inject(DestroyRef).onDestroy(() => {
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onVisibility);
-    });
+    const listening = new AbortController();
+    const options: AddEventListenerOptions = { signal: listening.signal };
+    window.addEventListener('online', onOnline, options);
+    window.addEventListener('offline', onOffline, options);
+    window.addEventListener('focus', onFocus, options);
+    document.addEventListener('visibilitychange', onVisibility, options);
+    inject(DestroyRef).onDestroy(() => listening.abort());
   }
 
   /** Calls `listener` when the network returns, the app becomes visible or gets focus. Returns the unsubscribe. */

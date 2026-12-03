@@ -90,11 +90,12 @@ export class AdminState {
 
   constructor() {
     const onVisibility = (): void => (this.hidden() ? this.stop() : this.resume());
-    this.doc.addEventListener('visibilitychange', onVisibility);
+    const listening = new AbortController();
+    this.doc.addEventListener('visibilitychange', onVisibility, { signal: listening.signal });
     inject(DestroyRef).onDestroy(() => {
       this.active = false;
       this.stop();
-      this.doc.removeEventListener('visibilitychange', onVisibility);
+      listening.abort();
     });
     // Follows the role: an admin demoted meanwhile (here or on another device) stops calling admin routes.
     effect(() => {

@@ -16,7 +16,8 @@ export class Viewport {
     const query = window.matchMedia(DESKTOP_QUERY);
     this.desktopState.set(query.matches);
     const follow = (event: MediaQueryListEvent): void => this.desktopState.set(event.matches);
-    query.addEventListener('change', follow);
-    inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
+    const listening = new AbortController();
+    query.addEventListener('change', follow, { signal: listening.signal });
+    inject(DestroyRef).onDestroy(() => listening.abort());
   }
 }

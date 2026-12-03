@@ -12,7 +12,8 @@ export function shouldSuggestInstall(nav: Navigator = navigator, standalone = is
 function isStandalone(): boolean {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
+    // iOS Safari's own flag for a Home Screen launch; not in TypeScript's DOM lib, so feature-detected.
+    ('standalone' in navigator && navigator.standalone === true)
   );
 }
 

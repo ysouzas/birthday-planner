@@ -33,8 +33,9 @@ export class I18n {
   constructor() {
     this.apply(this.current());
     const follow = (): void => this.apply(deviceLang());
-    window.addEventListener('languagechange', follow);
-    inject(DestroyRef).onDestroy(() => window.removeEventListener('languagechange', follow));
+    const listening = new AbortController();
+    window.addEventListener('languagechange', follow, { signal: listening.signal });
+    inject(DestroyRef).onDestroy(() => listening.abort());
   }
 
   /** Binds a message table to the current language. */
