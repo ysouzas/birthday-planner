@@ -168,3 +168,22 @@
     radial-gradient(farthest-side at 100% 50%, var(--hint), transparent) right / 0.75rem 100% no-repeat,
     var(--surface);
 }
+/* A toast leaving (Angular `animate.leave` keeps the node until this ends): a short fade, plus a slide down only
+   when motion is welcome. Entry is `starting:` on the toast itself (components/toast-region). */
+@keyframes toast-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes toast-leave-slide {
+  to {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+@utility toast-leave {
+  animation: toast-leave 150ms ease-in forwards;
+  @media (prefers-reduced-motion: no-preference) {
+    animation-name: toast-leave-slide;
+  }
+}

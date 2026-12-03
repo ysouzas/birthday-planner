@@ -1,0 +1,47 @@
+<!-- Always in the page, so it is found in the same place on every screen; empty, it takes no room and no taps. -->
+<section
+  role="region"
+  [attr.aria-label]="t('notifications')"
+  data-testid="toast-region"
+  class="pointer-events-none fixed right-[max(env(safe-area-inset-right),1rem)] bottom-[calc(4rem+max(env(safe-area-inset-bottom),0.5rem))] left-[max(env(safe-area-inset-left),1rem)] z-40 lg:bottom-7 lg:left-auto lg:w-96 lg:right-7">
+  <ul role="list" class="flex flex-col gap-2">
+    @for (toast of toasts.toasts(); track toast.id) {
+      <li
+        #item
+        [attr.data-toast]="toast.id"
+        class="card pointer-events-auto flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 pr-1.5 shadow-sm transition-[opacity,translate] duration-200 ease-out starting:opacity-0 motion-safe:starting:translate-y-2"
+        animate.leave="toast-leave"
+        (focusin)="focusIn(toast.id, $event)"
+        (focusout)="focusOut(toast.id)"
+        (pointerenter)="toasts.hold(toast.id, 'pointer', true)"
+        (pointerleave)="toasts.hold(toast.id, 'pointer', false)">
+        <p class="min-w-0 flex-1 py-2 text-sm text-pretty">{{ toast.message }}</p>
+        <span class="ml-auto flex items-center">
+          @if (toast.action; as action) {
+            <button
+              type="button"
+              data-testid="toast-action"
+              [class]="`${buttonClass} px-3 text-ink underline underline-offset-2`"
+              [attr.aria-disabled]="toast.busy"
+              (click)="act(toast.id, item)">
+              {{ toast.busy ? t('working') : action.label }}
+            </button>
+          }
+          <button
+            type="button"
+            data-testid="toast-close"
+            [class]="`${buttonClass} size-11 text-muted`"
+            [attr.aria-label]="t('closeNotification')"
+            (click)="close(toast.id, item)">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              class="size-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </span>
+      </li>
+    }
+  </ul>
+</section>

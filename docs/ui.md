@@ -84,7 +84,12 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
   value is announced politely once it has settled for about 500 ms (`core/debounced.ts`), like the Guests search
   count, so typing "46" is read once.
 - **Sync bar** (`components/sync-bar`): top of every signed-in screen, see Offline below.
-- **Toast** "Deleted · Undo" for 10 s after a delete.
+- **Toast** "Deleted · Undo" for 10 s after a delete (`core/toasts.ts`, `components/toast-region`): one region in
+  the shell, always in the page (`role="region"`, "Notifications"), above the phone tab bar (safe-area offset) and
+  bottom-right from `lg:`. Each toast is a `card` with the message, the action and a 44 px close button. It never
+  takes the focus: the shared announcer reads "message. Undo available."; the 10 s stop while the focus or a pointer
+  is on it and start again when it leaves. Closing the focused toast moves the focus to the next one, else back to
+  where it was. Entry with `starting:` (slide only under `motion-safe:`), exit through `animate.leave`.
 
 ## Layout
 

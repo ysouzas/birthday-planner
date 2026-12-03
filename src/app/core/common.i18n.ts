@@ -31,4 +31,10 @@ export const COMMON_TEXT = {
   requiredNote: { pt: 'Campos com * são obrigatórios.', en: 'Fields marked * are required.' },
   /** What the shared announcer reads when a field is refused: its label, then the message. */
   fieldError: { pt: '{field}: {message}', en: '{field}: {message}' },
+  /** The shell's toast region (core/toasts.ts) and what a toast reads out when it has a button. */
+  notifications: { pt: 'Notificações', en: 'Notifications' },
+  closeNotification: { pt: 'Fechar notificação', en: 'Close notification' },
+  toastWithAction: { pt: '{message}. {action} disponível.', en: '{message}. {action} available.' },
+  /** Shown on a toast's button while its action runs. */
+  working: { pt: 'Aguarde…', en: 'Working…' },
 } satisfies Messages;

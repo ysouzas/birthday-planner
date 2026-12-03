@@ -3,6 +3,7 @@ import { Component, inject, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { SyncBar } from '@components/sync-bar/sync-bar';
+import { ToastRegion } from '@components/toast-region/toast-region';
 import { COMMON_TEXT } from '@core/common.i18n';
 import { I18n } from '@core/i18n';
 import { Identity } from '@core/identity';
@@ -27,7 +28,7 @@ interface NavItem {
 /** Frame of every signed-in screen: the page plus the navigation (tab bar on phones, sidebar on desktop). */
 @Component({
   selector: 'app-shell',
-  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, SyncBar],
+  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, SyncBar, ToastRegion],
   templateUrl: './shell.html',
 })
 export class Shell {
