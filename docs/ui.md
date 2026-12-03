@@ -61,7 +61,9 @@ section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-x
 - **Stat tiles** (totals on Guests, Paid / Still to pay on Budgets): label + big number; on Guests each tile
   is a filter button (`aria-pressed`).
 - **Chips** (filters: All, Adults, Children, No family): toggle buttons, combined by "any".
-- **Stepper** (simulator `− 46 +`): two 44 px buttons around a numeric input with `inputmode="numeric"`.
+- **Stepper** (simulator `− 46 +`): two 44 px buttons around a numeric input with `inputmode="numeric"`; the
+  value is announced politely once it has settled for about 500 ms (`core/debounced.ts`), like the Guests search
+  count, so typing "46" is read once.
 - **Sync bar** (`components/sync-bar`): top of every signed-in screen, see Offline below.
 - **Toast** "Deleted · Undo" for 10 s after a delete.
 

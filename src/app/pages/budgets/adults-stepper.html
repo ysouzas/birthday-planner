@@ -25,7 +25,7 @@
     <span aria-hidden="true">+</span>
   </button>
 </div>
-<p class="sr-only" aria-live="polite" data-testid="stepper-live">{{ t('adultsValue', { n: value() }) }}</p>
+<p class="sr-only" aria-live="polite" data-testid="stepper-live">{{ announced() }}</p>
 @if (value() !== current()) {
   <button
     type="button"

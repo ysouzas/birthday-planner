@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { LIVE_REGION_DEBOUNCE_MS } from '@core/debounced';
 import { MutationQueue } from '@core/mutation-queue';
 
 import {
@@ -74,6 +75,8 @@ describe('Budget detail', () => {
 
     // 50 × 56 + 234 + 36 = 3070, VAT 460.50.
     expect(plain(byTestId(el, 'calc-total').textContent)).toBe('€ 3.530,50');
+    await new Promise(resolve => setTimeout(resolve, LIVE_REGION_DEBOUNCE_MS));
+    harness.detectChanges();
     expect(plain(byTestId(el, 'stepper-live').textContent)).toBe('50 adultos');
     expect(plain(el.querySelector('[data-testid="tier"][aria-current="true"]')?.textContent)).toContain('50 ou mais');
     // The pills and payments stay on the real list.
@@ -98,6 +101,8 @@ describe('Budget detail', () => {
     input.dispatchEvent(new Event('input'));
     harness.detectChanges();
     expect(input.value).toBe('80');
+    await new Promise(resolve => setTimeout(resolve, LIVE_REGION_DEBOUNCE_MS));
+    harness.detectChanges();
     expect(plain(byTestId(el, 'stepper-live').textContent)).toBe('80 adultos');
   });
 

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
+import { LIVE_REGION_DEBOUNCE_MS } from '@core/debounced';
 import { GuestsState } from '@core/guests-state';
 import { LocalDb } from '@core/local-db';
 import { MutationQueue } from '@core/mutation-queue';
@@ -147,6 +148,9 @@ describe('Guests', () => {
 
       await click(fixture, chip(el, 'Sem família'));
       expect(shownIds(el)).toEqual(['c', 'f', 'g']);
+      // The count for screen readers waits until the list stops changing.
+      await new Promise(resolve => setTimeout(resolve, LIVE_REGION_DEBOUNCE_MS));
+      fixture.detectChanges();
       expect(text(el.querySelector('[data-testid="shown"]'))).toBe('3 convidados na lista');
 
       await click(fixture, chip(el, 'Todos'));

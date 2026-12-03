@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { FilterChip } from '@components/filter-chip/filter-chip';
 import { KpiTile } from '@components/kpi-tile/kpi-tile';
 import { StatusPill } from '@components/status-pill/status-pill';
+import { debounced } from '@core/debounced';
 import { EventState } from '@core/event-state';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
@@ -184,10 +185,12 @@ export class Guests {
   /** Desktop table: families in order, then the crew. */
   protected readonly tableRows = computed(() => [...this.cards().flatMap(card => card.rows), ...this.staffRows()]);
 
-  protected readonly shownLabel = computed(() => {
+  private readonly shownLabel = computed(() => {
     const n = this.cards().reduce((sum, card) => sum + card.rows.length, 0);
     return this.plural(n, 'shownOne', 'shownMany') || this.t('noMatch');
   });
+  /** The count for screen readers, once the search stops changing (not on every keystroke). */
+  protected readonly shownAnnouncement = debounced(this.shownLabel);
 
   protected readonly filtering = computed(() => this.filters().size > 0 || this.query().trim() !== '');
 
