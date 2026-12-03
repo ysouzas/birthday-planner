@@ -196,7 +196,7 @@
     @if (staffRows().length) {
       <section class="mt-1.5 flex flex-col gap-2" aria-labelledby="guests-staff-title" data-testid="staff">
         <h2 id="guests-staff-title" [class]="sectionTitleClass">{{ t('staffTitle') }}</h2>
-        <p class="text-xs text-muted">{{ t('staffHint') }}</p>
+        <p class="text-xs text-pretty text-muted">{{ t('staffHint') }}</p>
         <ul class="divide-y divide-divider rounded-xl border border-line bg-surface px-3.5 py-0.5">
           @for (row of staffRows(); track row.guest.id) {
             <li><app-guest-row [row]="row" /></li>

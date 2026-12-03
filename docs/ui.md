@@ -60,6 +60,9 @@ Type scale used by the mockups: page title `font-display text-[26px] font-bold t
 section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-xs text-muted`, big totals
 `font-display` 28-34 px.
 
+Wrapping: `h1`, `h2`, `h3` and `th` are balanced globally (`text-wrap: balance` in `styles.css` `@layer base`); the
+longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, chips or banners.
+
 ## Building blocks
 
 - **Pills** (`@utility` in `styles.css`): `pill-ok`, `pill-warn`, `pill-bad`, `pill-info`, `pill-neutral`, on top of

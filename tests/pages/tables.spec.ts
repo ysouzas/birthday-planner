@@ -157,6 +157,13 @@ describe('Tables', () => {
     expect(eventState.patch).toHaveBeenCalledWith({ tableLayout: 'rows' });
   });
 
+  it('wraps the long layout hint without an orphan word', () => {
+    setup();
+    const { el } = render('en-US');
+    const hint = q(el, '[role="radiogroup"]').nextElementSibling;
+    expect(hint?.className).toContain('text-pretty');
+  });
+
   it('draws the layout focus ring inside each option, where the clipped group cannot cut it', () => {
     setup();
     const { el } = render('pt-BR');

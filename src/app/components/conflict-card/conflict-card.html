@@ -3,7 +3,7 @@
   [attr.aria-labelledby]="titleId()">
   <div>
     <h3 [id]="titleId()" class="text-[15px] font-semibold">{{ docLabel() }} · {{ fieldLabel() }}</h3>
-    <p class="text-xs text-muted">{{ t('explanation') }}</p>
+    <p class="text-xs text-pretty text-muted">{{ t('explanation') }}</p>
   </div>
   <dl class="grid grid-cols-2 gap-2">
     <div [class]="choice() === 'theirs' ? idleOption : selectedOption">

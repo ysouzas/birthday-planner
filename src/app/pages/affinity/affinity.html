@@ -43,7 +43,7 @@
   <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
     <div class="flex min-w-0 flex-1 flex-col gap-2">
       @if (view() === 'canvas') {
-        <p class="text-xs text-muted">{{ t('canvasHint') }}</p>
+        <p class="text-xs text-pretty text-muted">{{ t('canvasHint') }}</p>
         <app-affinity-canvas
           [boxes]="boxes()"
           [lines]="lines()"

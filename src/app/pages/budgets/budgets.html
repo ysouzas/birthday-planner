@@ -24,7 +24,7 @@
       <p class="font-display text-[30px] leading-tight font-bold" data-testid="party-range">
         {{ range(totals().range) }}
       </p>
-      <p class="text-xs text-muted">
+      <p class="text-xs text-pretty text-muted">
         @for (sentence of explanation(); track $index) {
           <span>{{ sentence }} </span>
         }

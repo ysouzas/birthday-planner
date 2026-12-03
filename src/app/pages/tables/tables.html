@@ -46,7 +46,9 @@
         </button>
       }
     </div>
-    <p class="text-xs text-muted">{{ t(party.tableLayout === 'rows' ? 'layoutHint_rows' : 'layoutHint') }}</p>
+    <p class="text-xs text-pretty text-muted">
+      {{ t(party.tableLayout === 'rows' ? 'layoutHint_rows' : 'layoutHint') }}
+    </p>
     @if (!canEditSettings()) {
       <p class="text-xs text-muted" data-testid="settings-admin-only">{{ t('settingsAdminOnly') }}</p>
     }
@@ -213,7 +215,7 @@
       </section>
     }
 
-    <p class="mt-1 text-xs text-muted">{{ t('footnote') }}</p>
+    <p class="mt-1 text-xs text-pretty text-muted">{{ t('footnote') }}</p>
   }
 } @else {
   <div class="card text-sm text-muted" data-testid="tables-no-event">{{ t('noEvent') }}</div>

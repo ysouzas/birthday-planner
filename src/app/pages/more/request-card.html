@@ -8,7 +8,7 @@
     <span aria-hidden="true" data-testid="request-code">{{ code() }}</span>
   </p>
 </div>
-<p class="text-xs text-muted">{{ t('checkCode') }}</p>
+<p class="text-xs text-pretty text-muted">{{ t('checkCode') }}</p>
 
 <div class="flex gap-2">
   <button type="button" [class]="`${actionClass} bg-ok-bg text-ok`" [disabled]="busy()" (click)="approved.emit('user')">

@@ -104,6 +104,14 @@
       scroll-padding-bottom: calc(3.5rem + max(env(safe-area-inset-bottom), 0.5rem));
     }
   }
+  /* Long names in headings (a guest, a vendor, a family) wrap into even lines, not one orphan word. Not on `*`:
+     balancing costs layout time. Ignored before Safari 17.5. */
+  h1,
+  h2,
+  h3,
+  th {
+    text-wrap: balance;
+  }
   /* iOS zooms into inputs under 16px: never let it. */
   input,
   select,
