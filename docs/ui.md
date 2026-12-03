@@ -83,9 +83,12 @@ section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-x
 ## Layout
 
 - **Shell** (`src/app/shell`): `flex min-h-dvh flex-col lg:flex-row`.
-- **Phone (< 1024 px):** one column, content `px-4`, top padding `max(env(safe-area-inset-top), 1.5rem)`, bottom
-  padding `pb-28` so nothing hides behind the bar. A fixed **tab bar** at the bottom (`bg-surface/95 backdrop-blur`,
-  top border) with bottom padding `max(env(safe-area-inset-bottom), 0.5rem)` to clear the home indicator. Five tabs,
+- **Phone (< 1024 px):** one column, side padding `max(env(safe-area-inset-left/right), 1rem)` (the insets matter in
+  landscape), top padding `max(env(safe-area-inset-top), 1.5rem)`, bottom padding `pb-28` so nothing hides behind the
+  bar, and `scroll-padding-bottom` on `html` (bar height plus its inset) so a focused field never stops behind it. A
+  fixed **tab bar** at the bottom (`bg-surface/95 backdrop-blur`, top border) with bottom padding
+  `max(env(safe-area-inset-bottom), 0.5rem)` to clear the home indicator and side padding
+  `max(env(safe-area-inset-left/right), 0.25rem)`. The access screen pads its sides the same way. Five tabs,
   icon (22 px, `currentColor`) + label (11 px): **Guests · Budgets · Tasks · Tables · More**. Active tab in
   `accent` and semibold, the rest `muted`. "More" opens Admin, Party settings and Backup. Routes: `/guests`
   (where the app opens), `/budgets`, `/tasks`, `/tables`, `/more`; `/progress` (build progress) is linked from
@@ -93,7 +96,8 @@ section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-x
 - **Desktop (≥ 1024 px, `lg:`):** a left **sidebar** (`w-56`, `bg-surface`, right border) with the app name and the
   same sections (Admin instead of More); the active item is `bg-ink text-canvas`. Content `px-7 py-7`. Lists become
   wide tables and the detail opens in a panel beside the list (Guests desktop: table + guest panel).
-- `index.html` has `viewport-fit=cover`, `theme-color` per scheme and the Apple web-app metas.
+- `index.html` has `viewport-fit=cover`, `theme-color` per scheme, `color-scheme` (light dark, so the canvas is
+  right before the CSS loads) and the Apple web-app metas.
 
 ## Touch, focus and accessibility
 

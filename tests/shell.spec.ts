@@ -79,4 +79,19 @@ describe('Shell', () => {
     );
     expect(labels).toEqual(['Admin', 'Mais']);
   });
+
+  it('keeps the content and the tab bar clear of the side safe areas in landscape', () => {
+    useDeviceLanguage('en-US');
+    setUpHttp(TABS.map(path => ({ path, component: Blank })));
+    TestBed.inject(Identity).signIn(GRANTED);
+    const fixture = TestBed.createComponent(Shell);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const main = el.querySelector('main')?.className ?? '';
+    const tabBar = el.querySelectorAll('nav')[1]?.className ?? '';
+    expect(main).toContain('pl-[max(env(safe-area-inset-left),1rem)]');
+    expect(main).toContain('pr-[max(env(safe-area-inset-right),1rem)]');
+    expect(tabBar).toContain('pl-[max(env(safe-area-inset-left),0.25rem)]');
+    expect(tabBar).toContain('pr-[max(env(safe-area-inset-right),0.25rem)]');
+  });
 });

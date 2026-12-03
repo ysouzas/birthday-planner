@@ -201,6 +201,13 @@ describe('Access · asking for access', () => {
     expect(announcer.message()).toBe('');
   });
 
+  it('keeps the form clear of the side safe areas in landscape', async () => {
+    await render();
+    const frame = query('main').className;
+    expect(frame).toContain('pl-[max(env(safe-area-inset-left),1.5rem)]');
+    expect(frame).toContain('pr-[max(env(safe-area-inset-right),1.5rem)]');
+  });
+
   it('gives the device name an identifier keyboard whose return key sends the request', async () => {
     await render();
     const device = query('#access-device');

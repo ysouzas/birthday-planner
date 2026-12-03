@@ -157,7 +157,7 @@ export const GUESTS_TEXT = {
 
 ## 7. Phone and desktop
 
-- Write phone first: one column inside the shell's `main` (already has `px-4`, the top safe area and `pb-28` for the
+- Write phone first: one column inside the shell's `main` (already pads the side and top safe areas, plus `pb-28` for the
   tab bar). Anything fixed to the bottom (a save bar) sits above the tab bar and adds
   `pb-[max(env(safe-area-inset-bottom),0.5rem)]`.
 - Desktop with `lg:` (≥ 1024 px, the shell shows the sidebar): lists become wide tables, the detail opens in a side

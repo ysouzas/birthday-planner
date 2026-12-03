@@ -30,7 +30,7 @@
 
   <main
     id="content"
-    class="flex flex-1 flex-col gap-3 px-4 pt-[max(env(safe-area-inset-top),1.5rem)] pb-28 lg:px-7 lg:pt-7 lg:pb-7">
+    class="flex flex-1 flex-col gap-3 pr-[max(env(safe-area-inset-right),1rem)] pl-[max(env(safe-area-inset-left),1rem)] pt-[max(env(safe-area-inset-top),1.5rem)] pb-28 lg:px-7 lg:pt-7 lg:pb-7">
     <app-sync-bar />
     <router-outlet />
   </main>
@@ -38,7 +38,7 @@
   <!-- Phone tab bar (< 1024px), above the iPhone home indicator -->
   <nav
     [attr.aria-label]="t('navTabs')"
-    class="fixed inset-x-0 bottom-0 flex border-t border-line bg-surface/95 px-1 pt-1.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] backdrop-blur lg:hidden">
+    class="fixed inset-x-0 bottom-0 flex border-t border-line bg-surface/95 pt-1.5 pr-[max(env(safe-area-inset-right),0.25rem)] pl-[max(env(safe-area-inset-left),0.25rem)] pb-[max(env(safe-area-inset-bottom),0.5rem)] backdrop-blur lg:hidden">
     @for (item of items; track item.label) {
       @if (item.path; as path) {
         <a

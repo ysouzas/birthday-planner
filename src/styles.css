@@ -97,6 +97,13 @@
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
   }
+  /* Phones: focus and scrollIntoView stop above the fixed tab bar (1px border + 6px + 44px tab + its bottom inset),
+     not behind it (WCAG 2.4.11). */
+  @media (width < 64rem) {
+    html {
+      scroll-padding-bottom: calc(3.5rem + max(env(safe-area-inset-bottom), 0.5rem));
+    }
+  }
   /* iOS zooms into inputs under 16px: never let it. */
   input,
   select,
