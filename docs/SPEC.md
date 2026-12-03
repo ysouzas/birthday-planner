@@ -495,8 +495,11 @@ once anonymised.
   app's IndexedDB).
 - `public/staticwebapp.config.json`: `platform.apiRuntime: node:22`; `navigationFallback` to `/index.html` except
   `/api/*` and static files; `Cache-Control: no-cache` on `index.html`, `ngsw.json`, `ngsw-worker.js`; mime type of
-  `.webmanifest`; CSP `script-src 'self'` and security headers (`nosniff`, `no-referrer`, HSTS, `Permissions-Policy`,
-  `frame-ancestors 'none'`).
+  `.webmanifest`; CSP `script-src 'self'` and security headers (`nosniff`, `no-referrer`, HSTS, `frame-ancestors
+'none'`, `X-Frame-Options: DENY`, COOP and CORP `same-origin`, a `Permissions-Policy` that denies every powerful
+  feature the app never uses but leaves `web-share` alone). Trusted Types run in report-only for now
+  (`Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; trusted-types angular default`); the
+  `default` policy in `core/trusted-types.ts` lets through only the service worker script.
 - `angular.json`: keep `optimization.styles.inlineCritical: false` (the critical CSS loader is an inline script that
   the CSP blocks).
 - Self-hosted Inter and Space Grotesk fonts (`@fontsource`): they work offline and respect the CSP.

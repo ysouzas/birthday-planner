@@ -46,11 +46,13 @@ listens to `window`/`document`, or any formatting of dates and money. The API is
   - Known blocker to check first: `@angular/service-worker` calls `navigator.serviceWorker.register('ngsw-worker.js')`
     with a plain string. Where `register()` is a Trusted Types sink this would throw and the app would lose
     offline support. Prove it in report-only before enforcing.
-  - Rollout: add `Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; trusted-types angular`
-    to `globalHeaders`, open every screen on desktop Chrome and on the iPhone (Safari 26+), read the console.
-    Enforce only when it is clean, including after a service-worker update.
-  - Any policy of our own must validate before it returns (e.g. accept exactly `ngsw-worker.js` and nothing else).
-- **Angular:** no code in components; the change is two header lines in `public/staticwebapp.config.json`.
+  - Rollout, step 1 (done): `globalHeaders` carries `Content-Security-Policy-Report-Only: require-trusted-types-for
+    'script'; trusted-types angular default`. Step 2: open every screen on desktop Chrome and on the iPhone
+    (Safari 26+) and read the console. Enforce only when it is clean, including after a service-worker update.
+  - Our only policy is `default` (`core/trusted-types.ts`, created first in `main.ts`). It has `createScriptURL`
+    alone and accepts exactly `SERVICE_WORKER_SCRIPT` (`ngsw-worker.js`, the same constant `provideServiceWorker`
+    gets), `null` for anything else. Never give it `createHTML` or `createScript`.
+- **Angular:** no code in components; the header in `public/staticwebapp.config.json` plus the default policy.
 - **Fallback:** browsers without Trusted Types ignore the directive; the CSP and the no-sink rule above still hold.
 
 ### CSP: where we stand and what may be added
@@ -59,17 +61,19 @@ listens to `window`/`document`, or any formatting of dates and money. The API is
 - **Current:** `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
   font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none';
   base-uri 'self'; form-action 'self'; object-src 'none'`, plus `nosniff`, `Referrer-Policy: no-referrer`,
-  `Permissions-Policy: camera=(), microphone=(), geolocation=()` and HSTS.
+  `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`,
+  a `Permissions-Policy` denying camera, microphone, geolocation, payment, usb, serial, hid, bluetooth, midi,
+  accelerometer, gyroscope, magnetometer, display-capture and browsing-topics (`web-share` keeps its default:
+  `core/file-save.ts` uses it), HSTS, and the Trusted Types report-only header above.
 - **Do / Don't:**
   - `script-src 'self'` is right for us: the built `index.html` has one external module script and no inline
     script, and the origin serves no user-controlled JS (`/api` returns JSON with `nosniff`). Nonces need a
     per-response server render we do not have; hashes are not needed with zero inline scripts.
   - Keep `inlineCritical: false` in `angular.json`: critical-CSS inlining adds an inline handler the CSP blocks.
   - `base-uri 'self'` stays (the guide suggests `'none'`, but `index.html` has `<base href="/">`).
-  - Candidate additions, each only tightening: `X-Frame-Options: DENY` (pairs with `frame-ancestors 'none'` for
-    old clients); `Cross-Origin-Opener-Policy: same-origin` (no OAuth/payment popups exist);
-    `Cross-Origin-Resource-Policy: same-origin`; `Permissions-Policy` extended to every feature we never use
-    (e.g. `payment=(), usb=(), accelerometer=()`); `require-trusted-types-for` as above.
+  - Added, each only tightening: `X-Frame-Options: DENY` (pairs with `frame-ancestors 'none'` for old clients),
+    COOP `same-origin` (no OAuth/payment popups exist), CORP `same-origin`, and the wider `Permissions-Policy`
+    (recognised names only; never deny `web-share`). Still to come: enforcing `require-trusted-types-for` as above.
   - Skip cross-origin isolation (COEP): we do not use `SharedArrayBuffer`.
   - Any header change: run `security-audit` first, test locally with `swa start`, deploy only with the owner's OK.
 - **Fallback:** headers a browser does not know are ignored; nothing to degrade.
