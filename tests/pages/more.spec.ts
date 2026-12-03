@@ -338,23 +338,52 @@ describe('More · activity', () => {
 });
 
 describe('More · data', () => {
-  it('links to the import screen and exports the backup with the result announced', async () => {
+  it('links to the import screen and exports the backup in two taps, each result announced', async () => {
     useDeviceLanguage('pt-BR');
-    const backup = vi
-      .spyOn(TestBed.inject(DataExport), 'backup')
-      .mockResolvedValue({ result: 'downloaded', fileName: 'party-backup-2030-06-01.json' });
+    const exports = TestBed.inject(DataExport);
+    const prepared = { blob: new Blob(['{}']), fileName: 'party-backup-2030-06-01.json' };
+    const prepare = vi.spyOn(exports, 'prepareBackup').mockResolvedValue(prepared);
+    const save = vi.spyOn(exports, 'save').mockResolvedValue({ result: 'downloaded', fileName: prepared.fileName });
     await renderAdmin();
     const link = el().querySelector<HTMLAnchorElement>('[data-testid="more-import"]');
     expect(link?.getAttribute('href')).toBe('/more/import');
     expect(link?.textContent).toContain('Importar arquivo');
     expect(text()).not.toContain('Em breve');
+    expect(el().querySelector('[data-testid="more-save-backup"]')).toBeNull();
 
     el().querySelector<HTMLButtonElement>('[data-testid="more-backup"]')?.click();
     await settle();
-    expect(backup).toHaveBeenCalledOnce();
+    expect(prepare).toHaveBeenCalledOnce();
+    expect(save).not.toHaveBeenCalled();
+    expect(el().querySelector('[data-testid="data-result"]')?.textContent).toContain(
+      'Backup pronto: party-backup-2030-06-01.json. Toque em Salvar backup.'
+    );
+    const saveButton = el().querySelector<HTMLButtonElement>('[data-testid="more-save-backup"]');
+    expect(saveButton?.textContent).toContain('Salvar backup');
+    expect(document.activeElement).toBe(saveButton);
+
+    saveButton?.click();
+    expect(save).toHaveBeenCalledWith(prepared); // in the tap itself, nothing awaited first
+    await settle();
     expect(el().querySelector('[data-testid="data-result"]')?.textContent).toContain(
       'Arquivo baixado: party-backup-2030-06-01.json'
     );
+    expect(el().querySelector('[data-testid="more-save-backup"]')).toBeNull();
+  });
+
+  it('keeps the prepared backup when the share sheet is closed', async () => {
+    useDeviceLanguage('en-US');
+    const exports = TestBed.inject(DataExport);
+    const prepared = { blob: new Blob(['{}']), fileName: 'party-backup-2030-06-01.json' };
+    vi.spyOn(exports, 'prepareBackup').mockResolvedValue(prepared);
+    vi.spyOn(exports, 'save').mockResolvedValue({ result: 'cancelled', fileName: prepared.fileName });
+    await renderAdmin();
+    el().querySelector<HTMLButtonElement>('[data-testid="more-backup"]')?.click();
+    await settle();
+    el().querySelector<HTMLButtonElement>('[data-testid="more-save-backup"]')?.click();
+    await settle();
+    expect(el().querySelector('[data-testid="data-result"]')?.textContent).toContain('Export cancelled.');
+    expect(el().querySelector('[data-testid="more-save-backup"]')).not.toBeNull();
   });
 
   it('builds the guests CSV, and shows a failed export translated', async () => {

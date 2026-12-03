@@ -34,14 +34,24 @@ describe('localDate', () => {
 });
 
 describe('DataExport', () => {
-  it('fetches the backup and saves it as party-backup-<date>.json', async () => {
+  it('fetches the backup as party-backup-<date>.json without handing it over yet', async () => {
     const exports = TestBed.inject(DataExport);
-    const done = exports.backup();
+    const ready = exports.prepareBackup();
     const file = { app: 'birthday-planner', schemaVersion: 1, guests: [] };
     backend.expectOne({ method: 'GET', url: '/api/export' }).flush(file);
+    const prepared = await ready;
+    expect(prepared.fileName).toBe('party-backup-2026-12-02.json');
+    expect(prepared.blob.type).toBe('application/json');
+    expect(JSON.parse(await prepared.blob.text())).toEqual(file);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('hands a prepared file over in the same turn as the call, so the tap still counts', async () => {
+    const exports = TestBed.inject(DataExport);
+    const blob = new Blob(['{}'], { type: 'application/json' });
+    const done = exports.save({ blob, fileName: 'party-backup-2026-12-02.json' });
+    expect(save).toHaveBeenCalledWith(blob, 'party-backup-2026-12-02.json');
     expect(await done).toEqual({ result: 'downloaded', fileName: 'party-backup-2026-12-02.json' });
-    expect(save.mock.calls[0][1]).toBe('party-backup-2026-12-02.json');
-    expect(JSON.parse(await savedText())).toEqual(file);
   });
 
   it('builds the guests CSV from the local copy, in the device language', async () => {

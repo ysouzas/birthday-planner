@@ -36,6 +36,11 @@ export const MORE_TEXT = {
   guestsCsv: { pt: 'Convidados em CSV', en: 'Guests as CSV' },
   guestsCsvHint: { pt: 'Para abrir no Excel', en: 'To open in Excel' },
   exporting: { pt: 'Preparando o arquivo…', en: 'Preparing the file…' },
+  backupReady: {
+    pt: 'Backup pronto: {file}. Toque em Salvar backup.',
+    en: 'Backup ready: {file}. Tap Save backup.',
+  },
+  saveBackup: { pt: 'Salvar backup', en: 'Save backup' },
   exportDownloaded: { pt: 'Arquivo baixado: {file}', en: 'File downloaded: {file}' },
   exportShared: { pt: 'Arquivo enviado: {file}', en: 'File shared: {file}' },
   exportCancelled: { pt: 'Exportação cancelada.', en: 'Export cancelled.' },

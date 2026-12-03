@@ -24,7 +24,7 @@ export class FileSave {
         if (e instanceof DOMException && e.name === 'AbortError') {
           return 'cancelled';
         }
-        // Refused (no user gesture left after the network call, a type it cannot share): download instead.
+        // Refused (no user gesture left, a type it cannot share): download instead.
       }
     }
     this.download(blob, fileName);

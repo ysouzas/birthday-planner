@@ -199,7 +199,9 @@ Route `/more` (`pages/more`); the desktop sidebar calls it "Admin" on an admin d
   admin** that asks first. Fetched every 5 s while visible (paused when hidden); empty: "No requests right now."; the
   count is announced in a polite live region.
 - **Data** (`pages/more/data-tools`): **Import a file** (link to `/more/import`), **Export a backup**
-  (`GET /api/export` saved as `party-backup-YYYY-MM-DD.json`: share sheet on a touch device, download elsewhere) and
+  (`GET /api/export` as `party-backup-YYYY-MM-DD.json`, in two taps: the first fetches it, then a **Save backup**
+  row hands it over from its own tap, with focus moved to it; share sheet on a touch device, download elsewhere. iOS
+  opens the sheet only with no network call between the tap and `share()`; a cancelled sheet keeps the file) and
   **Guests as CSV** (built on the device by `core/guests-csv.ts`: `;`, UTF-8 BOM, effective RSVP, the family
   box name, cells starting with `= + - @`, tab or CR prefixed with `'`). The result goes to a polite live region.
 - **Devices:** name · device, role · "seen just now / yesterday", `pill-ok` "This device"; **Make admin / user**

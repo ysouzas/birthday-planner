@@ -568,6 +568,8 @@ A single format for import and export:
   what exists to the trash and writes the file.
 - File ids may not be UUIDs (`g01`, `b-venue-a-1`): any string of 1 to 64 `[A-Za-z0-9_-]`.
 - **Export** (Admin): same format. On the iPhone, share sheet (`navigator.share` with a file); otherwise, download.
+  Two taps: **Export a backup** fetches the file, **Save backup** hands it over (iOS needs `share()` in a tap with no
+  network call before it).
 - **No PDF attachments:** no Blob Storage, upload or SAS URL. The content of a proposal comes in through a `.md` the
   user provides, which becomes the import JSON. The app stores neither the `.md` nor the PDF, only the imported data.
 - **Initial data:** import `party-import.json` after the first admin sign-in. That file has real names: **never

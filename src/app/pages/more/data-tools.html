@@ -19,6 +19,22 @@
       </span>
     </button>
   </li>
+  @if (prepared(); as ready) {
+    <li>
+      <button
+        #saveButton
+        type="button"
+        data-testid="more-save-backup"
+        [class]="rowClass"
+        [disabled]="busy() !== null"
+        (click)="saveBackup()">
+        <span class="flex min-w-0 flex-col">
+          <span class="text-sm font-medium">{{ t('saveBackup') }}</span>
+          <span class="text-xs break-all text-muted">{{ ready.fileName }}</span>
+        </span>
+      </button>
+    </li>
+  }
   <li>
     <button type="button" data-testid="more-csv" [class]="rowClass" [disabled]="busy() !== null" (click)="csv()">
       <span class="flex min-w-0 flex-col">

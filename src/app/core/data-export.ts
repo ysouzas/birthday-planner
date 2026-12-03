@@ -28,9 +28,17 @@ export interface ExportDone {
   fileName: string;
 }
 
+/** A file that is ready on the device and waits for the tap that hands it over. */
+export interface PreparedFile {
+  blob: Blob;
+  fileName: string;
+}
+
 /**
  * The two exports of More › Data: the backup (`GET /api/export`, admin only, online) in the import format, and the
  * guest list as CSV for Excel, built on the device from the local copy (works offline).
+ * iOS opens the share sheet only when `navigator.share` runs in the tap itself with no network call before it, so the
+ * backup takes two taps: `prepareBackup` fetches it, then `save` hands it over from its own click.
  */
 @Service()
 export class DataExport {
@@ -40,11 +48,16 @@ export class DataExport {
   private readonly files = inject(FileSave);
   private readonly i18n = inject(I18n);
 
-  /** Fetches the backup and hands it over as `party-backup-YYYY-MM-DD.json`. Failures stay `HttpErrorResponse`. */
-  async backup(): Promise<ExportDone> {
+  /** Fetches the backup as `party-backup-YYYY-MM-DD.json`, ready for `save`. Failures stay `HttpErrorResponse`. */
+  async prepareBackup(): Promise<PreparedFile> {
     const file = await this.api.exportData();
     const fileName = `party-backup-${localDate()}.json`;
     const blob = new Blob([JSON.stringify(file, null, JSON_INDENT)], { type: 'application/json' });
+    return { blob, fileName };
+  }
+
+  /** Hands a prepared file over. Call it straight from a click with nothing awaited first: the share sheet needs that tap. */
+  async save({ blob, fileName }: PreparedFile): Promise<ExportDone> {
     return { result: await this.files.save(blob, fileName), fileName };
   }
 
@@ -68,6 +81,6 @@ export class DataExport {
     const csv = guestsCsv(this.guests.guests(), this.groups.groups(), text);
     const fileName = t('fileName', { date: localDate() });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    return { result: await this.files.save(blob, fileName), fileName };
+    return this.save({ blob, fileName });
   }
 }
