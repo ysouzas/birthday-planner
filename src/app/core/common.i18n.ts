@@ -37,4 +37,12 @@ export const COMMON_TEXT = {
   toastWithAction: { pt: '{message}. {action} disponível.', en: '{message}. {action} available.' },
   /** Shown on a toast's button while its action runs. */
   working: { pt: 'Aguarde…', en: 'Working…' },
+  /** "Deleted · Undo" (core/undo.ts). */
+  undo: { pt: 'Desfazer', en: 'Undo' },
+  movedToTrash: { pt: '{name} foi para a lixeira', en: '{name} moved to the trash' },
+  undone: { pt: '{name} voltou.', en: '{name} is back.' },
+  undoFailed: {
+    pt: 'Não deu para desfazer aqui. Restaure {name} pela Lixeira, em Mais.',
+    en: 'Could not undo here. Restore {name} from the Trash, under More.',
+  },
 } satisfies Messages;

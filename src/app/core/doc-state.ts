@@ -46,12 +46,12 @@ export abstract class DocState<K extends DocKind> {
   }
 
   /** Changes only the given fields; null clears an optional one. */
-  patch(id: Id, fields: DocPatch<DocFields<DocByKind[K]>>): Promise<void> {
-    return this.store.mutate(this.kind, id, 'patch', fields);
+  async patch(id: Id, fields: DocPatch<DocFields<DocByKind[K]>>): Promise<void> {
+    await this.store.mutate(this.kind, id, 'patch', fields);
   }
 
-  /** Soft deletes: the server keeps it in the trash for a while. */
-  remove(id: Id): Promise<void> {
+  /** Soft deletes: the server keeps it in the trash for a while. Returns the opId, for the Undo toast (core/undo.ts). */
+  remove(id: Id): Promise<string | undefined> {
     return this.store.mutate(this.kind, id, 'delete');
   }
 }

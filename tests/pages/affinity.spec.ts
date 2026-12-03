@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { MutationQueue } from '@core/mutation-queue';
+import { Toasts } from '@core/toasts';
 import { Affinity } from '@pages/affinity/affinity';
 
 import { textOf } from '../helpers/dom';
@@ -207,6 +208,7 @@ describe('Affinity', () => {
     expect(queued()).toEqual([{ target: 'group', docId: 'f2', action: 'delete', fields: undefined }]);
     expect(el.querySelector('[data-testid="box-f2"]')).toBeNull();
     expect(textOf(q('[data-testid="group-panel"]'))).toBe('Escolha uma família para editar.');
+    expect(TestBed.inject(Toasts).toasts()[0]?.message).toBe('Família B foi para a lixeira');
   });
 
   it('the list shows the same and edits the same, a line picked from a list', async () => {

@@ -7,6 +7,7 @@ import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
 import { listText } from '@core/list-format';
 import { TablesState } from '@core/tables-state';
+import { Undo } from '@core/undo';
 import { effectiveRsvp, guestsById, isChildAge } from '@shared/guests';
 
 import { GuestForm } from './guest-form';
@@ -62,12 +63,13 @@ export class GuestPanel {
   readonly headingLevel = input<1 | 2>(2);
   readonly closable = input(false);
   readonly closed = output();
-  /** After the delete is queued: the page leaves the guest. */
+  /** The guest is being deleted: the page leaves it (told first, so the list still shows where it was). */
   readonly deleted = output();
 
   private readonly i18n = inject(I18n);
   private readonly state = inject(GuestsState);
   private readonly tables = inject(TablesState);
+  private readonly undo = inject(Undo);
   protected readonly t = this.i18n.for(GUESTS_TEXT);
 
   /** Closed again whenever another guest is shown. */
@@ -135,11 +137,16 @@ export class GuestPanel {
     void this.state.setRsvp(this.guestId(), rsvp);
   }
 
-  /** One delete op: the server clears the couple and parent links to this guest (shown at once by the store). */
+  /**
+   * One delete op: the server clears the couple and parent links to this guest (shown at once by the store). Then
+   * "Guest A moved to the trash · Undo" (core/undo.ts).
+   */
   protected async remove(): Promise<void> {
     this.confirmingDelete.set(false);
-    await this.state.remove(this.guestId());
+    const id = this.guestId();
+    const name = this.guest()?.name ?? '';
     this.deleted.emit();
+    this.undo.offerDelete(await this.state.remove(id), name);
   }
 
   /** Back to the button that asked, so keyboard and screen reader users keep their place. */

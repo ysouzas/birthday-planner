@@ -47,7 +47,11 @@ async setRsvp(id: Id, rsvp: Rsvp): Promise<void> {
 ```
 `Store.mutate(kind, id, patch)` records `{ opId, kind, docId, patch, baseUpdatedAt: current?.updatedAt ?? null, at }`.
 Creating = `mutate` with every field and `baseUpdatedAt: null` (PUT). Delete = op `delete` → server soft delete;
-the shell shows "Deleted · Undo" for 10 s (`core/undo.ts`, calls `trash/{undoId}/restore`).
+`DocState.remove` returns the opId and the page calls `Undo.offerDelete(opId, name)`: the shell's toast region
+(`core/toasts.ts`) shows "Guest A moved to the trash · Undo" for 10 s. Undo: a delete never sent is withdrawn with
+`MutationQueue.withdrawDelete` (only an unsent `delete`: a sent one may be applied even if its answer was lost); an
+applied one goes through `TrashState.restore(undoId)` with the undoId the queue kept from the answer
+(`answerOf`, memory only, waits up to 5 s for an op in flight); otherwise a toast points to More › Trash.
 Couples and deletes are ONE op on the edited guest (`{ partnerId }`, null unpairs; `delete`): the server writes the
 other sides. Until it answers, `Store`'s overlay shows them with the shared rules (`core/guest-links.ts`,
 `LINK_EFFECTS` per kind); never queue a second op for the partner's doc to link or unlink. The host mark and the

@@ -6,6 +6,7 @@ import { ANNOUNCE_DELAY_MS, Announcer } from '@core/announcer';
 import { EventState } from '@core/event-state';
 import { Store } from '@core/store';
 import { TasksState } from '@core/tasks-state';
+import { Toasts } from '@core/toasts';
 import { Tasks } from '@pages/tasks/tasks';
 import { suggestedTasks } from '@shared/tasks';
 
@@ -46,7 +47,7 @@ function setup(tasks: Task[] = SEEDED, options: { syncedAt?: string | null; even
     tasks: signal<readonly Task[]>(tasks),
     put: vi.fn(async () => 'new-id'),
     patch: vi.fn(async () => undefined),
-    remove: vi.fn(async () => undefined),
+    remove: vi.fn(async (): Promise<string | undefined> => 'op-delete'),
   };
   const event = signal<EventDoc | null>(options.event === undefined ? eventDoc({ date: PARTY_DATE }) : options.event);
   TestBed.configureTestingModule({
@@ -273,6 +274,10 @@ describe('Tasks', () => {
     await click(fixture, q(el, '[data-testid="task-delete"]'));
     await click(fixture, q(q(el, 'app-confirm-row'), 'button'));
     expect(state.remove).toHaveBeenCalledWith('late');
+    await vi.waitFor(() =>
+      expect(TestBed.inject(Toasts).toasts()[0]?.message).toBe('Book the venue foi para a lixeira')
+    );
+    expect(TestBed.inject(Toasts).toasts()[0]?.action?.label).toBe('Desfazer');
   });
 
   it('offers the suggestions on an empty list and adds them translated', async () => {

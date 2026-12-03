@@ -21,12 +21,12 @@ export class EventState {
   }
 
   /** Creates the event doc with every field. */
-  put(fields: DocFields<EventDoc>): Promise<void> {
-    return this.store.mutate('event', EVENT_DOC_ID, 'put', fields);
+  async put(fields: DocFields<EventDoc>): Promise<void> {
+    await this.store.mutate('event', EVENT_DOC_ID, 'put', fields);
   }
 
   /** Changes only the given fields; null clears an optional one (date, venue note, ceiling, maximum tables). */
-  patch(fields: DocPatch<DocFields<EventDoc>>): Promise<void> {
-    return this.store.mutate('event', EVENT_DOC_ID, 'patch', fields);
+  async patch(fields: DocPatch<DocFields<EventDoc>>): Promise<void> {
+    await this.store.mutate('event', EVENT_DOC_ID, 'patch', fields);
   }
 }

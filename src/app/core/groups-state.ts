@@ -42,7 +42,7 @@ export class GroupsState extends DocState<'group'> {
   }
 
   /** Draws (or changes the kind of) the line between two boxes; null removes it. */
-  link(id: Id, otherId: Id, kind: AffinityKind | null): Promise<void> {
-    return this.store.mutate('group', id, 'patch', { [LINK_FIELD]: { groupId: otherId, kind } });
+  async link(id: Id, otherId: Id, kind: AffinityKind | null): Promise<void> {
+    await this.store.mutate('group', id, 'patch', { [LINK_FIELD]: { groupId: otherId, kind } });
   }
 }

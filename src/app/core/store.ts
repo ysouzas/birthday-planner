@@ -196,9 +196,15 @@ export class Store {
   /**
    * Records a change: into the queue (persisted) and so at once on screen. `put` creates or replaces a doc with
    * every field, `patch` sends only the given fields, `delete` soft deletes. The base is the server version this
-   * device has, so the server can merge other people's changes to other fields.
+   * device has, so the server can merge other people's changes to other fields. Returns the opId that carries it
+   * (a delete's Undo needs it).
    */
-  async mutate(target: MutationTarget, docId: Id, action: MutationAction, fields?: object): Promise<void> {
+  async mutate(
+    target: MutationTarget,
+    docId: Id,
+    action: MutationAction,
+    fields?: object
+  ): Promise<string | undefined> {
     const current = isDocKind(target) ? this.server().docs[target].get(docId) : this.server().event;
     const baseUpdatedAt = current?.updatedAt;
     const op: NewOp = {
@@ -208,7 +214,7 @@ export class Store {
       ...(action !== 'delete' && { fields: clientFields(fields as Record<string, unknown> | undefined) }),
       ...(baseUpdatedAt && { baseUpdatedAt }),
     };
-    await this.queue.enqueue(op);
+    return this.queue.enqueue(op);
   }
 
   /** Stores the server docs that mutation answers carried. */

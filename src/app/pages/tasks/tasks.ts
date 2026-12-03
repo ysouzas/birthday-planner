@@ -7,6 +7,7 @@ import { I18n } from '@core/i18n';
 import { todayIso } from '@core/local-date';
 import { Store } from '@core/store';
 import { TasksState } from '@core/tasks-state';
+import { Undo } from '@core/undo';
 import { suggestedTasks, TASK_SECTIONS, taskSection, tasksBySection } from '@shared/tasks';
 
 import { changedFields, daysBetween, newTaskFields, relativeDays } from './task-draft';
@@ -61,6 +62,7 @@ export class Tasks {
   private readonly state = inject(TasksState);
   private readonly eventState = inject(EventState);
   private readonly store = inject(Store);
+  private readonly undo = inject(Undo);
   protected readonly t = this.i18n.for(TASKS_TEXT);
 
   /** The device's calendar day when the screen opened. */
@@ -126,8 +128,8 @@ export class Tasks {
   }
 
   protected async remove(task: Task): Promise<void> {
-    await this.state.remove(task.id);
     this.close();
+    this.undo.offerDelete(await this.state.remove(task.id), task.title);
   }
 
   /** The starter list, titles in the device language, due dates from the party date when the rule has one. */

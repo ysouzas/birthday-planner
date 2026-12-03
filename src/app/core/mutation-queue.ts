@@ -43,6 +43,9 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
 
 const FALLBACK_ISSUE: Issue = { code: 'server-error' };
 
+/** Undo ids kept for the "Deleted · Undo" toast: only the latest deletes matter (the toast lives 10 s). */
+const MAX_UNDO_IDS = 20;
+
 const sameDoc = (a: NewOp, b: NewOp): boolean => a.target === b.target && a.docId === b.docId;
 
 /** A line between two boxes is one change per pair: two of them in a row are two ops, never one. */
@@ -99,6 +102,10 @@ export class MutationQueue {
   private readonly conflictState = signal<readonly ConflictRecord[]>([]);
   private readonly refusedState = signal<readonly RefusedOp[]>([]);
   private readonly listeners = new Set<() => void>();
+  /** opId of an applied delete → the server's undoId (`POST /api/trash/{undoId}/restore`). Memory only. */
+  private readonly undoIds = new Map<string, string>();
+  /** Callers waiting for the answer to an op already sent (`answerOf`). */
+  private readonly waiters = new Map<string, (() => void)[]>();
   private chain: Promise<unknown> = Promise.resolve();
   /** Bumped by `reset`: work queued before it is dropped instead of writing into the next person's copy. */
   private epoch = 0;
@@ -124,6 +131,8 @@ export class MutationQueue {
     this.entries.set([]);
     this.conflictState.set([]);
     this.refusedState.set([]);
+    this.undoIds.clear();
+    this.wake([...this.waiters.keys()]);
   }
 
   /** Calls `listener` after every new change, so the sync can send it soon. Returns the unsubscribe. */
@@ -134,9 +143,10 @@ export class MutationQueue {
 
   /**
    * Queues a change: persisted first, then visible to the screen. A patch to the same doc and fields as the last
-   * waiting (never sent) op is merged into it, keeping its `baseUpdatedAt`.
+   * waiting (never sent) op is merged into it, keeping its `baseUpdatedAt`. Returns the opId that carries the
+   * change (undefined after a sign-out in between).
    */
-  async enqueue(op: NewOp, at = new Date().toISOString()): Promise<void> {
+  async enqueue(op: NewOp, at = new Date().toISOString()): Promise<string | undefined> {
     await this.ready.promise;
     const done = await this.exclusive(async () => {
       const tail = this.entries().at(-1);
@@ -144,16 +154,62 @@ export class MutationQueue {
         const merged: QueuedOp = { ...tail, op: { ...tail.op, fields: { ...tail.op.fields, ...op.fields } }, at };
         await this.db.apply({ putOps: [merged] });
         this.entries.update(list => list.map(entry => (entry.seq === merged.seq ? merged : entry)));
-        return true;
+        return merged.op.opId;
       }
       const entry = { op: { ...op, opId: crypto.randomUUID() }, at, sent: false };
       const seq = await this.db.addOp(entry);
       this.entries.update(list => [...list, { seq, ...entry }]);
-      return true;
+      return entry.op.opId;
     });
     if (done) {
       this.listeners.forEach(listener => listener());
     }
+    return done;
+  }
+
+  /**
+   * Undo of a delete the server has not seen: the op leaves the queue as if it was never made, and the doc shows
+   * again (the copy underneath never lost it). Only a delete that was never sent: one already sent may have been
+   * applied even if its answer was lost, so it is undone through the trash instead. False when it is not (or no
+   * longer) such an op.
+   */
+  async withdrawDelete(opId: string): Promise<boolean> {
+    const done = await this.exclusive(async () => {
+      const entry = this.entries().find(e => e.op.opId === opId);
+      if (!entry || entry.sent || entry.op.action !== 'delete') {
+        return false;
+      }
+      await this.db.apply({ removeOps: [entry.seq] });
+      this.entries.update(list => list.filter(e => e.seq !== entry.seq));
+      return true;
+    });
+    return done ?? false;
+  }
+
+  /**
+   * The undoId the server gave for a delete, once it answered. An op already sent but not answered yet is waited
+   * for, up to `waitMs`. Undefined when there is none (not answered in time, refused, or answered again after a lost
+   * answer: the server then says "applied" without a new undoId).
+   */
+  async answerOf(opId: string, waitMs: number): Promise<string | undefined> {
+    const waiting = this.entries().some(e => e.op.opId === opId && e.sent);
+    if (waiting) {
+      await new Promise<void>(resolve => {
+        const answered = (): void => {
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(() => {
+          this.waiters.set(
+            opId,
+            (this.waiters.get(opId) ?? []).filter(waiter => waiter !== answered)
+          );
+          resolve();
+        }, waitMs);
+        this.waiters.set(opId, [...(this.waiters.get(opId) ?? []), answered]);
+      });
+    }
+    return this.undoIds.get(opId);
   }
 
   /** The first `max` waiting ops, marked as sent (from now on they are never merged with a newer change). */
@@ -227,6 +283,9 @@ export class MutationQueue {
       if (result.doc) {
         docs.push({ target, doc: result.doc });
       }
+      if (result.status === 'applied' && result.undoId) {
+        this.keepUndoId(result.opId, result.undoId);
+      }
       if (result.status === 'applied' && result.doc) {
         rebased = this.rebase(entry, result.doc.updatedAt, done, rebased);
       } else if (result.status === 'conflict') {
@@ -242,7 +301,23 @@ export class MutationQueue {
     this.entries.update(list => list.filter(e => !done.has(e.seq)).map(e => changed.get(e.seq) ?? e));
     this.conflictState.update(list => [...list.filter(r => !conflicts.some(c => c.opId === r.opId)), ...conflicts]);
     this.refusedState.update(list => [...list, ...refused]);
+    this.wake(results.map(result => result.opId).filter(opId => !this.entries().some(e => e.op.opId === opId)));
     return { docs, settled: done.size };
+  }
+
+  private keepUndoId(opId: string, undoId: string): void {
+    this.undoIds.set(opId, undoId);
+    const oldest = this.undoIds.keys().next();
+    if (this.undoIds.size > MAX_UNDO_IDS && !oldest.done) {
+      this.undoIds.delete(oldest.value);
+    }
+  }
+
+  private wake(opIds: readonly string[]): void {
+    for (const opId of opIds) {
+      this.waiters.get(opId)?.forEach(resolve => resolve());
+      this.waiters.delete(opId);
+    }
   }
 
   /**

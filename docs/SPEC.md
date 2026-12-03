@@ -327,7 +327,10 @@ All rules are **pure functions in `api/src/shared/`**, used by the app and the A
 ### 7.5 Trash and undo
 
 - Deleting a guest, budget, task, table or affinity family: soft delete (`deletedAt`) + a `trash:<uuid>` copy in
-  `Meta` with `expiresAt` = now + 7 days (lazy cleanup). "Deleted · Undo" notice for 10 s. Any device can see the
+  `Meta` with `expiresAt` = now + 7 days (lazy cleanup). "Deleted · Undo" notice for 10 s (`core/undo.ts`): a delete
+  still waiting in the device queue (never sent) is withdrawn from it; one the server applied is restored with the
+  `undoId` of its answer (online); one sent but not answered yet is waited for up to 5 s. When none fits (sent and the
+  answer lost, or offline), the notice says to restore it from the Trash instead. Any device can see the
   trash and restore; only the admin empties it. Restoring brings back couple and children only if the link is still
   valid; emptying keeps the tombstones younger than 7 days (the devices still need to sync the deletion).
 - Deleting a family removes its links from the other families in the same write; whoever was in it ends up with no

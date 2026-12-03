@@ -204,6 +204,72 @@ describe('MutationQueue', () => {
     expect(queue.ops().map(e => e.op.baseUpdatedAt)).toEqual([T2]);
   });
 
+  describe('undo of a delete', () => {
+    const remove = (docId: string): NewOp => ({ target: 'guest', docId, action: 'delete', baseUpdatedAt: T0 });
+
+    it('returns the opId that carries a change (the merged one when patches coalesce)', async () => {
+      const { queue } = await setup();
+      const first = await queue.enqueue(patch('g1', { rsvp: 'confirmed' }));
+      const merged = await queue.enqueue(patch('g1', { rsvp: 'declined' }));
+      expect(first).toBe(queue.ops()[0]?.op.opId);
+      expect(merged).toBe(first);
+    });
+
+    it('withdraws a delete never sent, from memory and from disk, and leaves the rest', async () => {
+      const { db, queue } = await setup();
+      await queue.enqueue(patch('g1', { rsvp: 'confirmed' }));
+      const opId = (await queue.enqueue(remove('g2'))) ?? '';
+
+      expect(await queue.withdrawDelete(opId)).toBe(true);
+      expect(queue.ops().map(entry => entry.op.docId)).toEqual(['g1']);
+      expect((await db.open('device-1')).queue).toEqual(queue.ops());
+      expect(await queue.withdrawDelete(opId)).toBe(false);
+    });
+
+    it('never withdraws a delete already sent, nor another kind of op', async () => {
+      const { queue } = await setup();
+      const patchId = (await queue.enqueue(patch('g1', { rsvp: 'confirmed' }))) ?? '';
+      const deleteId = (await queue.enqueue(remove('g2'))) ?? '';
+      expect(await queue.withdrawDelete(patchId)).toBe(false);
+
+      await queue.take(2);
+      expect(await queue.withdrawDelete(deleteId)).toBe(false);
+      expect(queue.pendingCount()).toBe(2);
+    });
+
+    it("keeps the server's undoId of an applied delete", async () => {
+      const { queue } = await setup();
+      const opId = (await queue.enqueue(remove('g2'))) ?? '';
+      await queue.take(1);
+      await queue.settle([{ opId, status: 'applied', doc: guest('g2', { deletedAt: T1 }), undoId: 'undo-1' }]);
+      expect(await queue.answerOf(opId, 0)).toBe('undo-1');
+      expect(await queue.answerOf('unknown', 0)).toBeUndefined();
+    });
+
+    it('waits for the answer to a delete on its way, up to the wait given', async () => {
+      const { queue } = await setup();
+      const opId = (await queue.enqueue(remove('g2'))) ?? '';
+      const lost = (await queue.enqueue(remove('g3'))) ?? '';
+      await queue.take(2);
+
+      const answer = queue.answerOf(opId, 60_000);
+      await queue.settle([{ opId, status: 'applied', doc: guest('g2', { deletedAt: T1 }), undoId: 'undo-2' }]);
+      expect(await answer).toBe('undo-2');
+
+      // Never answered (offline after sending): no undoId, the caller points to the trash.
+      expect(await queue.answerOf(lost, 10)).toBeUndefined();
+    });
+
+    it('forgets the undoIds on reset', async () => {
+      const { queue } = await setup();
+      const opId = (await queue.enqueue(remove('g2'))) ?? '';
+      await queue.take(1);
+      await queue.settle([{ opId, status: 'applied', doc: guest('g2', { deletedAt: T1 }), undoId: 'undo-1' }]);
+      queue.reset();
+      expect(await queue.answerOf(opId, 0)).toBeUndefined();
+    });
+  });
+
   describe('conflict resolution', () => {
     async function withConflict(fields: Record<string, unknown>, conflicts: FieldConflict[]) {
       const ctx = await setup();

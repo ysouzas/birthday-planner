@@ -7,6 +7,7 @@ import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
 import { listText } from '@core/list-format';
+import { Undo } from '@core/undo';
 import { MAX_GROUP_NAME, sanitizeGroupPatch } from '@shared/groups';
 import { AFFINITY_KINDS } from '@shared/models';
 
@@ -47,6 +48,7 @@ export class GroupPanel {
   private readonly guests = inject(GuestsState);
   private readonly i18n = inject(I18n);
   private readonly announcer = inject(Announcer);
+  private readonly undo = inject(Undo);
   protected readonly t = this.i18n.for(AFFINITY_TEXT);
   private readonly common = this.i18n.for(COMMON_TEXT);
 
@@ -150,9 +152,11 @@ export class GroupPanel {
     this.linkEnded.emit();
   }
 
+  /** Told to the page first (it still finds where the box was), then "Family A moved to the trash · Undo". */
   protected async deleteBox(): Promise<void> {
     this.confirmingDelete.set(false);
-    await this.groups.remove(this.box().id);
+    const { id, name } = this.box();
     this.deleted.emit();
+    this.undo.offerDelete(await this.groups.remove(id), name);
   }
 }

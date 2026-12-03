@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { GuestsState } from '@core/guests-state';
 import { MutationQueue } from '@core/mutation-queue';
+import { Toasts } from '@core/toasts';
 import { GuestDetail } from '@pages/guests/guest-detail';
 import { GuestPanel } from '@pages/guests/guest-panel';
 
@@ -176,7 +177,7 @@ describe('GuestDetail', () => {
     expect(back?.getAttribute('aria-label')).toBe('Voltar para Convidados');
   });
 
-  it('goes back to the list after a delete', async () => {
+  it('goes back to the list after a delete and offers Undo', async () => {
     useDeviceLanguage('pt-BR');
     TestBed.configureTestingModule({
       providers: [
@@ -194,7 +195,9 @@ describe('GuestDetail', () => {
     deleteButton(el).click();
     harness.detectChanges();
     [...el.querySelectorAll<HTMLButtonElement>('app-confirm-row button')].find(b => textOf(b) === 'Excluir')?.click();
-    await until(() => TestBed.inject(Router).url === '/guests');
-    expect(TestBed.inject(GuestsState).get('g')).toBeUndefined();
+    await until(() => TestBed.inject(Router).url === '/guests' && TestBed.inject(GuestsState).get('g') === undefined);
+    const [toast] = TestBed.inject(Toasts).toasts();
+    expect(toast?.message).toBe('Guest G foi para a lixeira');
+    expect(toast?.action?.label).toBe('Desfazer');
   });
 });
