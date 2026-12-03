@@ -109,7 +109,16 @@ describe('Budget form', () => {
     expect(field('Preço por adulto', 0).getAttribute('aria-invalid')).toBe('true');
     expect(field('Preço por adulto', 1).getAttribute('aria-invalid')).toBe('false');
     expect(field('Título').getAttribute('aria-invalid')).toBe('false');
-    expect(byTestId(el, 'form-issues').getAttribute('role')).toBe('alert');
+    // Focused (so scrolled to and read out), each issue a button to its field.
+    const summary = byTestId(el, 'form-issues');
+    expect(summary.getAttribute('tabindex')).toBe('-1');
+    expect(summary.getAttribute('role')).toBe('group');
+    expect(plain(document.getElementById(summary.getAttribute('aria-labelledby') ?? '')?.textContent)).toBe(
+      'Corrija antes de salvar:'
+    );
+    expect(document.activeElement).toBe(summary);
+    buttonNamed(el, 'Valor ausente ou inválido: Faixa 1 · Preço por adulto').click();
+    expect(document.activeElement).toBe(field('Preço por adulto', 0));
 
     type('Fornecedor', 'Venue A');
     type('Preço por adulto', '62', 0);

@@ -4,6 +4,7 @@ import {
   computed,
   DestroyRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   output,
@@ -59,6 +60,7 @@ export class TaskForm {
 
   private readonly i18n = inject(I18n);
   private readonly announcer = inject(Announcer);
+  private readonly injector = inject(Injector);
   protected readonly t = this.i18n.for(TASKS_TEXT);
   protected readonly common = this.i18n.for(COMMON_TEXT);
   protected readonly categories = BUDGET_CATEGORIES.map(category => ({
@@ -116,9 +118,24 @@ export class TaskForm {
 
   protected save(event: Event): void {
     event.preventDefault();
-    void submit(this.taskForm, async () => {
-      this.saved.emit(draftOf(this.model()));
+    void submit(this.taskForm, {
+      action: async () => {
+        this.saved.emit(draftOf(this.model()));
+      },
+      onInvalid: () => this.focusFirstInvalid(),
     });
+  }
+
+  /** `novalidate`: focus goes to the first invalid field once its error is rendered and linked. */
+  private focusFirstInvalid(): void {
+    afterNextRender(
+      () => {
+        this.taskForm().errorSummary()[0]?.fieldTree().focusBoundControl();
+        // Focus reads the error: a blur announcement of the same error would repeat it.
+        this.announcer.clear();
+      },
+      { injector: this.injector }
+    );
   }
 
   protected confirmDelete(): void {

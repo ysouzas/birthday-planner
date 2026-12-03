@@ -97,7 +97,10 @@ section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-x
   out once, about 500 ms later, by the shared polite announcer (`core/announcer.ts`: one `role="status"` element in
   the root, for the shell and the access screen alike), as "label: message". `role="alert"` is kept for form-level
   and API failures. Required fields carry `<span aria-hidden="true">*</span>` in the label, explained once above the
-  form ("Fields marked * are required.").
+  form ("Fields marked * are required."). The forms use `novalidate`, so after a refused submit the screen moves
+  focus itself, once the errors are rendered: to the first invalid field (Access, Task, Party settings, New guest), or
+  on the long budget form to the issues summary (`tabindex="-1"`, named by its title, not an alert since focus reads
+  it), where each issue is a button that focuses its field.
 
 ## Language and theme
 

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, signal } from '@angular/core';
 import { form, FormField, maxLength, submit, validate } from '@angular/forms/signals';
 
 import { AccessFlow } from '@core/access-flow';
@@ -52,6 +52,7 @@ export class Access {
   protected readonly flow = inject(AccessFlow);
   private readonly i18n = inject(I18n);
   private readonly announcer = inject(Announcer);
+  private readonly injector = inject(Injector);
   protected readonly t = this.i18n.for(ACCESS_TEXT);
   protected readonly common = this.i18n.for(COMMON_TEXT);
 
@@ -134,30 +135,47 @@ export class Access {
       return;
     }
     this.failure.set(null);
-    void submit(this.accessForm, async () => {
-      const { name, deviceLabel: label, adminKey } = this.model();
-      this.busy.set(true);
-      try {
-        if (this.adminMode()) {
-          await this.flow.bootstrap({
-            name: cleanName(name),
-            deviceLabel: cleanName(label),
-            adminKey: adminKey.trim(),
-          });
-        } else {
-          await this.flow.request(cleanName(name), cleanName(label));
-        }
-      } catch (e) {
-        const { code, message } = describeApiError(e, this.i18n.lang());
-        const field = code === 'network' || code === 'unknown' ? undefined : FIELD_OF_CODE[code];
-        this.failure.set({ field, message });
-        if (code === 'bootstrap-closed') {
-          this.adminMode.set(false);
-        }
-      } finally {
-        this.busy.set(false);
-        this.model.update(value => ({ ...value, adminKey: '' }));
+    void submit(this.accessForm, { action: () => this.sendValid(), onInvalid: () => this.focusFirstInvalid() });
+  }
+
+  /**
+   * `novalidate`: the browser moves nothing, so focus goes to the first invalid field once its error is rendered and
+   * linked; VoiceOver then reads the label, "invalid data" and the error, and the keyboard opens on it.
+   */
+  private focusFirstInvalid(): void {
+    afterNextRender(
+      () => {
+        this.accessForm().errorSummary()[0]?.fieldTree().focusBoundControl();
+        // Focus reads the error: a blur announcement of the same error would repeat it.
+        this.announcer.clear();
+      },
+      { injector: this.injector }
+    );
+  }
+
+  private async sendValid(): Promise<void> {
+    const { name, deviceLabel: label, adminKey } = this.model();
+    this.busy.set(true);
+    try {
+      if (this.adminMode()) {
+        await this.flow.bootstrap({
+          name: cleanName(name),
+          deviceLabel: cleanName(label),
+          adminKey: adminKey.trim(),
+        });
+      } else {
+        await this.flow.request(cleanName(name), cleanName(label));
       }
-    });
+    } catch (e) {
+      const { code, message } = describeApiError(e, this.i18n.lang());
+      const field = code === 'network' || code === 'unknown' ? undefined : FIELD_OF_CODE[code];
+      this.failure.set({ field, message });
+      if (code === 'bootstrap-closed') {
+        this.adminMode.set(false);
+      }
+    } finally {
+      this.busy.set(false);
+      this.model.update(value => ({ ...value, adminKey: '' }));
+    }
   }
 }

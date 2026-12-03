@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, linkedSignal, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 
@@ -34,6 +34,20 @@ const FIELD_ERROR: Partial<Record<SettingsField, TextKey>> = {
   maxTables: 'error_maxTables',
 };
 
+/** The fields in the order the screen shows them, to find the first refused one. */
+const SCREEN_ORDER: readonly SettingsField[] = [
+  'name',
+  'date',
+  'venueNote',
+  'plannedBudget',
+  'headcountBasis',
+  'tableLayout',
+  'defaultTableCapacity',
+  'tableCapacityConfirmed',
+  'maxTables',
+  'wildcardMode',
+];
+
 /**
  * "Party settings" (docs/SPEC.md section 10, docs/ui.md "Party settings"): name, date and venue, the spending
  * ceiling, the headcount basis and the table settings, written through the queue like any change (works offline).
@@ -51,6 +65,7 @@ export class Settings {
   private readonly i18n = inject(I18n);
   private readonly eventState = inject(EventState);
   private readonly sync = inject(Sync);
+  private readonly injector = inject(Injector);
   protected readonly isAdmin = inject(Identity).isAdmin;
   protected readonly t = this.i18n.for(SETTINGS_TEXT);
   protected readonly common = this.i18n.for(COMMON_TEXT);
@@ -99,6 +114,15 @@ export class Settings {
     return this.t(FIELD_ERROR[field] ?? 'error_other');
   }
 
+  /** Save sits at the foot of a long page: focus the first refused field once its error is rendered and linked. */
+  private focusFirstInvalid(invalid: ReadonlySet<SettingsField>): void {
+    const first = SCREEN_ORDER.find(field => invalid.has(field));
+    if (first === undefined) {
+      return;
+    }
+    afterNextRender(() => this.settingsForm[first]().focusBoundControl(), { injector: this.injector });
+  }
+
   protected setBasis(headcountBasis: HeadcountBasis): void {
     this.model.update(model => ({ ...model, headcountBasis }));
   }
@@ -113,6 +137,7 @@ export class Settings {
     if (!check.ok) {
       this.invalid.set(check.invalid);
       this.status.set(this.t('errorsFound'));
+      this.focusFirstInvalid(check.invalid);
       return;
     }
     this.invalid.set(new Set());

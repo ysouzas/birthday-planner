@@ -143,6 +143,8 @@ describe('Settings', () => {
     await type('settings-capacity', '0');
     await save();
     expect(patch).not.toHaveBeenCalled();
+    // The first refused field, not Save at the foot of the page.
+    expect(document.activeElement).toBe(byTestId('settings-name'));
     expect(textOf(el())).toContain('Informe o nome, com até 100 caracteres.');
     expect(textOf(el())).toContain('Use só números, como 5500 ou 5500,50.');
     expect(textOf(el())).toContain('Um número inteiro de 1 a 200.');

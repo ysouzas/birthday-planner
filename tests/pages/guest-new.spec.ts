@@ -64,6 +64,7 @@ describe('GuestNew', () => {
     );
     expect(el.querySelector('[role="alert"]')).toBeNull();
     expect(input?.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(input);
     expect(created).toEqual([]);
     expect(TestBed.inject(MutationQueue).ops()).toEqual([]);
   });

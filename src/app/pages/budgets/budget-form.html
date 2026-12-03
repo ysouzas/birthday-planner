@@ -315,11 +315,30 @@
   </section>
 
   @if (issues().length > 0) {
-    <div [id]="`${idPrefix}-issues`" class="card border-bad bg-bad-bg text-bad" role="alert" data-testid="form-issues">
-      <p class="text-sm font-semibold">{{ t('issuesTitle') }}</p>
+    <!-- Focused after a refused save (it is read out then), so not an alert as well: that would read it twice. -->
+    <div
+      #summaryBox
+      tabindex="-1"
+      role="group"
+      [id]="`${idPrefix}-issues`"
+      [attr.aria-labelledby]="`${idPrefix}-issues-title`"
+      class="card border-bad bg-bad-bg text-bad focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      data-testid="form-issues">
+      <p [id]="`${idPrefix}-issues-title`" class="text-sm font-semibold">{{ t('issuesTitle') }}</p>
       <ul class="mt-1 list-disc pl-5 text-sm">
         @for (issue of issues(); track $index) {
-          <li>{{ issue.text }}</li>
+          <li>
+            @if (issue.fieldId; as target) {
+              <button
+                type="button"
+                class="min-h-11 text-left underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+                (click)="focusField(target)">
+                {{ issue.text }}
+              </button>
+            } @else {
+              {{ issue.text }}
+            }
+          </li>
         }
       </ul>
     </div>

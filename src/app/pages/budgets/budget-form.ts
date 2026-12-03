@@ -1,4 +1,17 @@
-import { Component, computed, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 
 import { BudgetsState } from '@core/budgets-state';
@@ -95,6 +108,9 @@ export class BudgetForm {
 
   private readonly i18n = inject(I18n);
   private readonly state = inject(BudgetsState);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly summaryBox = viewChild<ElementRef<HTMLElement>>('summaryBox');
   protected readonly t = this.i18n.for(BUDGET_FORM_TEXT);
   protected readonly labels = this.i18n.for(BUDGETS_TEXT);
   protected readonly common = this.i18n.for(COMMON_TEXT);
@@ -141,6 +157,19 @@ export class BudgetForm {
     return this.invalidIds().has(fieldId);
   }
 
+  /** From an issue in the summary to the control it is about. */
+  protected focusField(fieldId: string): void {
+    this.host.nativeElement.querySelector<HTMLElement>(`#${fieldId}`)?.focus();
+  }
+
+  /**
+   * A long form whose Save sits at the bottom: after a refused save, focus (and so scroll to) the summary once it is
+   * rendered; it is read out with its issues, each one a button to its field.
+   */
+  private focusSummary(): void {
+    afterNextRender(() => this.summaryBox()?.nativeElement.focus(), { injector: this.injector });
+  }
+
   protected addTier(): void {
     this.model.update(draft => ({ ...draft, priceTiers: [...draft.priceTiers, emptyTier()] }));
   }
@@ -175,6 +204,7 @@ export class BudgetForm {
     const all = [...issues, ...missing, ...(isComplete(merged) ? budgetConsistencyIssues(merged) : [])];
     this.issues.set(this.summary(all));
     if (all.length > 0 || !isComplete(merged)) {
+      this.focusSummary();
       return;
     }
     this.busy.set(true);

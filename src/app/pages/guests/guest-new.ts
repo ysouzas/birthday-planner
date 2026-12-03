@@ -1,4 +1,4 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, output, signal, viewChild } from '@angular/core';
 
 import { translateApiError } from '@core/api-error.i18n';
 import { COMMON_TEXT } from '@core/common.i18n';
@@ -9,6 +9,7 @@ import { AGE_GROUPS } from '@shared/models';
 
 import { GUESTS_TEXT } from './guests.i18n';
 
+import type { ElementRef } from '@angular/core';
 import type { AgeGroup, Id } from '@shared/models';
 
 type TextKey = keyof typeof GUESTS_TEXT;
@@ -37,6 +38,8 @@ export class GuestNew {
 
   private readonly i18n = inject(I18n);
   private readonly state = inject(GuestsState);
+  private readonly injector = inject(Injector);
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
   protected readonly t = this.i18n.for(GUESTS_TEXT);
   protected readonly common = this.i18n.for(COMMON_TEXT);
 
@@ -69,6 +72,8 @@ export class GuestNew {
       this.error.set(
         issue ? translateApiError({ ...issue, params: { ...issue.params, field } }, this.i18n.lang()) : null
       );
+      // Once the error is rendered and linked, focus reads it with the field (the select always has a value).
+      afterNextRender(() => this.nameInput()?.nativeElement.focus(), { injector: this.injector });
       return;
     }
     this.saving.set(true);

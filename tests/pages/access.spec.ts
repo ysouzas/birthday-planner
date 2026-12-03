@@ -176,6 +176,7 @@ describe('Access · asking for access', () => {
     expect(query('#access-name-error').textContent).toContain('Enter your name');
     expect(query('#access-name').getAttribute('aria-describedby')).toBe('access-name-error');
     expect(query('#access-name').getAttribute('aria-invalid')).toBe('true');
+    await until(() => expect(document.activeElement).toBe(query('#access-name')));
     backend.expectNone(REQUESTS);
   });
 
@@ -198,6 +199,15 @@ describe('Access · asking for access', () => {
     type('#access-name', 'Guest A');
     query('#access-name').dispatchEvent(new Event('blur'));
     expect(announcer.message()).toBe('');
+  });
+
+  it('focuses the device name when only it is missing', async () => {
+    await render();
+    type('#access-name', 'Guest A');
+    type('#access-device', ' ');
+    submitForm();
+    await until(() => expect(document.activeElement).toBe(query('#access-device')));
+    backend.expectNone(REQUESTS);
   });
 
   it('shows a translated API error', async () => {

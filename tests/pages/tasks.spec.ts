@@ -189,9 +189,11 @@ describe('Tasks', () => {
     const state = setup();
     const { fixture, el } = render('pt-BR');
     await click(fixture, q(el, '[data-testid="task-add"]'));
+    q(el, '[data-testid="task-due"]').focus();
     await click(fixture, q(el, '[data-testid="task-save"]'));
     expect(state.put).not.toHaveBeenCalled();
     expect(q(el, '#task-title-error').textContent).toContain('Escreva o que precisa ser feito.');
+    expect(document.activeElement).toBe(q(el, '[data-testid="task-title"]'));
   });
 
   it('marks the title as required and reads its error out after leaving it, never once the form is gone', async () => {
