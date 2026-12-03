@@ -7,7 +7,8 @@ description: Recipe to build or change a screen of the Birthday Planner app (Ang
 
 Sources, in this order: `docs/SPEC.md` (section 10 "Screens" plus the rules section the screen shows), `docs/ui.md`
 (tokens, layout and the description of that screen), `CLAUDE.md`. Data and writes: the `festa-sync` skill. Numbers:
-the `festa-rules` skill. Angular API doubts: the `angular-developer` skill. If the spec and `ui.md` disagree, the spec
+the `festa-rules` skill. Angular API doubts: the `angular-developer` skill. Which platform feature to use (dialog, popover, form controls,
+live regions, layout, motion) and how far iOS Safari supports it: the `web-platform` skill. If the spec and `ui.md` disagree, the spec
 wins; fix `ui.md` in the same change.
 
 **Before coding, say in one line which UX principles apply** (e.g. "one main action, status pills, totals as

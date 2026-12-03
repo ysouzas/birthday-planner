@@ -127,6 +127,7 @@ Run lint, format check, both test suites and the build before finishing any chan
 | Structural cleanup (manual, `/restructure`)                            | `restructure`                            |
 | Security questions and reviews                                         | `security-audit`                         |
 | Angular APIs and patterns                                              | `angular-developer`                      |
+| HTML/CSS/browser APIs, iOS Safari support, dialogs, forms, a11y, PWA   | `web-platform`                           |
 | Visual design and UI review                                            | `ui-ux-pro-max`, `web-design-guidelines` |
 
 ## Working style
