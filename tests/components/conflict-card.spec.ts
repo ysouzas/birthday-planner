@@ -70,6 +70,15 @@ describe('ConflictCard', () => {
     expect(text('[data-testid="conflict-theirs"]')).toBe('1 and 2');
   });
 
+  it('outlines the kept version in forced colours, where its ring is dropped', () => {
+    const { el } = render('en-US', RSVP);
+    const [mine, theirs] = ['mine', 'theirs'].map(
+      side => el.querySelector(`[data-testid="conflict-${side}"]`)?.parentElement
+    );
+    expect(mine?.className).toContain('forced-colors:outline-2');
+    expect(theirs?.className).not.toContain('forced-colors:outline-2');
+  });
+
   it('sends the choice to the sync', () => {
     const { sync, el } = render('pt-BR', RSVP);
     const [keepMine, useTheirs] = el.querySelectorAll('button');

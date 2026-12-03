@@ -36,6 +36,11 @@ describe('Segmented', () => {
     expect(radios().map(r => r.tabIndex)).toEqual([0, -1]);
   });
 
+  it('outlines only the chosen option in forced colours, where its shadow and ring are dropped', () => {
+    const { radios } = render();
+    expect(radios().map(r => r.className.includes('forced-colors:outline-2'))).toEqual([true, false]);
+  });
+
   it('chooses on click', () => {
     const { fixture, radios } = render();
     radios()[1].click();

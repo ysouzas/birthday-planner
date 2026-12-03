@@ -84,7 +84,11 @@
                 type="button"
                 [attr.data-testid]="`drop-as-${kind}`"
                 [attr.aria-pressed]="choice.kind === kind"
-                [class]="kind === choice.kind ? `${chooserButton} bg-ink text-canvas` : `${chooserButton} bg-surface`"
+                [class]="
+                  kind === choice.kind
+                    ? `${chooserButton} bg-ink text-canvas forced-colors:outline-2 forced-colors:-outline-offset-2`
+                    : `${chooserButton} bg-surface`
+                "
                 (click)="choose(kind)">
                 {{ t(`kind_${kind}`) }}
               </button>

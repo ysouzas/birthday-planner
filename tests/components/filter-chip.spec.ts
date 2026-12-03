@@ -23,6 +23,11 @@ describe('FilterChip', () => {
     expect(button.className).toContain('min-h-11');
   });
 
+  it('keeps the pressed chip outlined in forced colours, where its fill is dropped', () => {
+    expect(render(true).button.className).toContain('forced-colors:outline-2');
+    expect(render(false).button.className).not.toContain('forced-colors:outline-2');
+  });
+
   it('reports a press', () => {
     const { fixture, button } = render(false);
     expect(button.getAttribute('aria-pressed')).toBe('false');

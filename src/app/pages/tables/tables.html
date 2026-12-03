@@ -38,7 +38,7 @@
           [disabled]="!canEditSettings()"
           [class]="
             party.tableLayout === layout.value
-              ? `min-h-11 flex-1 bg-ink px-2 text-[0.8125rem] font-semibold text-canvas ${insetFocusClass}`
+              ? `min-h-11 flex-1 bg-ink px-2 text-[0.8125rem] font-semibold text-canvas forced-colors:outline-2 forced-colors:-outline-offset-2 ${insetFocusClass}`
               : `min-h-11 flex-1 px-2 text-[0.8125rem] text-muted disabled:opacity-60 ${insetFocusClass}`
           "
           (click)="setLayout(layout.value)">
@@ -230,7 +230,7 @@
       <h3 [id]="`table-${table.id}-name`" class="text-[0.9375rem] font-semibold">{{ tableLabel(table) }}</h3>
       <span [class]="pillClass(table)" data-testid="table-pill">{{ occupancy(table) }}</span>
     </div>
-    <div class="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
+    <div class="h-1.5 overflow-hidden rounded-full bg-line forced-colors:border" aria-hidden="true">
       <div [class]="fillClass(table)" [style.width.%]="table.fill"></div>
     </div>
     @if (table.groups.length > 0) {

@@ -111,6 +111,15 @@ describe('Guests', () => {
       );
     });
 
+    it('keeps the RSVP bar readable in forced colours: an outlined track, fills in the system text colour', async () => {
+      const { el } = await render();
+      const bar = el.querySelector('[data-testid="rsvp-bar"]');
+      expect(bar?.className).toContain('forced-colors:border');
+      const fills = [...(bar?.children ?? [])].map(segment => segment.className);
+      expect(fills).toHaveLength(3);
+      fills.forEach(fill => expect(fill).toContain('forced-colors:bg-[color:CanvasText]'));
+    });
+
     it('explains the headcount without names', async () => {
       const { el } = await render();
       expect(text(el.querySelector('[data-testid="headcount-note"]'))).toBe(

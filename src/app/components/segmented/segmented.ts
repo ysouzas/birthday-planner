@@ -29,7 +29,9 @@ export class Segmented<V extends string> {
 
   protected readonly baseClass =
     'flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-[0.8125rem] leading-tight focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-60';
-  protected readonly onClass = 'bg-surface font-semibold text-ink shadow-sm ring-1 ring-line-strong';
+  // Forced colours drop the background, shadow and ring: the outline keeps the choice visible there.
+  protected readonly onClass =
+    'bg-surface font-semibold text-ink shadow-sm ring-1 ring-line-strong forced-colors:outline-2 forced-colors:-outline-offset-2';
   protected readonly offClass = 'font-medium text-muted';
 
   protected choose(value: V): void {

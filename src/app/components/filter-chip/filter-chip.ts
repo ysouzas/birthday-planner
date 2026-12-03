@@ -16,6 +16,7 @@ export class FilterChip {
 
   protected readonly baseClass =
     'inline-flex min-h-11 items-center rounded-full border px-3.5 text-[0.8125rem] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
-  protected readonly onClass = 'border-ink bg-ink text-canvas';
+  // Forced colours paint both borders alike and drop the fill: the outline keeps the pressed chip visible there.
+  protected readonly onClass = 'border-ink bg-ink text-canvas forced-colors:outline-2 forced-colors:-outline-offset-2';
   protected readonly offClass = 'border-line-strong bg-surface text-neutral-pill';
 }

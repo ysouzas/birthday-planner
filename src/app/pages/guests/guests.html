@@ -62,13 +62,19 @@
       }
     </div>
     <div
-      class="flex h-2.5 gap-0.5 overflow-hidden rounded-[5px] bg-line"
+      class="flex h-2.5 gap-0.5 overflow-hidden rounded-[5px] bg-line forced-colors:border"
       role="img"
       [attr.aria-label]="rsvpBarLabel()"
       data-testid="rsvp-bar">
-      <i class="bg-ok-fill" [style.flex-grow]="counts().confirmed"></i>
-      <i class="bg-warn-fill" [style.flex-grow]="counts().pending"></i>
-      <i class="bg-bad-fill" [style.flex-grow]="counts().declined"></i>
+      <i
+        class="bg-ok-fill forced-colors:forced-color-adjust-none forced-colors:bg-[color:CanvasText]"
+        [style.flex-grow]="counts().confirmed"></i>
+      <i
+        class="bg-warn-fill forced-colors:forced-color-adjust-none forced-colors:bg-[color:CanvasText]"
+        [style.flex-grow]="counts().pending"></i>
+      <i
+        class="bg-bad-fill forced-colors:forced-color-adjust-none forced-colors:bg-[color:CanvasText]"
+        [style.flex-grow]="counts().declined"></i>
     </div>
     @if (headcountNote(); as note) {
       <p class="text-xs text-muted" data-testid="headcount-note">{{ note }}</p>
@@ -139,7 +145,7 @@
                 <th scope="row" class="py-1 pr-2.5 font-medium">
                   <button
                     type="button"
-                    class="flex min-h-11 w-full items-center rounded-md text-left font-medium focus-visible:outline-2 focus-visible:outline-accent"
+                    class="flex min-h-11 w-full items-center rounded-md text-left font-medium focus-visible:outline-2 focus-visible:outline-accent forced-colors:aria-pressed:outline-2 forced-colors:aria-pressed:-outline-offset-2"
                     [attr.aria-pressed]="row.guest.id === selectedId()"
                     (click)="select(row.guest.id)">
                     {{ row.guest.name }}

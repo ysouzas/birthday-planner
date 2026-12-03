@@ -121,6 +121,11 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
   checkbox boxes and the dashed pending chip use `border-line-field`: at least 3:1 on `surface` and `canvas` in both
   themes (WCAG 1.4.11).
 - Respect `prefers-reduced-motion` for any animation.
+- **Forced colours** (Windows High Contrast) drop backgrounds, shadows and rings. A selected, pressed or checked state
+  drawn with them also gets `forced-colors:outline-2 forced-colors:-outline-offset-2` (segmented, chips, stat tiles,
+  Tables layout, the picked family, the kept conflict version); a filled bar gets `forced-colors:border` on its track
+  and `forced-colors:forced-color-adjust-none forced-colors:bg-[color:CanvasText]` on its fills. System colours only,
+  never a hex.
 - **Field errors** are plain text under the field (no live region), linked by `aria-describedby` only while shown and
   after any hint id; `aria-invalid` is always bound (`false` until refused). A field refused on change or blur is read
   out once, about 500 ms later, by the shared polite announcer (`core/announcer.ts`: one `role="status"` element in

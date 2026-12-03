@@ -106,6 +106,9 @@ describe('Tasks', () => {
     expect(progress.textContent).toContain('1 de 5 feitas');
     expect(progress.textContent).toContain('faltam 4');
     expect(q(progress, '[role="progressbar"]').getAttribute('aria-valuenow')).toBe('1');
+    // Forced colours drop backgrounds: the track gets a border and the fill the system text colour.
+    expect(q(progress, '[role="progressbar"]').className).toContain('forced-colors:border');
+    expect(q(progress, '[role="progressbar"] > div').className).toContain('forced-colors:bg-[color:CanvasText]');
     const titles = [...el.querySelectorAll('h2')].map(h => h.textContent?.trim());
     expect(titles).toEqual(['Atrasadas', 'Esta semana', 'Depois', 'Sem prazo', 'Feitas · 1']);
   });

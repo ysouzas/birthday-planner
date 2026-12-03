@@ -157,6 +157,16 @@ describe('Tables', () => {
     expect(eventState.patch).toHaveBeenCalledWith({ tableLayout: 'rows' });
   });
 
+  it('keeps the chosen layout and the seat fills visible in forced colours', () => {
+    setup();
+    const { el } = render('en-US');
+    expect(q(el, '[data-testid="layout-separate"]').className).toContain('forced-colors:outline-2');
+    expect(q(el, '[data-testid="layout-rows"]').className).not.toContain('forced-colors:outline-2');
+    const track = q(el, '[data-testid="table-t1"] [data-testid="table-pill"]').parentElement?.nextElementSibling;
+    expect(track?.className).toContain('forced-colors:border');
+    expect(track?.firstElementChild?.className).toContain('forced-colors:bg-[color:CanvasText]');
+  });
+
   it('wraps the long layout hint without an orphan word', () => {
     setup();
     const { el } = render('en-US');

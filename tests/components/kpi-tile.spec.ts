@@ -32,6 +32,11 @@ describe('KpiTile', () => {
     expect(button.getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('keeps the pressed tile outlined in forced colours, where both borders look alike', () => {
+    expect(render({ pressed: true }).button.className).toContain('forced-colors:outline-2');
+    expect(render().button.className).not.toContain('forced-colors:outline-2');
+  });
+
   it('reports a press', () => {
     const { fixture, button } = render();
     let presses = 0;

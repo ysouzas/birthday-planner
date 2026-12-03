@@ -80,7 +80,9 @@ export class Affinity {
     const base =
       'card flex w-full flex-col items-start gap-1 text-left focus-visible:outline-2 focus-visible:outline-accent';
     const hosts = box.hosts ? ' bg-ok-bg border-ok' : '';
-    return box.id === this.selectedId() ? `${base}${hosts} ring-2 ring-ink` : `${base}${hosts}`;
+    return box.id === this.selectedId()
+      ? `${base}${hosts} ring-2 ring-ink forced-colors:outline-2 forced-colors:-outline-offset-2`
+      : `${base}${hosts}`;
   }
 
   protected memberText(box: BoxView): string {

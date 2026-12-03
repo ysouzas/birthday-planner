@@ -24,13 +24,15 @@
         <p class="text-xs text-muted">{{ p.left > 0 ? t('left', { n: p.left }) : t('allDone') }}</p>
       </div>
       <div
-        class="h-2 overflow-hidden rounded-full bg-line"
+        class="h-2 overflow-hidden rounded-full bg-line forced-colors:border"
         role="progressbar"
         aria-valuemin="0"
         [attr.aria-valuemax]="p.total"
         [attr.aria-valuenow]="p.done"
         [attr.aria-label]="t('progressLabel')">
-        <div class="h-full rounded-full bg-ok-fill" [style.width.%]="p.percent"></div>
+        <div
+          class="h-full rounded-full bg-ok-fill forced-colors:forced-color-adjust-none forced-colors:bg-[color:CanvasText]"
+          [style.width.%]="p.percent"></div>
       </div>
     </div>
   } @else {

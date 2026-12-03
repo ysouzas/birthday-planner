@@ -28,6 +28,8 @@ type TextKey = keyof typeof TABLES_TEXT;
 const LAYOUT_TEXT: Record<TableLayout, TextKey> = { separate: 'layout_separate', rows: 'layout_rows' };
 const PILL: Record<SeatTone, string> = { ok: 'pill-ok', warn: 'pill-warn', bad: 'pill-bad' };
 const FILL: Record<SeatTone, string> = { ok: 'bg-ok-fill', warn: 'bg-warn-fill', bad: 'bg-bad-fill' };
+/** Forced colours drop backgrounds: the fill keeps its shape in the system text colour. */
+const FORCED_FILL = 'forced-colors:forced-color-adjust-none forced-colors:bg-[color:CanvasText]';
 
 /** Where a picker is open: the same person can show in a table and in the "no family" list. */
 interface Pinning {
@@ -103,7 +105,7 @@ export class Tables {
   }
 
   protected fillClass(table: TableView): string {
-    return `h-full rounded-full ${FILL[table.tone]}`;
+    return `h-full rounded-full ${FILL[table.tone]} ${FORCED_FILL}`;
   }
 
   protected occupancy(table: TableView): string {

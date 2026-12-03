@@ -17,12 +17,14 @@
     }
   </div>
   <div
-    class="h-2 overflow-hidden rounded bg-line"
+    class="h-2 overflow-hidden rounded bg-line forced-colors:border"
     role="progressbar"
     [attr.aria-valuenow]="doneCount"
     aria-valuemin="0"
     [attr.aria-valuemax]="steps.length">
-    <div class="h-full bg-ok" [style.width.%]="(doneCount / steps.length) * 100"></div>
+    <div
+      class="h-full bg-ok forced-colors:forced-color-adjust-none forced-colors:bg-[color:CanvasText]"
+      [style.width.%]="(doneCount / steps.length) * 100"></div>
   </div>
 </section>
 

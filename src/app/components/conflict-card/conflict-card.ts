@@ -57,7 +57,7 @@ export class ConflictCard {
   });
   /** Mine stays highlighted until "Use the other version" is picked, as in the mockup. */
   protected readonly choice = computed(() => this.record().choices[this.conflict().field]);
-  protected readonly selectedOption = `${OPTION} border-ink ring-1 ring-ink ring-inset`;
+  protected readonly selectedOption = `${OPTION} border-ink ring-1 ring-ink ring-inset forced-colors:outline-2 forced-colors:-outline-offset-2`;
   protected readonly idleOption = `${OPTION} border-line-strong`;
 
   protected choose(choice: ConflictChoice): void {
