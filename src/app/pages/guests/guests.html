@@ -31,13 +31,10 @@
     <p class="text-sm text-muted" role="status">{{ t('loading') }}</p>
     <div class="grid grid-cols-3 gap-2 lg:grid-cols-6" aria-hidden="true">
       @for (tile of [1, 2, 3, 4, 5, 6]; track tile) {
-        <div
-          class="h-[62px] animate-pulse rounded-[10px] border border-line bg-surface motion-reduce:animate-none"></div>
+        <div class="h-[62px] rounded-[10px] border border-line bg-surface motion-safe:animate-pulse"></div>
       }
     </div>
-    <div
-      class="h-40 animate-pulse rounded-xl border border-line bg-surface motion-reduce:animate-none"
-      aria-hidden="true"></div>
+    <div class="h-40 rounded-xl border border-line bg-surface motion-safe:animate-pulse" aria-hidden="true"></div>
   </div>
 } @else if (empty()) {
   <div class="card flex flex-col items-start gap-2 py-5" data-testid="empty">

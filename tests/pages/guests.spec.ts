@@ -342,6 +342,11 @@ describe('Guests', () => {
     const { el } = await render();
     expect(text(el.querySelector('[data-testid="loading"]'))).toContain('Carregando…');
     expect(el.querySelector('[data-testid="kpis"]')).toBeNull();
+    // The skeleton pulses only when motion is welcome (opt in, not declared and cancelled).
+    const shapes = [...el.querySelectorAll('[data-testid="loading"] .bg-surface')];
+    expect(shapes).toHaveLength(7);
+    shapes.forEach(shape => expect(shape.className).toMatch(/(^| )motion-safe:animate-pulse( |$)/));
+    shapes.forEach(shape => expect(shape.className).not.toMatch(/(^| )animate-pulse( |$)/));
   });
 
   it('keeps the placeholder while the copy is empty and never synced', async () => {

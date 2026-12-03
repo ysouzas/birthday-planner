@@ -108,7 +108,7 @@ export class Settings {
   protected readonly checkClass =
     'flex min-h-11 items-center gap-3 text-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent';
   protected readonly mainClass =
-    'flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-4 text-base font-semibold text-on-accent transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80 motion-reduce:transition-none';
+    'flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-4 text-base font-semibold text-on-accent transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80';
 
   protected errorOf(field: SettingsField): string | null {
     if (!this.invalid().has(field)) {

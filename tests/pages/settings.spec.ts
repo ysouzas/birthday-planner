@@ -84,6 +84,13 @@ describe('Settings', () => {
     expect(textOf(el())).toContain('Spending ceiling (€)');
   });
 
+  it('keeps the press fade of Save under reduced motion (opacity only, no movement)', async () => {
+    await render(partyEvent(), 'admin', 'en-US');
+    const save = byTestId<HTMLButtonElement>('settings-save');
+    expect(save?.className).toContain('transition-opacity');
+    expect(save?.className).not.toContain('motion-reduce:transition-none');
+  });
+
   it('sends only the changed fields, the ceiling read with a comma', async () => {
     await render();
     await type('settings-name', '  Festa A ');

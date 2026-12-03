@@ -62,5 +62,10 @@ describe('App', () => {
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.querySelector('#update-title')?.textContent?.trim()).toBe(title);
     expect(dialog.querySelector('#update-text')?.textContent?.trim()).not.toBe('');
+    // Reduced motion slows the spinner down instead of stopping it: the screen must still look busy.
+    const spinner = dialog.querySelector('svg')?.getAttribute('class') ?? '';
+    expect(spinner).toContain('animate-spin');
+    expect(spinner).toContain('motion-reduce:[animation-duration:8s]');
+    expect(spinner).not.toContain('animate-none');
   });
 });

@@ -203,6 +203,9 @@ describe('Import · preview and import', () => {
       'Convidado g01: a mesa m9 não está no arquivo, a fixação foi ignorada'
     );
     expect(textOf(confirmButton())).toBe('Importar 3 itens');
+    // The press fade is opacity only, so it stays under reduced motion.
+    expect(confirmButton().className).toContain('transition-opacity');
+    expect(confirmButton().className).not.toContain('motion-reduce:transition-none');
     expect(byTestId('import-status')?.textContent).toContain('O que vai entrar');
   });
 

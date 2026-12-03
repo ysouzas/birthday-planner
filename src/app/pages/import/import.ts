@@ -126,7 +126,7 @@ export class Import {
   protected readonly buttonClass =
     'flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
   protected readonly mainClass =
-    'flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-4 text-base font-semibold text-on-accent transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80 disabled:opacity-60 motion-reduce:transition-none';
+    'flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-4 text-base font-semibold text-on-accent transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80 disabled:opacity-60';
   protected readonly inputClass =
     'min-h-24 w-full rounded-[10px] border border-line-field bg-surface px-3 py-2 font-mono text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent';
 

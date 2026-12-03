@@ -120,7 +120,10 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
 - Text contrast at least 4.5:1 in both themes (the tokens are chosen for it); check new token pairs. Field borders,
   checkbox boxes and the dashed pending chip use `border-line-field`: at least 3:1 on `surface` and `canvas` in both
   themes (WCAG 1.4.11).
-- Respect `prefers-reduced-motion` for any animation.
+- Respect `prefers-reduced-motion` for any animation: movement that is decoration is declared only under
+  `motion-safe:` (`motion-safe:animate-pulse` on skeletons); rotations of chevrons are cancelled; opacity and colour
+  fades (button press) stay; the update spinner keeps turning, slower (`motion-reduce:[animation-duration:8s]`), so the
+  screen still looks busy.
 - **Forced colours** (Windows High Contrast) drop backgrounds, shadows and rings. A selected, pressed or checked state
   drawn with them also gets `forced-colors:outline-2 forced-colors:-outline-offset-2` (segmented, chips, stat tiles,
   Tables layout, the picked family, the kept conflict version); a filled bar gets `forced-colors:border` on its track
