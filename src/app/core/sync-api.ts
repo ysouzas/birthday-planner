@@ -42,12 +42,16 @@ function isMutationsResponse(value: unknown): value is MutationsResponse {
 export class SyncApi {
   private readonly http = inject(HttpClient);
 
-  /** `GET /api/sync?since=`: what changed after `since`, or everything when null. */
-  pull(since: string | null): Promise<SyncResponse> {
+  /**
+   * `GET /api/sync?since=`: what changed after `since`, or everything when null. `low` for the timer-driven poll
+   * that nobody waits for (fetch priority, honoured since Safari 17.2), so a tap that fetches at the same moment goes
+   * first; every other pull keeps the default.
+   */
+  pull(since: string | null, priority?: RequestPriority): Promise<SyncResponse> {
     const route = `${API_BASE}/sync`;
     const params: Record<string, string> = since ? { since } : {};
     return firstValueFrom(
-      this.http.get<unknown>(route, { params }).pipe(
+      this.http.get<unknown>(route, { params, ...(priority && { priority }) }).pipe(
         timeout(SYNC_TIMEOUT_MS),
         map(body => checked(body, isSyncResponse, route))
       )

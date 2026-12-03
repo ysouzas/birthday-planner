@@ -76,7 +76,8 @@ puts and patches; nothing saves where a box sits (the drawing arranges itself).
   else.
 - Push: `POST /api/mutations` in chunks of `MAX_MUTATION_OPS` (200), in order.
 - Triggers: start after sign-in, `online`, visible again, focus, 500 ms after a change, and every 30 s only while
-  visible (no timer while hidden). Failure (status 0, timeout, 404 "not deployed yet", 429, 5xx): keep everything,
+  visible (no timer while hidden; that poll's pull is `priority: 'low'`, while first load, Refresh data, pushes and
+  retries keep the default). Failure (status 0, timeout, 404 "not deployed yet", 429, 5xx): keep everything,
   retry after 2 s doubling to 60 s (minus up to 20 % jitter). Timeout 30 s per call.
 - Results: `applied` → remove op, store the server doc; `conflict` → move to `conflicts` with mine/theirs per field;
   `refused` → dropped (the server's version shows again), the translated reason shown in the sync bar until

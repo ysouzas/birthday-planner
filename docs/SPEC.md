@@ -348,7 +348,7 @@ App-side details: `festa-sync` skill; API-side: `festa-api` skill.
 - **Incremental read:** `GET /api/sync?since=<cursor>` returns every doc of the event with `updatedAt` greater than the
   cursor (per table, inside the partition, including deleted docs — `deletedAt`) and the new cursor (highest
   `updatedAt` returned, server clock). Called on open, on returning to the app, when the internet comes back and every
-  30 s while the app is visible.
+  30 s while the app is visible (that timer-driven pull goes at fetch priority `low`; the others keep the default).
 - **Mutation queue** (`core/mutation-queue.ts`): each operation `{ opId (UUID), kind, docId, patch, baseUpdatedAt, at }`
   goes into the queue **before** the API call; the screen already shows the result (optimistic). Replay in order, in
   a single queue, through `POST /api/mutations` (up to 200 ops), on open, on `online`, on focus, after each change

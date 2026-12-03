@@ -99,7 +99,8 @@ describe('Sync', () => {
     await advance(POLL_MS - 1);
     expect(api.pull).toHaveBeenCalledTimes(1);
     await advance(1);
-    expect(api.pull).toHaveBeenLastCalledWith(T1);
+    // The timer's poll goes at low priority; the first load kept the default.
+    expect(api.pull).toHaveBeenLastCalledWith(T1, 'low');
     expect(ids(store.docs('guest')())).toEqual(['g1', 'g3']); // the tombstone is gone from the list
   });
 
@@ -387,7 +388,7 @@ describe('Sync.reload ("Atualizar dados")', () => {
     db.close();
 
     await advance(POLL_MS);
-    expect(api.pull).toHaveBeenLastCalledWith(T2); // back to incremental pulls
+    expect(api.pull).toHaveBeenLastCalledWith(T2, 'low'); // back to incremental polls
   });
 
   it('sends the waiting changes first, then downloads', async () => {

@@ -200,7 +200,8 @@ export class Sync {
     }
   }
 
-  private run(): Promise<void> {
+  /** `poll`: started by the 30 s timer, so its pull goes at low priority. */
+  private run(poll = false): Promise<void> {
     if (this.owner === null || this.blocked) {
       return Promise.resolve();
     }
@@ -213,7 +214,7 @@ export class Sync {
     }
     const generation = this.generation;
     this.phase.set('syncing');
-    const cycle = this.cycle(generation).finally(() => {
+    const cycle = this.cycle(generation, poll).finally(() => {
       if (generation === this.generation) {
         this.running = null;
         this.next();
@@ -223,10 +224,10 @@ export class Sync {
     return cycle;
   }
 
-  private async cycle(generation: number): Promise<void> {
+  private async cycle(generation: number, poll: boolean): Promise<void> {
     try {
       await this.push(generation);
-      await this.pull(generation);
+      await this.pull(generation, poll);
       if (generation === this.generation) {
         this.attempt = 0;
         this.phase.set('synced');
@@ -260,10 +261,12 @@ export class Sync {
     }
   }
 
-  private async pull(generation: number): Promise<void> {
+  private async pull(generation: number, poll: boolean): Promise<void> {
     // The whole event only with an empty queue: a change that did not reach the server keeps the copy it was made on.
     const full = this.fullPull && this.queue.pendingCount() === 0;
-    const response = await this.api.pull(full ? null : this.store.cursor());
+    const since = full ? null : this.store.cursor();
+    // Nobody waits for the timer's poll: it yields to what a tap fetches. First load, Refresh data and retries do not.
+    const response = await (poll && !full ? this.api.pull(since, 'low') : this.api.pull(since));
     if (generation === this.generation) {
       await this.store.applySync(response, new Date().toISOString());
       if (full && response.full) {
@@ -295,15 +298,20 @@ export class Sync {
       return;
     }
     if (this.connectivity.visible()) {
-      this.schedule(this.attempt > 0 ? retryDelay(this.attempt) : POLL_MS);
+      if (this.attempt > 0) {
+        this.schedule(retryDelay(this.attempt));
+      } else {
+        this.schedule(POLL_MS, true);
+      }
     }
   }
 
-  private schedule(ms: number): void {
+  /** Runs a cycle after `ms`; `poll` marks the 30 s poll (retries and sends keep the default priority). */
+  private schedule(ms: number, poll = false): void {
     this.clearTimer();
     this.timer = setTimeout(() => {
       this.timer = null;
-      void this.run();
+      void this.run(poll);
     }, ms);
   }
 

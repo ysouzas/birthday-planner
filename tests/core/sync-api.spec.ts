@@ -35,6 +35,22 @@ describe('SyncApi', () => {
     await expect(answer).resolves.toMatchObject({ full: false });
   });
 
+  it('sends the poll at low fetch priority, other pulls at the default', async () => {
+    const http = setUpHttp();
+    const api = TestBed.inject(SyncApi);
+    const poll = api.pull(T1, 'low');
+    const polled = http.expectOne(r => r.url === '/api/sync');
+    expect(polled.request.priority).toBe('low');
+    polled.flush(syncAnswer());
+    await poll;
+
+    const refresh = api.pull(null);
+    const pulled = http.expectOne('/api/sync');
+    expect(pulled.request.priority).toBeUndefined();
+    pulled.flush(syncAnswer({ full: true }));
+    await refresh;
+  });
+
   it('posts one chunk of ops', async () => {
     const http = setUpHttp();
     const answer = TestBed.inject(SyncApi).push([OP]);
