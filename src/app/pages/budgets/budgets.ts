@@ -133,7 +133,7 @@ export class Budgets {
   protected readonly statusPill = STATUS_PILL;
   protected readonly groupPill = GROUP_PILL;
   protected readonly minToCompare = MIN_TO_COMPARE;
-  protected readonly sectionTitleClass = 'font-display text-[15px] font-bold';
+  protected readonly sectionTitleClass = 'font-display text-[0.9375rem] font-bold';
   protected readonly rowLinkClass =
     'flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg py-2 focus-visible:outline-2 focus-visible:outline-accent';
   protected readonly smallButtonClass =

@@ -2,16 +2,16 @@
   class="flex flex-col gap-2.5 rounded-xl border-[1.5px] border-bad bg-surface px-3.5 py-3"
   [attr.aria-labelledby]="titleId()">
   <div>
-    <h3 [id]="titleId()" class="text-[15px] font-semibold">{{ docLabel() }} · {{ fieldLabel() }}</h3>
+    <h3 [id]="titleId()" class="text-[0.9375rem] font-semibold">{{ docLabel() }} · {{ fieldLabel() }}</h3>
     <p class="text-xs text-pretty text-muted">{{ t('explanation') }}</p>
   </div>
   <dl class="grid grid-cols-2 gap-2">
     <div [class]="choice() === 'theirs' ? idleOption : selectedOption">
-      <dt class="mb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">{{ t('mine') }}</dt>
+      <dt class="mb-1 text-[0.6875rem] font-semibold tracking-wider text-muted uppercase">{{ t('mine') }}</dt>
       <dd class="break-words" data-testid="conflict-mine">{{ mine() }}</dd>
     </div>
     <div [class]="choice() === 'theirs' ? selectedOption : idleOption">
-      <dt class="mb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
+      <dt class="mb-1 text-[0.6875rem] font-semibold tracking-wider text-muted uppercase">
         {{ t('theirs', { name: conflict().serverBy }) }}
       </dt>
       <dd class="break-words" data-testid="conflict-theirs">{{ theirs() }}</dd>
@@ -23,14 +23,14 @@
   <div class="flex gap-2">
     <button
       type="button"
-      class="min-h-11 flex-1 rounded-lg bg-ink px-3.5 text-[13px] font-semibold text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80"
+      class="min-h-11 flex-1 rounded-lg bg-ink px-3.5 text-[0.8125rem] font-semibold text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80"
       [attr.aria-pressed]="choice() === 'mine'"
       (click)="choose('mine')">
       {{ t('keepMine') }}
     </button>
     <button
       type="button"
-      class="min-h-11 flex-1 rounded-lg border border-line-strong bg-surface px-3.5 text-[13px] font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80"
+      class="min-h-11 flex-1 rounded-lg border border-line-strong bg-surface px-3.5 text-[0.8125rem] font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:opacity-80"
       [attr.aria-pressed]="choice() === 'theirs'"
       (click)="choose('theirs')">
       {{ t('useTheirs') }}

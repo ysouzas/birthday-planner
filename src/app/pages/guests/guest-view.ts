@@ -121,7 +121,7 @@ export const AGE_TEXT: Record<AgeGroup, TextKey> = {
 };
 
 /** Family box chip, as the old level chip on the mockups (info tone, small radius). */
-export const BOX_CLASS = 'rounded-md bg-info-bg px-1.5 py-0.5 text-[11px] font-medium text-info';
+export const BOX_CLASS = 'rounded-md bg-info-bg px-1.5 py-0.5 text-[0.6875rem] font-medium text-info';
 
 /** What a phone may look like: digits with spaces, dots, dashes or brackets, and an optional leading +. */
 const PHONE_PATTERN = /^\+?[\d\s().-]+$/;

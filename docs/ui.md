@@ -56,9 +56,11 @@ Use the utility names, never the hex values, in components.
 Fonts: `font-sans` = Inter (variable), `font-display` = Space Grotesk 500/700 for titles and big numbers. Both are
 self-hosted through `@fontsource` (offline, CSP `font-src 'self'`).
 
-Type scale used by the mockups: page title `font-display text-[26px] font-bold tracking-tight` (`lg:text-[28px]`),
-section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-xs text-muted`, big totals
-`font-display` 28-34 px.
+Type scale used by the mockups, in `rem` so it follows the browser's text size (px at the default 16 px root in
+brackets): page title `font-display text-[1.625rem] font-bold tracking-tight` [26 px] (`lg:text-[1.75rem]` [28 px]),
+section title `text-[0.9375rem] font-semibold` [15 px], body `text-[0.9375rem]` [15 px], field labels and small text
+`text-[0.8125rem]` [13 px], tab labels `text-[0.6875rem]` [11 px], secondary `text-xs text-muted` [12 px], big totals
+`font-display` 1.75-2.125rem [28-34 px]. Never an arbitrary `text-[NNpx]`: write `px / 16` in rem.
 
 Wrapping: `h1`, `h2`, `h3` and `th` are balanced globally (`text-wrap: balance` in `styles.css` `@layer base`); the
 longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, chips or banners.
@@ -92,7 +94,7 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
   fixed **tab bar** at the bottom (`bg-surface/95 backdrop-blur`, top border) with bottom padding
   `max(env(safe-area-inset-bottom), 0.5rem)` to clear the home indicator and side padding
   `max(env(safe-area-inset-left/right), 0.25rem)`. The access screen pads its sides the same way. Five tabs,
-  icon (22 px, `currentColor`) + label (11 px): **Guests · Budgets · Tasks · Tables · More**. Active tab in
+  icon (22 px, `currentColor`) + label (`text-[0.6875rem]`, 11 px): **Guests · Budgets · Tasks · Tables · More**. Active tab in
   `accent` and semibold, the rest `muted`. "More" opens Admin, Party settings and Backup. Routes: `/guests`
   (where the app opens), `/budgets`, `/tasks`, `/tables`, `/more`; `/progress` (build progress) is linked from
   More. The active item has `aria-current="page"`.

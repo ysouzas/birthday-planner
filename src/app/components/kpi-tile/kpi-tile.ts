@@ -27,7 +27,7 @@ export class KpiTile {
   readonly selected = output();
 
   protected readonly valueClass = computed(
-    () => `font-display block text-2xl leading-tight font-bold lg:text-[26px] ${VALUE_CLASS[this.tone()]}`
+    () => `font-display block text-2xl leading-tight font-bold lg:text-[1.625rem] ${VALUE_CLASS[this.tone()]}`
   );
   protected readonly baseClass =
     'flex min-h-11 flex-col items-start rounded-[10px] border bg-surface px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:px-3.5';

@@ -1,5 +1,5 @@
 <header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
-  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ common('appName') }}</h1>
+  <h1 class="font-display text-[1.625rem] font-bold tracking-tight lg:text-[1.75rem]">{{ common('appName') }}</h1>
   @if (allDone) {
     <span class="pill-ok">{{ t('ready') }}</span>
   } @else {
@@ -9,7 +9,7 @@
 
 <section class="card flex flex-col gap-2" aria-labelledby="progress-title">
   <div class="flex items-baseline justify-between">
-    <h2 id="progress-title" class="text-[15px] font-semibold">
+    <h2 id="progress-title" class="text-[0.9375rem] font-semibold">
       {{ t('stepsDone', { done: doneCount, total: steps.length }) }}
     </h2>
     @if (!allDone) {
@@ -41,7 +41,7 @@
             </svg>
           }
         </span>
-        <span class="flex-1 text-[15px]" [class.text-muted]="step.done" [class.line-through]="step.done">{{
+        <span class="flex-1 text-[0.9375rem]" [class.text-muted]="step.done" [class.line-through]="step.done">{{
           t(step.label)
         }}</span>
         <span [class]="step.done ? 'pill-ok' : 'pill-neutral'">{{ step.done ? t('ready') : t('todo') }}</span>

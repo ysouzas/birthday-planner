@@ -5,7 +5,7 @@
   [attr.data-indent]="row().indent">
   <span class="flex min-w-0 flex-col gap-0.5">
     <span class="flex flex-wrap items-center gap-1.5">
-      <span class="text-[15px] font-medium">{{ row().guest.name }}</span>
+      <span class="text-[0.9375rem] font-medium">{{ row().guest.name }}</span>
       @if (row().guest.host) {
         <app-status-pill tone="info" [label]="t('hostPill')" data-testid="host-pill" />
       }

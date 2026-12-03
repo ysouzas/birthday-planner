@@ -34,20 +34,24 @@
           [attr.width]="box.width"
           [attr.height]="box.height"
           [attr.stroke-width]="strokeWidth(box)" />
-        <text class="fill-ink text-[15px] font-semibold" [attr.x]="padX" [attr.y]="rowY(0)">
+        <text class="fill-ink text-[0.9375rem] font-semibold" [attr.x]="padX" [attr.y]="rowY(0)">
           {{ canvasName(box.name) }}
         </text>
         @if (box.hosts) {
-          <text class="fill-muted text-[12px] font-medium" data-testid="hosts-mark" [attr.x]="padX" [attr.y]="rowY(1)">
+          <text
+            class="fill-muted text-[0.75rem] font-medium"
+            data-testid="hosts-mark"
+            [attr.x]="padX"
+            [attr.y]="rowY(1)">
             {{ t('hostsMark') }}
           </text>
         }
         @for (member of box.members; track member.id; let row = $index) {
-          <text class="fill-ink text-[13px]" [attr.x]="padX" [attr.y]="rowY(row + (box.hosts ? 2 : 1))">
+          <text class="fill-ink text-[0.8125rem]" [attr.x]="padX" [attr.y]="rowY(row + (box.hosts ? 2 : 1))">
             {{ canvasName(member.name) }}
           </text>
         } @empty {
-          <text class="fill-muted text-[13px]" [attr.x]="padX" [attr.y]="rowY(box.hosts ? 2 : 1)">
+          <text class="fill-muted text-[0.8125rem]" [attr.x]="padX" [attr.y]="rowY(box.hosts ? 2 : 1)">
             {{ t('nobodyYet') }}
           </text>
         }

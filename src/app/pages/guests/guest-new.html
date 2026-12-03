@@ -1,4 +1,4 @@
-<h2 [id]="titleId" class="text-[15px] font-semibold">{{ t('newTitle') }}</h2>
+<h2 [id]="titleId" class="text-[0.9375rem] font-semibold">{{ t('newTitle') }}</h2>
 <form class="flex flex-col gap-3" (submit)="create($event, nameInput.value, ageSelect.value)">
   <p class="text-xs text-muted" data-testid="required-note">{{ common('requiredNote') }}</p>
   <div class="flex flex-col gap-1">

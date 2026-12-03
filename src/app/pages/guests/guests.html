@@ -1,5 +1,5 @@
 <header class="flex min-h-11 items-center justify-between gap-2 pt-2 lg:pt-0">
-  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+  <h1 class="font-display text-[1.625rem] font-bold tracking-tight lg:text-[1.75rem]">{{ t('title') }}</h1>
   @if (!loading()) {
     <span class="flex items-center gap-2">
       <a
@@ -41,7 +41,7 @@
   </div>
 } @else if (empty()) {
   <div class="card flex flex-col items-start gap-2 py-5" data-testid="empty">
-    <p class="text-[15px] font-semibold">{{ t('empty') }}</p>
+    <p class="text-[0.9375rem] font-semibold">{{ t('empty') }}</p>
     <p class="text-sm text-muted">{{ t('emptyHint') }}</p>
     @if (!adding()) {
       <button type="button" [class]="addClass" data-testid="empty-add" (click)="adding.set(true)">
@@ -118,9 +118,9 @@
         role="region"
         [attr.aria-label]="t('guestsTable')"
         data-testid="guests-table">
-        <table class="w-full border-collapse text-left text-[13.5px]">
+        <table class="w-full border-collapse text-left text-[0.84375rem]">
           <thead>
-            <tr class="text-[11.5px] font-semibold tracking-[0.05em] text-muted uppercase">
+            <tr class="text-[0.71875rem] font-semibold tracking-[0.05em] text-muted uppercase">
               <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colName') }}</th>
               <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colType') }}</th>
               <th scope="col" class="py-2.5 pr-2.5 font-semibold">{{ t('colRsvp') }}</th>

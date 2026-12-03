@@ -77,7 +77,8 @@ export class Tables {
   protected readonly layouts = TABLE_LAYOUTS.map(layout => ({ value: layout, label: LAYOUT_TEXT[layout] }));
   protected readonly maxCapacity = MAX_TABLE_CAPACITY;
 
-  protected readonly sectionTitleClass = 'font-display text-[13px] font-bold tracking-[0.06em] text-muted uppercase';
+  protected readonly sectionTitleClass =
+    'font-display text-[0.8125rem] font-bold tracking-[0.06em] text-muted uppercase';
   protected readonly focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
   /** Inside the clipped layout group: an outline drawn outside the option would be cut off by the group's edge. */
   protected readonly insetFocusClass =

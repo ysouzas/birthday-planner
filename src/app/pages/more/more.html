@@ -1,5 +1,5 @@
 <header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
-  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+  <h1 class="font-display text-[1.625rem] font-bold tracking-tight lg:text-[1.75rem]">{{ t('title') }}</h1>
   @if (me(); as who) {
     <span class="pill-info min-w-0" data-testid="who"
       ><span class="truncate">{{
@@ -34,7 +34,7 @@
         </ul>
       }
       @if (admin.requestsError(); as failure) {
-        <p class="border-t border-line py-3 text-[13px] text-bad">{{ failure.message }}</p>
+        <p class="border-t border-line py-3 text-[0.8125rem] text-bad">{{ failure.message }}</p>
       }
     </div>
   </section>
@@ -68,7 +68,7 @@
       }
       @if (admin.devicesError(); as failure) {
         <div class="flex flex-col gap-2 border-t border-line py-3">
-          <p class="text-[13px] text-bad" role="alert">{{ failure.message }}</p>
+          <p class="text-[0.8125rem] text-bad" role="alert">{{ failure.message }}</p>
           <button type="button" [class]="buttonClass" (click)="admin.loadDevices()">{{ t('retry') }}</button>
         </div>
       }
@@ -102,7 +102,7 @@
             <p class="py-3 text-sm text-muted">{{ t('loading') }}</p>
           } @else if (admin.activityError(); as failure) {
             <div class="flex flex-col gap-2 py-3">
-              <p class="text-[13px] text-bad" role="alert">{{ failure.message }}</p>
+              <p class="text-[0.8125rem] text-bad" role="alert">{{ failure.message }}</p>
               <button type="button" [class]="buttonClass" (click)="admin.loadActivity()">{{ t('retry') }}</button>
             </div>
           } @else {
@@ -192,7 +192,7 @@
     <button type="button" [class]="buttonClass" [disabled]="checking()" (click)="checkUpdate()">
       {{ checking() ? t('checkingUpdate') : t('checkUpdate') }}
     </button>
-    <p class="text-[13px] text-muted empty:hidden" role="status" aria-live="polite" data-testid="update-result">
+    <p class="text-[0.8125rem] text-muted empty:hidden" role="status" aria-live="polite" data-testid="update-result">
       @if (updateResult(); as result) {
         {{ updateText(result) }}
       }

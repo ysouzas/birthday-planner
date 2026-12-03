@@ -1,5 +1,5 @@
 <header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
-  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+  <h1 class="font-display text-[1.625rem] font-bold tracking-tight lg:text-[1.75rem]">{{ t('title') }}</h1>
   @if (event()?.tableLayout !== 'rows') {
     <span class="pill-info">{{ t('automatic') }}</span>
   }
@@ -10,7 +10,7 @@
     <div
       class="flex items-center justify-between gap-3 rounded-xl bg-warn-bg px-3.5 py-3 text-warn"
       data-testid="capacity-note">
-      <p class="text-[13px] leading-snug">{{ t('capacityNote') }}</p>
+      <p class="text-[0.8125rem] leading-snug">{{ t('capacityNote') }}</p>
       @if (canEditSettings()) {
         <button
           type="button"
@@ -24,7 +24,7 @@
   }
 
   <div class="card flex flex-col gap-2">
-    <p id="tables-layout-title" class="text-[13px] font-semibold">{{ t('layoutTitle') }}</p>
+    <p id="tables-layout-title" class="text-[0.8125rem] font-semibold">{{ t('layoutTitle') }}</p>
     <div
       class="flex overflow-clip rounded-[10px] border border-line-strong"
       role="radiogroup"
@@ -38,8 +38,8 @@
           [disabled]="!canEditSettings()"
           [class]="
             party.tableLayout === layout.value
-              ? `min-h-11 flex-1 bg-ink px-2 text-[13px] font-semibold text-canvas ${insetFocusClass}`
-              : `min-h-11 flex-1 px-2 text-[13px] text-muted disabled:opacity-60 ${insetFocusClass}`
+              ? `min-h-11 flex-1 bg-ink px-2 text-[0.8125rem] font-semibold text-canvas ${insetFocusClass}`
+              : `min-h-11 flex-1 px-2 text-[0.8125rem] text-muted disabled:opacity-60 ${insetFocusClass}`
           "
           (click)="setLayout(layout.value)">
           {{ t(layout.label) }}
@@ -58,7 +58,7 @@
     <div class="card flex items-center justify-between gap-3" data-testid="tables-summary">
       <div class="flex min-w-0 flex-col gap-0.5">
         @if (party.tableLayout === 'rows') {
-          <p class="text-[15px] font-semibold">
+          <p class="text-[0.9375rem] font-semibold">
             {{
               t('summary_rows', {
                 people: count(seating.people, 'peopleOne', 'peopleMany'),
@@ -67,7 +67,7 @@
             }}
           </p>
         } @else {
-          <p class="text-[15px] font-semibold">
+          <p class="text-[0.9375rem] font-semibold">
             {{ t('summary', { seated: seating.seated, unseated: seating.unseated.length }) }}
           </p>
           <p class="text-xs text-muted">
@@ -100,7 +100,7 @@
       }
     </div>
     @if (capacityError()) {
-      <p id="tables-capacity-error" class="-mt-1 text-[13px] text-bad">
+      <p id="tables-capacity-error" class="-mt-1 text-[0.8125rem] text-bad">
         {{ t('capacityInvalid', { max: maxCapacity }) }}
       </p>
     }
@@ -110,8 +110,8 @@
         class="rounded-xl bg-warn-bg px-3.5 py-3 text-warn"
         aria-labelledby="tables-warnings-title"
         data-testid="tables-warnings">
-        <h2 id="tables-warnings-title" class="text-[13px] font-semibold">{{ t('warningsTitle') }}</h2>
-        <ul class="mt-1 flex list-disc flex-col gap-1 pl-4 text-[13px] leading-snug">
+        <h2 id="tables-warnings-title" class="text-[0.8125rem] font-semibold">{{ t('warningsTitle') }}</h2>
+        <ul class="mt-1 flex list-disc flex-col gap-1 pl-4 text-[0.8125rem] leading-snug">
           @for (warning of warnings(); track $index) {
             <li>{{ warning }}</li>
           }
@@ -125,7 +125,7 @@
         [attr.aria-labelledby]="`tables-block-${$index}`"
         [attr.data-testid]="`block-${$index}`">
         <div class="flex items-baseline justify-between gap-2">
-          <h2 [id]="`tables-block-${$index}`" class="text-[15px] font-semibold">
+          <h2 [id]="`tables-block-${$index}`" class="text-[0.9375rem] font-semibold">
             @switch (block.kind) {
               @case ('hosts') {
                 {{ t('hostsTitle') }}
@@ -227,7 +227,7 @@
     [attr.aria-labelledby]="`table-${table.id}-name`"
     [attr.data-testid]="`table-${table.id}`">
     <div class="flex items-center justify-between gap-2">
-      <h3 [id]="`table-${table.id}-name`" class="text-[15px] font-semibold">{{ tableLabel(table) }}</h3>
+      <h3 [id]="`table-${table.id}-name`" class="text-[0.9375rem] font-semibold">{{ tableLabel(table) }}</h3>
       <span [class]="pillClass(table)" data-testid="table-pill">{{ occupancy(table) }}</span>
     </div>
     <div class="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
@@ -264,10 +264,10 @@
       <p class="text-xs text-muted">{{ t('emptyTable') }}</p>
     }
     @if (table.over > 0) {
-      <p class="text-[13px] text-bad" data-testid="table-over">{{ overText(table.over) }}</p>
+      <p class="text-[0.8125rem] text-bad" data-testid="table-over">{{ overText(table.over) }}</p>
     }
     @if (hasUnlinked(table)) {
-      <p class="text-[13px] text-warn" data-testid="table-unlinked">{{ unlinkedText(table) }}</p>
+      <p class="text-[0.8125rem] text-warn" data-testid="table-unlinked">{{ unlinkedText(table) }}</p>
     }
   </article>
 </ng-template>

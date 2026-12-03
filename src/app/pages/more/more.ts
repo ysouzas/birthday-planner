@@ -86,7 +86,8 @@ export class More {
     'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg py-2.5 text-left focus-visible:outline-2 focus-visible:outline-accent';
   protected readonly chevronClass =
     'size-4 flex-none fill-none stroke-current stroke-2 text-muted [stroke-linecap:round] [stroke-linejoin:round]';
-  protected readonly sectionTitleClass = 'font-display text-[13px] font-bold tracking-[0.06em] text-muted uppercase';
+  protected readonly sectionTitleClass =
+    'font-display text-[0.8125rem] font-bold tracking-[0.06em] text-muted uppercase';
   protected readonly buttonClass =
     'flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
 

@@ -1,5 +1,5 @@
 <header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
-  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+  <h1 class="font-display text-[1.625rem] font-bold tracking-tight lg:text-[1.75rem]">{{ t('title') }}</h1>
   <button
     type="button"
     data-testid="task-add"
@@ -20,7 +20,7 @@
   @if (p.total > 0) {
     <div class="card flex flex-col gap-2" data-testid="task-progress">
       <div class="flex items-baseline justify-between gap-2">
-        <p class="text-[15px] font-semibold">{{ t('progress', { done: p.done, total: p.total }) }}</p>
+        <p class="text-[0.9375rem] font-semibold">{{ t('progress', { done: p.done, total: p.total }) }}</p>
         <p class="text-xs text-muted">{{ p.left > 0 ? t('left', { n: p.left }) : t('allDone') }}</p>
       </div>
       <div
@@ -35,7 +35,7 @@
     </div>
   } @else {
     <div class="card flex flex-col gap-3" data-testid="task-empty">
-      <p class="text-[15px] font-semibold">{{ t('empty') }}</p>
+      <p class="text-[0.9375rem] font-semibold">{{ t('empty') }}</p>
       @if (canSuggest()) {
         <p class="text-sm text-muted">{{ t('emptyHint') }}</p>
         <button
@@ -128,7 +128,9 @@
       [attr.aria-expanded]="editing() === task.id"
       (click)="open(task.id)">
       <span class="flex min-w-0 flex-col">
-        <span [class]="task.done ? 'text-[15px] text-muted line-through' : 'text-[15px]'">{{ task.title }}</span>
+        <span [class]="task.done ? 'text-[0.9375rem] text-muted line-through' : 'text-[0.9375rem]'">{{
+          task.title
+        }}</span>
         @if (task.assignee) {
           <span class="truncate text-xs text-muted">{{ t('assignee', { name: task.assignee }) }}</span>
         }

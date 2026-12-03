@@ -28,7 +28,7 @@ export class Segmented<V extends string> {
   readonly changed = output<V>();
 
   protected readonly baseClass =
-    'flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-[13px] leading-tight focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-60';
+    'flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-[0.8125rem] leading-tight focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-60';
   protected readonly onClass = 'bg-surface font-semibold text-ink shadow-sm ring-1 ring-line-strong';
   protected readonly offClass = 'font-medium text-muted';
 

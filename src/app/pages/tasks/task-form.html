@@ -1,8 +1,8 @@
 <form class="flex flex-col gap-3" novalidate (submit)="save($event)" (keydown.escape)="cancelled.emit()">
-  <p class="text-[13px] font-semibold text-muted">{{ task() ? t('editTask') : t('newTask') }}</p>
+  <p class="text-[0.8125rem] font-semibold text-muted">{{ task() ? t('editTask') : t('newTask') }}</p>
   <p class="-mt-1.5 text-xs text-muted" data-testid="required-note">{{ common('requiredNote') }}</p>
 
-  <label class="flex flex-col gap-1.5 text-[13px] font-semibold">
+  <label class="flex flex-col gap-1.5 text-[0.8125rem] font-semibold">
     <span>{{ t('titleLabel') }} <span aria-hidden="true">*</span></span>
     <input
       #titleInput
@@ -17,10 +17,10 @@
       (blur)="announceTitleError()" />
   </label>
   @if (titleError(); as error) {
-    <p id="task-title-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+    <p id="task-title-error" class="-mt-1.5 text-[0.8125rem] text-bad">{{ error }}</p>
   }
 
-  <label class="flex flex-col gap-1.5 text-[13px] font-semibold">
+  <label class="flex flex-col gap-1.5 text-[0.8125rem] font-semibold">
     {{ t('dueLabel') }}
     <input
       type="date"
@@ -31,12 +31,12 @@
   </label>
   <p id="task-due-hint" class="-mt-1.5 text-xs text-muted">{{ t('dueHint') }}</p>
 
-  <label class="flex flex-col gap-1.5 text-[13px] font-semibold">
+  <label class="flex flex-col gap-1.5 text-[0.8125rem] font-semibold">
     {{ t('notesLabel') }}
     <textarea rows="2" data-testid="task-notes" [class]="notesClass" [formField]="taskForm.notes"></textarea>
   </label>
 
-  <label class="flex flex-col gap-1.5 text-[13px] font-semibold">
+  <label class="flex flex-col gap-1.5 text-[0.8125rem] font-semibold">
     {{ t('categoryLabel') }}
     <select data-testid="task-category" [class]="inputClass" [formField]="taskForm.category">
       <option value="">{{ t('categoryNone') }}</option>

@@ -11,7 +11,9 @@
     </svg>
   </a>
   <div class="flex min-w-0 flex-col">
-    <h1 class="font-display text-[26px] leading-tight font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+    <h1 class="font-display text-[1.625rem] leading-tight font-bold tracking-tight lg:text-[1.75rem]">
+      {{ t('title') }}
+    </h1>
     <p class="text-xs text-muted">{{ t('subtitle') }}</p>
   </div>
 </header>
@@ -23,7 +25,7 @@
     <p class="py-3 text-sm text-muted">{{ t('loading') }}</p>
   } @else if (state.loadError(); as failure) {
     <div class="flex flex-col gap-2 py-3" data-testid="trash-error">
-      <p class="text-[13px] text-bad" role="alert">{{ failure.message }}</p>
+      <p class="text-[0.8125rem] text-bad" role="alert">{{ failure.message }}</p>
       <button type="button" [class]="buttonClass" (click)="state.load()">{{ t('retry') }}</button>
     </div>
   } @else {
@@ -49,7 +51,7 @@
             </button>
           </div>
           @if (errorFor(row.undoId); as error) {
-            <p class="text-[13px] text-bad" role="alert">{{ error }}</p>
+            <p class="text-[0.8125rem] text-bad" role="alert">{{ error }}</p>
           }
         </li>
       } @empty {
@@ -79,7 +81,7 @@
         (cancelled)="cancelEmpty(emptyButton)" />
     }
     @if (errorFor(emptyAction); as error) {
-      <p class="text-[13px] text-bad" role="alert">{{ error }}</p>
+      <p class="text-[0.8125rem] text-bad" role="alert">{{ error }}</p>
     }
   </div>
 }

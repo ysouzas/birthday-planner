@@ -44,7 +44,7 @@ export class GuestChips {
   protected readonly openChip = computed(() => this.chips().find(chip => chip.id === this.openId()) ?? null);
 
   private readonly chipBase =
-    'inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+    'inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
   protected readonly actionClass =
     'flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 

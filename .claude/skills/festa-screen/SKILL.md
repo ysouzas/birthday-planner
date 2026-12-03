@@ -144,8 +144,8 @@ export const GUESTS_TEXT = {
   Never a hex colour, never `style="..."` (bindings like `[style.width.%]` are fine), no component CSS files.
 - Colour only for status: green ok, amber pending/warning, red declined/conflict/overdue. Accent only for the brand,
   the active tab and the main CTA.
-- Titles `font-display text-[26px] font-bold tracking-tight lg:text-[28px]`; body `text-[15px]`; secondary
-  `text-xs text-muted`.
+- Titles `font-display text-[1.625rem] font-bold tracking-tight lg:text-[1.75rem]`; body `text-[0.9375rem]`; secondary
+  `text-xs text-muted`. Sizes in rem (px / 16), never `text-[NNpx]`.
 - Long class strings repeated in a loop go in a `protected readonly xClass` on the component (as `shell.ts` does).
 - **SVG drawings** (the Affinity canvas, `pages/affinity/affinity-canvas`): colours through `fill-*` / `stroke-*`
   token classes (`fill-surface`, `stroke-ink`), geometry as attributes; a meaning carried by a line style (solid vs

@@ -12,7 +12,7 @@
 </a>
 
 <header class="flex min-h-11 items-center justify-between gap-2">
-  <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+  <h1 class="font-display text-[1.625rem] font-bold tracking-tight lg:text-[1.75rem]">{{ t('title') }}</h1>
   <button type="button" data-testid="add-group" [class]="`${buttonClass} bg-accent text-on-accent`" (click)="create()">
     {{ t('addGroup') }}
   </button>
@@ -36,7 +36,7 @@
 
 @if (boxes().length === 0) {
   <div class="card flex flex-col gap-1 py-5" data-testid="affinity-empty">
-    <p class="text-[15px] font-semibold">{{ t('empty') }}</p>
+    <p class="text-[0.9375rem] font-semibold">{{ t('empty') }}</p>
     <p class="text-sm text-muted">{{ t('emptyHint') }}</p>
   </div>
 } @else {
@@ -62,7 +62,7 @@
                 [attr.aria-pressed]="box.id === selectedId()"
                 (click)="pick(box.id)">
                 <span class="flex flex-wrap items-center gap-2">
-                  <span class="text-[15px] font-semibold">{{ box.name }}</span>
+                  <span class="text-[0.9375rem] font-semibold">{{ box.name }}</span>
                   @if (box.hosts) {
                     <span class="pill-ok">{{ t('hostsMark') }}</span>
                   }

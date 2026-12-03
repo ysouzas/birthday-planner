@@ -82,7 +82,8 @@ export class Tasks {
   protected readonly busy = signal(false);
   protected readonly newTask = NEW_TASK;
 
-  protected readonly sectionTitleClass = 'font-display text-[13px] font-bold tracking-[0.06em] text-muted uppercase';
+  protected readonly sectionTitleClass =
+    'font-display text-[0.8125rem] font-bold tracking-[0.06em] text-muted uppercase';
   protected readonly focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
   protected sectionTitle(section: TaskSection): string {

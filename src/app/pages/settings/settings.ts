@@ -98,8 +98,8 @@ export class Settings {
   );
   protected readonly separate = computed(() => this.model().tableLayout === 'separate');
 
-  protected readonly sectionTitleClass = 'text-[15px] font-semibold';
-  protected readonly labelClass = 'flex flex-col gap-1.5 text-[13px] font-semibold';
+  protected readonly sectionTitleClass = 'text-[0.9375rem] font-semibold';
+  protected readonly labelClass = 'flex flex-col gap-1.5 text-[0.8125rem] font-semibold';
   protected readonly inputClass =
     'min-h-11 w-full rounded-[10px] border border-line-field bg-surface px-3 py-2 font-normal text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-bad';
   /** The venue note grows with its text (Safari 26.2+; older ones keep `rows`). */

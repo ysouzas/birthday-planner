@@ -103,7 +103,7 @@ export class BudgetDetail {
   });
 
   protected readonly statusPill = STATUS_PILL;
-  protected readonly sectionTitleClass = 'font-display text-[15px] font-bold';
+  protected readonly sectionTitleClass = 'font-display text-[0.9375rem] font-bold';
   protected readonly lineClass = 'flex items-baseline justify-between gap-3 py-1.5 text-sm';
   protected readonly buttonClass =
     'flex min-h-11 flex-1 items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';

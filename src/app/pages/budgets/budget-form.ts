@@ -138,7 +138,7 @@ export class BudgetForm {
   );
   protected readonly idPrefix = `budget-form-${++nextId}`;
 
-  protected readonly labelClass = 'text-[13px] font-semibold';
+  protected readonly labelClass = 'text-[0.8125rem] font-semibold';
   protected readonly inputClass =
     'min-h-11 w-full rounded-lg border border-line-field bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-accent aria-invalid:border-bad';
   /** Notes grow with their text (Safari 26.2+; older ones keep `rows`). */
@@ -147,7 +147,7 @@ export class BudgetForm {
   protected readonly checkClass = 'flex min-h-11 items-center gap-2.5 text-sm';
   /** Neutral choices: ink, the same on every screen (the brand colour is not a status). */
   protected readonly boxClass = 'size-5 shrink-0 accent-ink';
-  protected readonly sectionTitleClass = 'font-display text-[15px] font-bold';
+  protected readonly sectionTitleClass = 'font-display text-[0.9375rem] font-bold';
   protected readonly smallButtonClass =
     'flex min-h-11 items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
   protected readonly removeClass =

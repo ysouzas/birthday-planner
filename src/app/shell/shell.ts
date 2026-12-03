@@ -45,7 +45,7 @@ export class Shell {
 
   protected readonly focusClass =
     'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent';
-  protected readonly tabClass = `flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] ${this.focusClass}`;
+  protected readonly tabClass = `flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[0.6875rem] ${this.focusClass}`;
   protected readonly sideClass = `flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm ${this.focusClass}`;
 
   protected readonly items: readonly NavItem[] = [

@@ -197,7 +197,8 @@ export class Guests {
   /** The screen's main action, in the accent. */
   protected readonly addClass =
     'flex min-h-11 items-center justify-center rounded-lg bg-accent px-3.5 text-sm font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
-  protected readonly sectionTitleClass = 'font-display text-[13px] font-bold tracking-[0.06em] text-muted uppercase';
+  protected readonly sectionTitleClass =
+    'font-display text-[0.8125rem] font-bold tracking-[0.06em] text-muted uppercase';
 
   protected statusTone(status: RowStatus): PillTone {
     return STATUS_TONE[status];

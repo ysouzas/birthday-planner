@@ -11,7 +11,7 @@ import type { FieldConflict } from '@shared/sync';
 
 const isKeyOf = <T extends object>(table: T, key: string): key is Extract<keyof T, string> => Object.hasOwn(table, key);
 
-const OPTION = 'rounded-[10px] border px-2.5 py-2.5 text-[13px]';
+const OPTION = 'rounded-[10px] border px-2.5 py-2.5 text-[0.8125rem]';
 
 /** The short name people know a doc by, from whichever of these fields it has. */
 const LABEL_FIELDS = ['name', 'vendor', 'title'] as const;

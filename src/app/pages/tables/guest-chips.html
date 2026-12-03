@@ -32,7 +32,7 @@
     data-testid="pin-picker"
     [attr.aria-label]="t('pinGroup', { name: chip.name })"
     (keydown.escape)="closed.emit()">
-    <label class="flex flex-col gap-1.5 text-[13px] font-semibold">
+    <label class="flex flex-col gap-1.5 text-[0.8125rem] font-semibold">
       {{ t('pinLabel', { name: chip.name }) }}
       <select
         #tableSelect

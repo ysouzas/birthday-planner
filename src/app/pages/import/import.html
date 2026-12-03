@@ -11,7 +11,9 @@
     </svg>
   </a>
   <div class="flex min-w-0 flex-col">
-    <h1 class="font-display text-[26px] leading-tight font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+    <h1 class="font-display text-[1.625rem] leading-tight font-bold tracking-tight lg:text-[1.75rem]">
+      {{ t('title') }}
+    </h1>
     <p class="text-xs text-muted">{{ t('adminOnly') }}</p>
   </div>
 </header>
@@ -50,7 +52,7 @@
     </label>
     <p id="import-file-hint" class="-mt-1.5 text-xs text-muted">{{ t('chooseHint') }}</p>
 
-    <label for="import-paste" class="text-[13px] font-semibold">{{ t('pasteLabel') }}</label>
+    <label for="import-paste" class="text-[0.8125rem] font-semibold">{{ t('pasteLabel') }}</label>
     <textarea
       id="import-paste"
       rows="3"
@@ -67,7 +69,7 @@
     </button>
 
     @if (problemText(); as problem) {
-      <p class="text-[13px] text-bad" role="alert" data-testid="import-problem">{{ problem }}</p>
+      <p class="text-[0.8125rem] text-bad" role="alert" data-testid="import-problem">{{ problem }}</p>
     }
   </section>
 
@@ -76,15 +78,17 @@
       class="card flex flex-col gap-2 border-bad bg-bad-bg"
       aria-labelledby="import-issues-title"
       data-testid="import-issues">
-      <h2 id="import-issues-title" class="text-[15px] font-semibold text-bad" role="alert">{{ t('issuesTitle') }}</h2>
-      <p class="text-[13px]">{{ t('issuesHint') }}</p>
-      <ul class="flex list-disc flex-col gap-1 pl-5 text-[13px]">
+      <h2 id="import-issues-title" class="text-[0.9375rem] font-semibold text-bad" role="alert">
+        {{ t('issuesTitle') }}
+      </h2>
+      <p class="text-[0.8125rem]">{{ t('issuesHint') }}</p>
+      <ul class="flex list-disc flex-col gap-1 pl-5 text-[0.8125rem]">
         @for (issue of shownIssues(); track $index) {
           <li>{{ issue }}</li>
         }
       </ul>
       @if (hiddenIssues() > 0) {
-        <p class="text-[13px]">{{ t('issuesMore', { n: hiddenIssues() }) }}</p>
+        <p class="text-[0.8125rem]">{{ t('issuesMore', { n: hiddenIssues() }) }}</p>
       }
     </section>
   }
@@ -92,7 +96,7 @@
   @if (state.failure(); as failure) {
     @if (shownIssues().length === 0) {
       <div class="card flex flex-col gap-2" data-testid="import-failure">
-        <p class="text-[13px] text-bad" role="alert">{{ failure.message }}</p>
+        <p class="text-[0.8125rem] text-bad" role="alert">{{ failure.message }}</p>
         @if (!state.done()) {
           <button type="button" [class]="buttonClass" (click)="state.retry()">{{ t('retry') }}</button>
         }
@@ -124,10 +128,10 @@
         }
       </dl>
       @if (eventLine(); as line) {
-        <p class="text-[13px]">{{ line }}</p>
+        <p class="text-[0.8125rem]">{{ line }}</p>
       }
       @if (!state.hasChanges()) {
-        <p class="text-[13px] text-muted">{{ t('nothingChanges') }}</p>
+        <p class="text-[0.8125rem] text-muted">{{ t('nothingChanges') }}</p>
       }
 
       <h3 class="text-xs font-semibold text-muted">{{ t('inFile') }}</h3>
@@ -135,7 +139,7 @@
         @for (tile of summaryTiles(); track tile.label) {
           <div class="flex flex-col">
             <dt class="text-xs text-muted">{{ tile.label }}</dt>
-            <dd class="text-[15px] font-semibold">{{ tile.value }}</dd>
+            <dd class="text-[0.9375rem] font-semibold">{{ tile.value }}</dd>
           </div>
         }
       </dl>
@@ -147,8 +151,8 @@
         aria-labelledby="import-warnings-title"
         data-testid="import-warnings">
         <h2 id="import-warnings-title" class="text-sm font-semibold text-warn">{{ t('warningsTitle') }}</h2>
-        <p class="text-[13px]">{{ t('warningsHint') }}</p>
-        <ul class="flex list-disc flex-col gap-1 pl-5 text-[13px]">
+        <p class="text-[0.8125rem]">{{ t('warningsHint') }}</p>
+        <ul class="flex list-disc flex-col gap-1 pl-5 text-[0.8125rem]">
           @for (warning of warnings(); track $index) {
             <li>{{ warning }}</li>
           }
@@ -166,7 +170,7 @@
         [value]="state.mode()"
         [disabled]="state.importing()"
         (changed)="setMode($event)" />
-      <p class="text-[13px] text-muted">{{ t('modeHint') }}</p>
+      <p class="text-[0.8125rem] text-muted">{{ t('modeHint') }}</p>
     </section>
 
     <button

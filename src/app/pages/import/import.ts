@@ -122,7 +122,7 @@ export class Import {
     return this.state.preview() ? this.t('previewTitle') : '';
   });
 
-  protected readonly sectionTitleClass = 'text-[15px] font-semibold';
+  protected readonly sectionTitleClass = 'text-[0.9375rem] font-semibold';
   protected readonly buttonClass =
     'flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
   protected readonly mainClass =

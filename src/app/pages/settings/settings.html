@@ -11,7 +11,9 @@
     </svg>
   </a>
   <div class="flex min-w-0 flex-col">
-    <h1 class="font-display text-[26px] leading-tight font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+    <h1 class="font-display text-[1.625rem] leading-tight font-bold tracking-tight lg:text-[1.75rem]">
+      {{ t('title') }}
+    </h1>
     <p class="text-xs text-muted">{{ t('subtitle') }}</p>
   </div>
 </header>
@@ -37,7 +39,7 @@
           [attr.aria-describedby]="errorOf('name') ? 'settings-name-error' : null" />
       </label>
       @if (errorOf('name'); as error) {
-        <p id="settings-name-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+        <p id="settings-name-error" class="-mt-1.5 text-[0.8125rem] text-bad">{{ error }}</p>
       }
       <label [class]="labelClass">
         {{ t('date') }}
@@ -50,7 +52,7 @@
           [attr.aria-describedby]="errorOf('date') ? 'settings-date-error' : null" />
       </label>
       @if (errorOf('date'); as error) {
-        <p id="settings-date-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+        <p id="settings-date-error" class="-mt-1.5 text-[0.8125rem] text-bad">{{ error }}</p>
       }
       <label [class]="labelClass">
         {{ t('venueNote') }}
@@ -66,7 +68,7 @@
       </label>
       <p id="settings-venue-hint" class="-mt-1.5 text-xs text-muted">{{ t('venueNoteHint') }}</p>
       @if (errorOf('venueNote'); as error) {
-        <p id="settings-venue-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+        <p id="settings-venue-error" class="-mt-1.5 text-[0.8125rem] text-bad">{{ error }}</p>
       }
     </section>
 
@@ -88,7 +90,7 @@
       </label>
       <p id="settings-budget-hint" class="-mt-1.5 text-xs text-muted">{{ t('plannedBudgetHint') }}</p>
       @if (errorOf('plannedBudget'); as error) {
-        <p id="settings-budget-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+        <p id="settings-budget-error" class="-mt-1.5 text-[0.8125rem] text-bad">{{ error }}</p>
       }
     </section>
 
@@ -99,18 +101,18 @@
         [options]="basisOptions()"
         [value]="model().headcountBasis"
         (changed)="setBasis($event)" />
-      <p class="text-[13px] text-muted">{{ t('basisHint') }}</p>
+      <p class="text-[0.8125rem] text-muted">{{ t('basisHint') }}</p>
     </section>
 
     <section class="card flex flex-col gap-3" aria-labelledby="settings-tables-title" data-testid="settings-tables">
       <h2 id="settings-tables-title" [class]="sectionTitleClass">{{ t('tablesTitle') }}</h2>
-      <p id="settings-layout-label" class="-mb-1 text-[13px] font-semibold">{{ t('layoutLabel') }}</p>
+      <p id="settings-layout-label" class="-mb-1 text-[0.8125rem] font-semibold">{{ t('layoutLabel') }}</p>
       <app-segmented
         labelledBy="settings-layout-label"
         [options]="layoutOptions()"
         [value]="model().tableLayout"
         (changed)="setLayout($event)" />
-      <p class="-mt-1 text-[13px] text-muted">
+      <p class="-mt-1 text-[0.8125rem] text-muted">
         {{ separate() ? t('layoutHint_separate') : t('layoutHint_rows') }}
       </p>
 
@@ -128,7 +130,7 @@
             [attr.aria-describedby]="errorOf('defaultTableCapacity') ? 'settings-capacity-error' : null" />
         </label>
         @if (errorOf('defaultTableCapacity'); as error) {
-          <p id="settings-capacity-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+          <p id="settings-capacity-error" class="-mt-1.5 text-[0.8125rem] text-bad">{{ error }}</p>
         }
 
         <label [class]="checkClass">
@@ -155,7 +157,7 @@
         </label>
         <p id="settings-max-hint" class="-mt-1.5 text-xs text-muted">{{ t('maxTablesHint') }}</p>
         @if (errorOf('maxTables'); as error) {
-          <p id="settings-max-error" class="-mt-1.5 text-[13px] text-bad">{{ error }}</p>
+          <p id="settings-max-error" class="-mt-1.5 text-[0.8125rem] text-bad">{{ error }}</p>
         }
 
         <label [class]="labelClass">
@@ -171,7 +173,11 @@
 
     <button type="submit" data-testid="settings-save" [class]="mainClass">{{ t('save') }}</button>
     <div class="flex flex-wrap items-center gap-2">
-      <p class="text-[13px] text-muted empty:hidden" role="status" aria-live="polite" data-testid="settings-status">
+      <p
+        class="text-[0.8125rem] text-muted empty:hidden"
+        role="status"
+        aria-live="polite"
+        data-testid="settings-status">
         @if (status(); as message) {
           {{ message }}
         }

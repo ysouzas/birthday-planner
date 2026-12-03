@@ -5,7 +5,7 @@
         ? 'max-lg:sr-only flex items-center justify-between gap-2 pt-2 lg:pt-0'
         : 'flex items-center justify-between gap-2 pt-2 lg:pt-0'
     ">
-    <h1 class="font-display text-[26px] font-bold tracking-tight lg:text-[28px]">{{ t('title') }}</h1>
+    <h1 class="font-display text-[1.625rem] font-bold tracking-tight lg:text-[1.75rem]">{{ t('title') }}</h1>
     <a
       routerLink="/budgets/new"
       [attr.aria-label]="t('newBudgetLabel')"
@@ -21,7 +21,7 @@
   <div [class]="panelOpen() ? 'hidden flex-col gap-3 lg:flex' : 'flex flex-col gap-3'" data-testid="budget-list">
     <section class="card flex flex-col gap-1" aria-labelledby="budgets-total-title" data-testid="party-total">
       <h2 id="budgets-total-title" class="text-xs text-muted">{{ t('totalTitle') }}</h2>
-      <p class="font-display text-[30px] leading-tight font-bold" data-testid="party-range">
+      <p class="font-display text-[1.875rem] leading-tight font-bold" data-testid="party-range">
         {{ range(totals().range) }}
       </p>
       <p class="text-xs text-pretty text-muted">
@@ -35,11 +35,11 @@
       <dl class="mt-2 grid grid-cols-2 gap-2">
         <div class="rounded-lg bg-canvas px-2.5 py-2">
           <dt class="text-xs text-muted">{{ t('paid') }}</dt>
-          <dd class="text-[15px] font-semibold" data-testid="paid">{{ ctx.money(totals().paid) }}</dd>
+          <dd class="text-[0.9375rem] font-semibold" data-testid="paid">{{ ctx.money(totals().paid) }}</dd>
         </div>
         <div class="rounded-lg bg-canvas px-2.5 py-2">
           <dt class="text-xs text-muted">{{ t('remaining') }}</dt>
-          <dd class="text-[15px] font-semibold" data-testid="remaining">{{ range(totals().remaining) }}</dd>
+          <dd class="text-[0.9375rem] font-semibold" data-testid="remaining">{{ range(totals().remaining) }}</dd>
         </div>
       </dl>
       <p class="mt-1 text-xs text-muted">
@@ -92,7 +92,9 @@
                   <span class="flex shrink-0 flex-col items-end gap-1">
                     <span
                       [class]="
-                        row.budget.status === 'discarded' ? 'text-[15px] text-muted' : 'text-[15px] font-semibold'
+                        row.budget.status === 'discarded'
+                          ? 'text-[0.9375rem] text-muted'
+                          : 'text-[0.9375rem] font-semibold'
                       "
                       data-testid="option-total"
                       >{{ ctx.money(row.result.total) }}</span

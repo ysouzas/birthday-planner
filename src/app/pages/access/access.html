@@ -10,17 +10,17 @@
         (askedAgain)="flow.askAgain()" />
     } @else {
       <div
-        class="flex size-16 items-center justify-center rounded-[18px] bg-ink font-display text-[34px] font-bold text-surface"
+        class="flex size-16 items-center justify-center rounded-[18px] bg-ink font-display text-[2.125rem] font-bold text-surface"
         aria-hidden="true">
         1
       </div>
-      <h1 class="mt-2 font-display text-[32px] leading-[1.1] font-bold tracking-tight">{{ common('appName') }}</h1>
-      <p class="text-[15px] leading-normal text-muted">{{ adminMode() ? t('adminIntro') : t('intro') }}</p>
-      <p class="text-[13px] text-muted" data-testid="required-note">{{ common('requiredNote') }}</p>
+      <h1 class="mt-2 font-display text-[2rem] leading-[1.1] font-bold tracking-tight">{{ common('appName') }}</h1>
+      <p class="text-[0.9375rem] leading-normal text-muted">{{ adminMode() ? t('adminIntro') : t('intro') }}</p>
+      <p class="text-[0.8125rem] text-muted" data-testid="required-note">{{ common('requiredNote') }}</p>
 
       <form class="flex flex-col gap-4" novalidate (submit)="send($event)">
         <div class="flex flex-col gap-1.5">
-          <label for="access-name" class="text-[13px] font-semibold"
+          <label for="access-name" class="text-[0.8125rem] font-semibold"
             >{{ t('nameLabel') }} <span aria-hidden="true">*</span></label
           >
           <input
@@ -35,12 +35,12 @@
             (blur)="announceError('name')"
             [attr.aria-describedby]="fieldError('name') ? 'access-name-error' : null" />
           @if (fieldError('name'); as error) {
-            <p id="access-name-error" class="text-[13px] text-bad">{{ error }}</p>
+            <p id="access-name-error" class="text-[0.8125rem] text-bad">{{ error }}</p>
           }
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label for="access-device" class="text-[13px] font-semibold"
+          <label for="access-device" class="text-[0.8125rem] font-semibold"
             >{{ t('deviceLabel') }} <span aria-hidden="true">*</span></label
           >
           <input
@@ -57,13 +57,13 @@
             (blur)="announceError('deviceLabel')"
             [attr.aria-describedby]="fieldError('deviceLabel') ? 'access-device-error' : null" />
           @if (fieldError('deviceLabel'); as error) {
-            <p id="access-device-error" class="text-[13px] text-bad">{{ error }}</p>
+            <p id="access-device-error" class="text-[0.8125rem] text-bad">{{ error }}</p>
           }
         </div>
 
         @if (adminMode()) {
           <div class="flex flex-col gap-1.5">
-            <label for="access-admin-key" class="text-[13px] font-semibold"
+            <label for="access-admin-key" class="text-[0.8125rem] font-semibold"
               >{{ t('adminKeyLabel') }} <span aria-hidden="true">*</span></label
             >
             <input
@@ -79,13 +79,13 @@
               (blur)="announceError('adminKey')"
               [attr.aria-describedby]="fieldError('adminKey') ? 'access-admin-key-error' : null" />
             @if (fieldError('adminKey'); as error) {
-              <p id="access-admin-key-error" class="text-[13px] text-bad">{{ error }}</p>
+              <p id="access-admin-key-error" class="text-[0.8125rem] text-bad">{{ error }}</p>
             }
           </div>
         }
 
         @if (formError(); as error) {
-          <p id="access-form-error" class="rounded-[10px] bg-bad-bg px-3.5 py-3 text-[13px] text-bad" role="alert">
+          <p id="access-form-error" class="rounded-[10px] bg-bad-bg px-3.5 py-3 text-[0.8125rem] text-bad" role="alert">
             {{ error }}
           </p>
         }
@@ -106,14 +106,14 @@
       @if (adminMode()) {
         <button
           type="button"
-          class="mx-auto min-h-11 px-3 text-[13px] text-muted underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+          class="mx-auto min-h-11 px-3 text-[0.8125rem] text-muted underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
           (click)="setAdminMode(false)">
           {{ t('notAdmin') }}
         </button>
       } @else if (flow.bootstrapOpen()) {
         <button
           type="button"
-          class="mx-auto min-h-11 px-3 text-[13px] text-muted underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+          class="mx-auto min-h-11 px-3 text-[0.8125rem] text-muted underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
           (click)="setAdminMode(true)">
           {{ t('iAmAdmin') }}
         </button>
@@ -121,7 +121,7 @@
 
       @if (installHint.visible()) {
         <aside
-          class="mt-auto flex items-start gap-1 rounded-[10px] bg-info-bg py-1 pl-3.5 text-[13px] leading-[1.45] text-info lg:mt-2"
+          class="mt-auto flex items-start gap-1 rounded-[10px] bg-info-bg py-1 pl-3.5 text-[0.8125rem] leading-[1.45] text-info lg:mt-2"
           [attr.aria-label]="t('installTipLabel')">
           <p class="flex-1 py-2">{{ t('installTip') }}</p>
           <button

@@ -20,7 +20,7 @@
     (confirmed)="confirm(refreshButton)"
     (cancelled)="cancel(refreshButton)" />
 }
-<p class="text-[13px] empty:hidden" role="status" aria-live="polite" data-testid="refresh-result">
+<p class="text-[0.8125rem] empty:hidden" role="status" aria-live="polite" data-testid="refresh-result">
   @if (message(); as shown) {
     <span [class]="shown.tone">{{ shown.text }}</span>
   }
