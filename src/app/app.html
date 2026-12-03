@@ -1,4 +1,8 @@
-<router-outlet />
+<!-- Inert under the update screen, so neither Tab nor VoiceOver reaches the screen it covers. `display: contents`
+     keeps the layout as if the wrapper were not there. -->
+<div class="contents" [inert]="update.updating()" data-testid="routed">
+  <router-outlet />
+</div>
 
 <!-- The one polite announcer (core/announcer.ts), for the shell and the access screen alike: always rendered, so a
      changed text is read out. -->
@@ -27,7 +31,9 @@
       aria-hidden="true">
       <path d="M12 3a9 9 0 1 0 9 9" />
     </svg>
-    <h1 id="update-title" class="font-display text-xl leading-tight font-bold">{{ t('updating') }}</h1>
+    <h1 #updateTitle id="update-title" tabindex="-1" class="font-display text-xl leading-tight font-bold outline-none">
+      {{ t('updating') }}
+    </h1>
     <p id="update-text" class="max-w-xs text-[0.9375rem] text-muted">{{ t('updateReady') }}</p>
   </div>
 }

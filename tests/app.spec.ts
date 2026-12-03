@@ -37,9 +37,12 @@ describe('App', () => {
     expect(region.textContent?.trim()).toBe('Missing or invalid value: Name');
   });
 
-  it('shows no update screen without a new version', async () => {
+  it('shows no update screen without a new version, and leaves the routed screen usable', async () => {
     const fixture = await render();
     expect(fixture.nativeElement.querySelector('[role=alertdialog]')).toBeNull();
+    const routed = fixture.nativeElement.querySelector('[data-testid=routed]') as HTMLElement;
+    expect(routed.inert).toBe(false);
+    expect(routed.className).toBe('contents');
   });
 
   it.each([
@@ -59,6 +62,11 @@ describe('App', () => {
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.querySelector('#update-title')?.textContent?.trim()).toBe(title);
     expect(dialog.querySelector('#update-text')?.textContent?.trim()).not.toBe('');
+    // The screen it covers is out of reach, and its title takes the focus so it is read out at once.
+    expect((fixture.nativeElement.querySelector('[data-testid=routed]') as HTMLElement).inert).toBe(true);
+    const heading = dialog.querySelector<HTMLElement>('#update-title');
+    expect(heading?.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(heading);
     // Reduced motion slows the spinner down instead of stopping it: the screen must still look busy.
     const spinner = dialog.querySelector('svg')?.getAttribute('class') ?? '';
     expect(spinner).toContain('animate-spin');

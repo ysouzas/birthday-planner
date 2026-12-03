@@ -119,6 +119,9 @@ longer hint and footnote paragraphs add `text-pretty`. Neither goes on pills, ch
   `tabindex="-1"`, driven by `core/navigation-focus.ts`; the newest heading on screen wins).
 - **Skip link:** the shell's first focusable element, "Skip to content", hidden until focused (`not-focus:sr-only`),
   moves the focus to `main#content` (`tabindex="-1"`) past the desktop sidebar.
+- **Update screen** (`app.html`, a non-dismissable `alertdialog` while a new version installs): the routed screen
+  sits in a `display: contents` wrapper that is `inert` meanwhile, and the screen's title (`tabindex="-1"`) takes the
+  focus.
 - **Document title** per screen, the unique part first: "Guests · 1st birthday". Each route's `title` is a
   `COMMON_TEXT` key (`satisfies TitleKey`); `core/i18n-title.ts` (a `TitleStrategy`) translates it and sets it again
   when the device language changes.
