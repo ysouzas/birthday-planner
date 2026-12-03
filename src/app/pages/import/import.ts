@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ConfirmRow } from '@components/confirm-row/confirm-row';
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { Segmented } from '@components/segmented/segmented';
 import { IMPORT_MODES } from '@core/api-client';
 import { translateApiError } from '@core/api-error.i18n';
@@ -40,7 +41,7 @@ const CHANGE_KEYS: readonly (keyof ImportChanges)[] = ['created', 'updated', 'un
  */
 @Component({
   selector: 'app-import',
-  imports: [ConfirmRow, RouterLink, Segmented],
+  imports: [ConfirmRow, PageHeadingDirective, RouterLink, Segmented],
   providers: [ImportState],
   templateUrl: './import.html',
   host: { class: 'flex w-full flex-col gap-3 lg:max-w-2xl' },

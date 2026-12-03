@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
 import { ConfirmRow } from '@components/confirm-row/confirm-row';
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { BudgetsState } from '@core/budgets-state';
 import { I18n } from '@core/i18n';
 import { todayIso } from '@core/local-date';
@@ -36,7 +37,7 @@ interface TierRow {
  */
 @Component({
   selector: 'app-budget-detail',
-  imports: [AdultsStepper, BudgetForm, ConfirmRow, RouterLink],
+  imports: [AdultsStepper, BudgetForm, ConfirmRow, PageHeadingDirective, RouterLink],
   templateUrl: './budget-detail.html',
   host: { class: 'flex w-full min-w-0 flex-col gap-3' },
 })

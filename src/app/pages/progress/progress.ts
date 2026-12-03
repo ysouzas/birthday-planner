@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { COMMON_TEXT } from '@core/common.i18n';
 import { I18n } from '@core/i18n';
 
@@ -13,6 +14,7 @@ interface Step {
 /** Temporary home page: shows which parts of the app are already built. */
 @Component({
   selector: 'app-progress',
+  imports: [PageHeadingDirective],
   templateUrl: './progress.html',
 })
 export class Progress {

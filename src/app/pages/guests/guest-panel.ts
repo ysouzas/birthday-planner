@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 
 import { ConfirmRow } from '@components/confirm-row/confirm-row';
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { StatusPill } from '@components/status-pill/status-pill';
 import { GuestsState } from '@core/guests-state';
 import { I18n } from '@core/i18n';
@@ -51,7 +52,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-guest-panel',
-  imports: [ConfirmRow, GuestForm, StatusPill],
+  imports: [ConfirmRow, GuestForm, PageHeadingDirective, StatusPill],
   templateUrl: './guest-panel.html',
   host: { class: 'flex flex-col gap-4' },
 })

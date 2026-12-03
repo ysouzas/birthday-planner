@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { I18n } from '@core/i18n';
 import { BUDGET_CATEGORIES } from '@shared/models';
 
@@ -18,7 +19,7 @@ const isCategory = (value: string | null): value is BudgetCategory =>
 /** "+ New": the empty form, in the category the list asked for (`?category=`), venue otherwise. */
 @Component({
   selector: 'app-budget-new',
-  imports: [BudgetForm, RouterLink],
+  imports: [BudgetForm, PageHeadingDirective, RouterLink],
   templateUrl: './budget-new.html',
   host: { class: 'flex w-full min-w-0 flex-col gap-3' },
 })

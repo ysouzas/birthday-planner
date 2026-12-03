@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { FilterChip } from '@components/filter-chip/filter-chip';
 import { KpiTile } from '@components/kpi-tile/kpi-tile';
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { StatusPill } from '@components/status-pill/status-pill';
 import { debounced } from '@core/debounced';
 import { EventState } from '@core/event-state';
@@ -66,7 +67,17 @@ interface Chip {
  */
 @Component({
   selector: 'app-guests',
-  imports: [FilterChip, GuestBox, GuestNew, GuestPanel, GuestRowItem, KpiTile, RouterLink, StatusPill],
+  imports: [
+    FilterChip,
+    GuestBox,
+    GuestNew,
+    GuestPanel,
+    GuestRowItem,
+    KpiTile,
+    PageHeadingDirective,
+    RouterLink,
+    StatusPill,
+  ],
   templateUrl: './guests.html',
   host: { class: 'flex w-full flex-col gap-3' },
 })

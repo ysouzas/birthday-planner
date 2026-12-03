@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { Segmented } from '@components/segmented/segmented';
 import { GroupsState } from '@core/groups-state';
 import { GuestsState } from '@core/guests-state';
@@ -32,7 +33,7 @@ interface Linking {
  */
 @Component({
   selector: 'app-affinity',
-  imports: [AffinityCanvas, GroupPanel, RouterLink, Segmented],
+  imports: [AffinityCanvas, GroupPanel, PageHeadingDirective, RouterLink, Segmented],
   templateUrl: './affinity.html',
   host: { class: 'flex w-full flex-col gap-3' },
 })

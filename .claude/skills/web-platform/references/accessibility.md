@@ -40,19 +40,12 @@ accessibility". Test with VoiceOver on iOS Safari (home-screen app) and with a k
   - Target the heading with `tabindex="-1"` (not the whole `<main>`): screen magnifiers follow it and Tab continues
     from there. Never a positive `tabindex`.
   - Do not move focus on the first load or when only query params change (filters); only on a new screen.
-- **Angular:** a small directive on each page's `<h1>` focuses its own host, so no DOM query is needed. A core
-  service records whether a navigation (not the first load) happened.
-  ```ts
-  @Directive({ selector: 'h1[appPageHeading]', host: { tabindex: '-1', class: 'outline-none' } })
-  export class PageHeading {
-    constructor() {
-      const host = inject<ElementRef<HTMLElement>>(ElementRef);
-      const nav = inject(NavigationFocus); // true after a NavigationEnd that was not the first
-      afterNextRender(() => { if (nav.shouldFocus()) host.nativeElement.focus(); });
-    }
-  }
-  ```
-  `access-wait.ts` already focuses its heading through `viewChild()` when its state changes; same idea.
+- **Angular:** built as `components/page-heading` (`PageHeadingDirective`, `h1[appPageHeading]`, plus `h2` for a
+  detail that opens beside a list that stays mounted) and `core/navigation-focus.ts` (`NavigationFocus`). The
+  directive registers its host and focuses it from an `afterRenderEffect` when the service grants it the request; the
+  service counts screen changes after the first load (query-param and fragment-only changes ignored) and grants each
+  one once, to the newest registered heading. `access-wait.ts` focuses its own heading through `viewChild()` when its
+  state changes; same idea.
 - **Fallback:** none needed.
 
 ## Accessible names and descriptions

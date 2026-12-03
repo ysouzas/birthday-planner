@@ -1,5 +1,7 @@
 <header class="flex items-center justify-between gap-2 pt-2 lg:pt-0">
-  <h1 class="font-display text-[1.625rem] font-bold tracking-tight lg:text-[1.75rem]">{{ t('title') }}</h1>
+  <h1 appPageHeading class="font-display text-[1.625rem] font-bold tracking-tight lg:text-[1.75rem]">
+    {{ t('title') }}
+  </h1>
   @if (me(); as who) {
     <span class="pill-info min-w-0" data-testid="who"
       ><span class="truncate">{{

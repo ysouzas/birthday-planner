@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { EventState } from '@core/event-state';
 import { I18n } from '@core/i18n';
 import { todayIso } from '@core/local-date';
@@ -51,7 +52,7 @@ const isTextKey = (key: string): key is TextKey => Object.hasOwn(TASKS_TEXT, key
  */
 @Component({
   selector: 'app-tasks',
-  imports: [NgTemplateOutlet, TaskForm],
+  imports: [NgTemplateOutlet, PageHeadingDirective, TaskForm],
   templateUrl: './tasks.html',
   host: { class: 'flex w-full flex-col gap-2.5 lg:max-w-2xl' },
 })

@@ -2,6 +2,7 @@ import { afterNextRender, Component, computed, inject, Injector, linkedSignal, s
 import { form, FormField } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { Segmented } from '@components/segmented/segmented';
 import { COMMON_TEXT } from '@core/common.i18n';
 import { EventState } from '@core/event-state';
@@ -57,7 +58,7 @@ const SCREEN_ORDER: readonly SettingsField[] = [
  */
 @Component({
   selector: 'app-settings',
-  imports: [FormField, RouterLink, Segmented],
+  imports: [FormField, PageHeadingDirective, RouterLink, Segmented],
   templateUrl: './settings.html',
   host: { class: 'flex w-full flex-col gap-3 lg:max-w-2xl' },
 })

@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ConfirmRow } from '@components/confirm-row/confirm-row';
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { I18n } from '@core/i18n';
 import { Identity } from '@core/identity';
 import { relativeTime } from '@core/relative-time';
@@ -28,7 +29,7 @@ interface TrashRow {
  */
 @Component({
   selector: 'app-trash',
-  imports: [ConfirmRow, RouterLink],
+  imports: [ConfirmRow, PageHeadingDirective, RouterLink],
   templateUrl: './trash.html',
   host: { class: 'flex w-full flex-col gap-3 lg:max-w-2xl' },
 })

@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { BudgetsState } from '@core/budgets-state';
 import { I18n } from '@core/i18n';
 import { listText } from '@core/list-format';
@@ -41,7 +42,7 @@ const isCategory = (value: string): value is BudgetCategory => BUDGET_CATEGORIES
  */
 @Component({
   selector: 'app-budget-compare',
-  imports: [AdultsStepper, RouterLink],
+  imports: [AdultsStepper, PageHeadingDirective, RouterLink],
   templateUrl: './budget-compare.html',
   host: { class: 'flex w-full min-w-0 flex-col gap-3 lg:max-w-5xl' },
 })

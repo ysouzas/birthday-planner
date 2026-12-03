@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { BudgetsState } from '@core/budgets-state';
 import { EventState } from '@core/event-state';
 import { I18n } from '@core/i18n';
@@ -50,7 +51,7 @@ const MIN_TO_COMPARE = 2;
  */
 @Component({
   selector: 'app-budgets',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [PageHeadingDirective, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './budgets.html',
   host: { class: 'flex w-full min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:gap-6' },
 })

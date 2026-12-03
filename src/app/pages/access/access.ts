@@ -1,6 +1,7 @@
 import { afterNextRender, Component, computed, inject, Injector, signal } from '@angular/core';
 import { form, FormField, maxLength, submit, validate } from '@angular/forms/signals';
 
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { AccessFlow } from '@core/access-flow';
 import { Announcer } from '@core/announcer';
 import { describeApiError } from '@core/api-error.i18n';
@@ -44,7 +45,7 @@ const blank = (value: string): boolean => cleanName(value) === '';
  */
 @Component({
   selector: 'app-access',
-  imports: [FormField, AccessWait],
+  imports: [AccessWait, FormField, PageHeadingDirective],
   providers: [AccessFlow],
   templateUrl: './access.html',
 })

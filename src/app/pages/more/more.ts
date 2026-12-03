@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { ConfirmRow } from '@components/confirm-row/confirm-row';
+import { PageHeadingDirective } from '@components/page-heading/page-heading';
 import { ACTIVITY_LIMIT, AdminState } from '@core/admin-state';
 import { AppUpdate } from '@core/app-update';
 import { I18n } from '@core/i18n';
@@ -40,7 +41,7 @@ const isTextKey = (key: string): key is TextKey => Object.hasOwn(MORE_TEXT, key)
  */
 @Component({
   selector: 'app-more',
-  imports: [ConfirmRow, DataTools, DeviceRow, RefreshData, RequestCard, RouterLink],
+  imports: [ConfirmRow, DataTools, DeviceRow, PageHeadingDirective, RefreshData, RequestCard, RouterLink],
   providers: [AdminState],
   templateUrl: './more.html',
   host: { class: 'flex w-full flex-col gap-2.5 lg:max-w-2xl' },
