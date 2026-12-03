@@ -144,3 +144,15 @@
 @utility card {
   @apply rounded-xl border border-line bg-surface px-3.5 py-3;
 }
+/* Edge shadows on a horizontal scroller: the covers scroll with the content (local), the shadows stay, so a shadow
+   shows only where more content sits off-screen. iOS hides scrollbars at rest, so this is the only cue there. Needs a
+   surface background (cards). */
+@utility scroll-hint-x {
+  --hint: color-mix(in oklab, var(--ink) 15%, transparent);
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--hint), transparent) left / 0.75rem 100% no-repeat,
+    radial-gradient(farthest-side at 100% 50%, var(--hint), transparent) right / 0.75rem 100% no-repeat,
+    var(--surface);
+}

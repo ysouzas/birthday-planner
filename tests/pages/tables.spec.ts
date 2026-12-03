@@ -157,6 +157,15 @@ describe('Tables', () => {
     expect(eventState.patch).toHaveBeenCalledWith({ tableLayout: 'rows' });
   });
 
+  it('draws the layout focus ring inside each option, where the clipped group cannot cut it', () => {
+    setup();
+    const { el } = render('pt-BR');
+    expect(q(el, '[role="radiogroup"]').className).toContain('overflow-clip');
+    for (const value of ['separate', 'rows']) {
+      expect(q(el, `[data-testid="layout-${value}"]`).className).toContain('focus-visible:-outline-offset-2');
+    }
+  });
+
   it('shows a user device the event settings read only and queues no event change', async () => {
     const { eventState, identity } = setup();
     identity.isAdmin.set(false);

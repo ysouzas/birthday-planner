@@ -68,6 +68,7 @@ export const GUESTS_TEXT = {
   hint_parentsDeclined: { pt: 'os pais não vão', en: 'the parents are not coming' },
   hint_waitsForParent: { pt: 'só vale quando um dos pais confirmar', en: 'counts once a parent confirms' },
 
+  guestsTable: { pt: 'Tabela de convidados', en: 'Guest table' },
   colName: { pt: 'Nome', en: 'Name' },
   colType: { pt: 'Tipo', en: 'Type' },
   colRsvp: { pt: 'Confirmação', en: 'RSVP' },

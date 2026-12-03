@@ -26,7 +26,7 @@
   <div class="card flex flex-col gap-2">
     <p id="tables-layout-title" class="text-[13px] font-semibold">{{ t('layoutTitle') }}</p>
     <div
-      class="flex overflow-hidden rounded-[10px] border border-line-strong"
+      class="flex overflow-clip rounded-[10px] border border-line-strong"
       role="radiogroup"
       aria-labelledby="tables-layout-title">
       @for (layout of layouts; track layout.value) {
@@ -38,8 +38,8 @@
           [disabled]="!canEditSettings()"
           [class]="
             party.tableLayout === layout.value
-              ? `min-h-11 flex-1 bg-ink px-2 text-[13px] font-semibold text-canvas ${focusClass}`
-              : `min-h-11 flex-1 px-2 text-[13px] text-muted disabled:opacity-60 ${focusClass}`
+              ? `min-h-11 flex-1 bg-ink px-2 text-[13px] font-semibold text-canvas ${insetFocusClass}`
+              : `min-h-11 flex-1 px-2 text-[13px] text-muted disabled:opacity-60 ${insetFocusClass}`
           "
           (click)="setLayout(layout.value)">
           {{ t(layout.label) }}

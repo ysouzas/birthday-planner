@@ -238,6 +238,11 @@ describe('Guests', () => {
       'Phone',
     ]);
     expect(shownIds(el)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 's']);
+    const scroller = el.querySelector('[data-testid="guests-table"]');
+    expect(scroller?.getAttribute('tabindex')).toBe('0');
+    expect(scroller?.getAttribute('role')).toBe('region');
+    expect(scroller?.getAttribute('aria-label')).toBe('Guest table');
+    expect(scroller?.className).toContain('scroll-hint-x');
     const cells = (id: string) => [...(table?.querySelector(`[data-guest="${id}"]`)?.children ?? [])].map(text);
     expect(cells('a')).toEqual(['Guest A', 'Adult', 'Confirmed', 'Família A', 'Couple with Guest B · 1 child', '—']);
     expect(cells('b')).toEqual([

@@ -59,7 +59,16 @@ describe('Budget compare', () => {
       'Abaixo do mínimo: Venue A · Option I e Venue A · Option II. O preço por pessoa pode subir.'
     );
     // The table scrolls inside its card, never the page.
-    expect(byTestId(el, 'compare-scroll').className).toContain('overflow-x-auto');
+    const scroller = byTestId(el, 'compare-scroll');
+    expect(scroller.className).toContain('overflow-x-auto');
+    // A keyboard can reach and scroll it, it is announced by name, and the edge shadow shows more columns.
+    expect(scroller.getAttribute('tabindex')).toBe('0');
+    expect(scroller.getAttribute('role')).toBe('region');
+    expect(el.querySelector(`#${scroller.getAttribute('aria-labelledby') ?? ''}`)?.textContent).toBe(
+      'Opções lado a lado'
+    );
+    expect(scroller.className).toContain('scroll-hint-x');
+    expect(scroller.className).toContain('focus-visible:outline-2');
   });
 
   it('the stepper recalculates every column and writes nothing', async () => {

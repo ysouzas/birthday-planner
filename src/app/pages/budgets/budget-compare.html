@@ -27,9 +27,15 @@
     </p>
   </section>
 
-  <section class="card min-w-0 px-0" aria-labelledby="compare-table-title">
+  <!-- The scroll region inside carries the name: naming the section too would announce two regions. -->
+  <section class="card min-w-0 px-0">
     <h2 id="compare-table-title" class="sr-only">{{ t('tableCaption') }}</h2>
-    <div class="overflow-x-auto px-3.5" data-testid="compare-scroll">
+    <div
+      class="scroll-hint-x overflow-x-auto overscroll-x-contain rounded-xl px-3.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+      tabindex="0"
+      role="region"
+      aria-labelledby="compare-table-title"
+      data-testid="compare-scroll">
       <table class="w-full border-collapse text-sm">
         <thead>
           <tr class="border-b border-line">

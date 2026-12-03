@@ -79,6 +79,9 @@ export class Tables {
 
   protected readonly sectionTitleClass = 'font-display text-[13px] font-bold tracking-[0.06em] text-muted uppercase';
   protected readonly focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+  /** Inside the clipped layout group: an outline drawn outside the option would be cut off by the group's edge. */
+  protected readonly insetFocusClass =
+    'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
   protected readonly buttonClass = `flex min-h-11 flex-none items-center justify-center rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold ${this.focusClass}`;
 
   protected tableLabel(table: TableView): string {

@@ -106,7 +106,10 @@ section title `text-[15px] font-semibold`, body `text-[15px]`, secondary `text-x
 - Real elements: `<button type="button">` for actions, `<a routerLink>` for navigation, `<label for>` for every
   field. Lint enforces `button-has-type`, `label-has-associated-control`, `click-events-have-key-events`,
   `interactive-supports-focus` and no positive `tabindex`.
-- Visible focus on everything focusable (`focus-visible:outline-2 focus-visible:outline-accent`).
+- Visible focus on everything focusable (`focus-visible:outline-2 focus-visible:outline-accent`). Inside a clipped
+  group (the Tables layout options) the outline is inset (`focus-visible:-outline-offset-2`).
+- Horizontal scrollers (Compare, the desktop guest table) are `tabindex="0" role="region"` with a name from i18n,
+  the focus ring and the `scroll-hint-x` edge shadow (`styles.css`), the only scroll cue on iOS.
 - Every landmark and region named: `nav` with `aria-label`, sections with `aria-labelledby`, progress bars with
   `role="progressbar"` and `aria-value*`, icons `aria-hidden="true"`.
 - Text contrast at least 4.5:1 in both themes (the tokens are chosen for it); check new token pairs. Field borders,
